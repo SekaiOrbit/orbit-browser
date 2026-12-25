@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,6 +25,8 @@ class EnginePageStateTest {
         assertFalse(state.canGoBack)
         assertFalse(state.canGoForward)
         assertFalse(state.isFullScreen)
+        assertFalse(state.isCrashed)
+        assertNull(state.loadError)
     }
 
     @Test

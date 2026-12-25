@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -135,12 +137,14 @@ fun BrowserApp(
     var addressText by remember { mutableStateOf(displayHost) }
     var isAddressFocused by remember { mutableStateOf(false) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
+    var showClearDataConfirm by remember { mutableStateOf(false) }
+    var showCloseAllTabsConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(pageState.currentUrl, isAddressFocused) {
         addressText = if (isAddressFocused) pageState.currentUrl else displayHost
     }
 
-    LaunchedEffect(pageState.isLoading, pageState.currentUrl, pageState.title) {
+    LaunchedEffect(pageState.isLoading, pageState.currentUrl) {
         if (!pageState.isLoading && pageState.currentUrl.isNotBlank()) {
             browserStorage.recordHistory(pageState.currentUrl, pageState.title)
         }
@@ -214,6 +218,7 @@ fun BrowserApp(
                 Modifier
                     .fillMaxSize()
                     .systemBarsPadding()
+                    .imePadding()
             },
         ) {
             Scaffold(
@@ -302,12 +307,27 @@ fun BrowserApp(
                         renderSuggestions()
                     }
 
-                    AndroidView(
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .weight(1f),
-                        factory = { context -> engineAdapter.createView(context) },
-                    )
+                    ) {
+                        AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { context -> engineAdapter.createView(context) },
+                        )
+
+                        if (pageState.isCrashed || pageState.loadError != null) {
+                            PageErrorOverlay(
+                                isCrashed = pageState.isCrashed,
+                                errorMessage = pageState.loadError,
+                                onReload = { engineAdapter.reload() },
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(24.dp),
+                            )
+                        }
+                    }
 
                     if (!pageState.isFullScreen && settings.toolbarAtBottom) {
                         renderSuggestions()
@@ -336,11 +356,7 @@ fun BrowserApp(
                             },
                             onCloseTab = closeTabWithUndo,
                             onCloseAllTabs = {
-                                tabsState.tabs.map { it.id }.forEach { id ->
-                                    engineAdapter.closeTab(id)
-                                }
-                                engineAdapter.loadUrl(settings.homePageUrl)
-                                activeSheet = null
+                                showCloseAllTabsConfirm = true
                             },
                         )
 
@@ -382,12 +398,7 @@ fun BrowserApp(
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
                                 onClearBrowsingData = {
-                                    engineAdapter.clearBrowsingData()
-                                    browserStorage.clearHistory()
-                                    activeSheet = null
-                                    coroutineScope.launch {
-                                        snackbarHostState.showSnackbar("Browsing data cleared")
-                                    }
+                                    showClearDataConfirm = true
                                 },
                                 onOpenSettings = { activeSheet = ActiveSheet.SETTINGS },
                             )
@@ -436,12 +447,70 @@ fun BrowserApp(
                                 )
                             },
                             onClearBrowsingData = {
-                                engineAdapter.clearBrowsingData()
-                                browserStorage.clearHistory()
+                                showClearDataConfirm = true
                             },
                         )
                     }
                 }
+            }
+
+            if (showClearDataConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showClearDataConfirm = false },
+                    title = { Text("Clear browsing data?") },
+                    text = {
+                        Text("This will clear cookies, cache, site storage, and browsing history.")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                engineAdapter.clearBrowsingData()
+                                browserStorage.clearHistory()
+                                showClearDataConfirm = false
+                                activeSheet = null
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("Browsing data cleared")
+                                }
+                            },
+                        ) {
+                            Text("Clear")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showClearDataConfirm = false }) {
+                            Text("Cancel")
+                        }
+                    },
+                )
+            }
+
+            if (showCloseAllTabsConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showCloseAllTabsConfirm = false },
+                    title = { Text("Close all tabs?") },
+                    text = {
+                        Text("All open tabs will be closed and a fresh home tab will open.")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                tabsState.tabs.map { it.id }.forEach { id ->
+                                    engineAdapter.closeTab(id)
+                                }
+                                engineAdapter.loadUrl(settings.homePageUrl)
+                                showCloseAllTabsConfirm = false
+                                activeSheet = null
+                            },
+                        ) {
+                            Text("Close all")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showCloseAllTabsConfirm = false }) {
+                            Text("Cancel")
+                        }
+                    },
+                )
             }
 
             activePrompt?.let { prompt ->
@@ -835,6 +904,39 @@ private fun ContextMenuDialog(
             }
         },
     )
+}
+
+@Composable
+private fun PageErrorOverlay(
+    isCrashed: Boolean,
+    errorMessage: String?,
+    onReload: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        tonalElevation = 3.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = if (isCrashed) "Tab crashed" else "Page couldn't load",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = errorMessage ?: "The page stopped unexpectedly.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FilledTonalButton(onClick = onReload) {
+                Text("Reload")
+            }
+        }
+    }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

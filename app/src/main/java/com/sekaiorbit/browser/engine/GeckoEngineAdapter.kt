@@ -1,5 +1,6 @@
 package com.sekaiorbit.browser.engine
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -22,6 +23,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.StorageController
+import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
 /**
@@ -55,6 +57,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private val _activePrompt = MutableStateFlow<EnginePromptRequest?>(null)
     override val activePrompt: StateFlow<EnginePromptRequest?> = _activePrompt.asStateFlow()
+    private val promptQueue = ArrayDeque<EnginePromptRequest>()
 
     private val _androidPermissionRequest = MutableStateFlow<AndroidPermissionRequest?>(null)
     override val androidPermissionRequest: StateFlow<AndroidPermissionRequest?> =
@@ -74,6 +77,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         val initialTab = createTabRecord()
         tabs.add(initialTab)
         activeTabId = initialTab.id
+        updateSessionActiveStates()
         syncStates()
     }
 
@@ -86,7 +90,13 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 updateTabState(tabId) {
-                    it.copy(currentUrl = url, progress = 0, isLoading = true)
+                    it.copy(
+                        currentUrl = url,
+                        progress = 0,
+                        isLoading = true,
+                        isCrashed = false,
+                        loadError = null
+                    )
                 }
             }
 
@@ -155,6 +165,18 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             override fun onCloseRequest(session: GeckoSession) {
                 closeTab(tabId)
             }
+
+            override fun onCrash(session: GeckoSession) {
+                updateTabState(tabId) {
+                    it.copy(isCrashed = true, isLoading = false)
+                }
+            }
+
+            override fun onKill(session: GeckoSession) {
+                updateTabState(tabId) {
+                    it.copy(isCrashed = true, isLoading = false)
+                }
+            }
         }
 
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
@@ -202,20 +224,36 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     }
 
                     OutgoingLinkDecision.ASK_EXTERNAL_APP -> {
-                        _activePrompt.value = EnginePromptRequest.Confirm(
-                            title = "Open external app?",
-                            message = request.uri,
-                            onConfirm = {
-                                _activePrompt.value = null
-                                launchExternalUri(request.uri)
-                            },
-                            onCancel = {
-                                _activePrompt.value = null
-                            }
+                        enqueuePrompt(
+                            EnginePromptRequest.Confirm(
+                                title = "Open external app?",
+                                message = request.uri,
+                                onConfirm = {
+                                    advancePrompt()
+                                    launchExternalUri(request.uri)
+                                },
+                                onCancel = {
+                                    advancePrompt()
+                                }
+                            )
                         )
                         GeckoResult.fromValue(AllowOrDeny.DENY)
                     }
                 }
+            }
+
+            override fun onLoadError(
+                session: GeckoSession,
+                uri: String?,
+                error: WebRequestError
+            ): GeckoResult<String>? {
+                updateTabState(tabId) {
+                    it.copy(
+                        loadError = "Unable to load ${uri ?: "page"} (code ${error.code})",
+                        isLoading = false
+                    )
+                }
+                return null
             }
         }
 
@@ -234,7 +272,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             ) {
                 val requested = permissions?.toList().orEmpty()
                 if (requested.isEmpty()) {
-                    callback.grant()
+                    callback.reject()
                     return
                 }
                 _androidPermissionRequest.value = AndroidPermissionRequest(
@@ -257,17 +295,19 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> "Protected Media"
                     else -> "Permission"
                 }
-                _activePrompt.value = EnginePromptRequest.ContentPermission(
-                    origin = perm.uri.orEmpty(),
-                    permissionName = permissionLabel,
-                    onAllow = {
-                        _activePrompt.value = null
-                        result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
-                    },
-                    onDeny = {
-                        _activePrompt.value = null
-                        result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
-                    }
+                enqueuePrompt(
+                    EnginePromptRequest.ContentPermission(
+                        origin = perm.uri.orEmpty(),
+                        permissionName = permissionLabel,
+                        onAllow = {
+                            advancePrompt()
+                            result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                        },
+                        onDeny = {
+                            advancePrompt()
+                            result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
+                        }
+                    )
                 )
                 return result
             }
@@ -281,13 +321,15 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 prompt: GeckoSession.PromptDelegate.AlertPrompt
             ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
                 val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-                _activePrompt.value = EnginePromptRequest.Alert(
-                    title = prompt.title.orEmpty(),
-                    message = prompt.message.orEmpty(),
-                    onDismiss = {
-                        _activePrompt.value = null
-                        result.complete(prompt.dismiss())
-                    }
+                enqueuePrompt(
+                    EnginePromptRequest.Alert(
+                        title = prompt.title.orEmpty(),
+                        message = prompt.message.orEmpty(),
+                        onDismiss = {
+                            advancePrompt()
+                            result.complete(prompt.dismiss())
+                        }
+                    )
                 )
                 return result
             }
@@ -297,19 +339,21 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 prompt: GeckoSession.PromptDelegate.ButtonPrompt
             ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
                 val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-                _activePrompt.value = EnginePromptRequest.Confirm(
-                    title = prompt.title.orEmpty(),
-                    message = prompt.message.orEmpty(),
-                    onConfirm = {
-                        _activePrompt.value = null
-                        result.complete(
-                            prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.POSITIVE)
-                        )
-                    },
-                    onCancel = {
-                        _activePrompt.value = null
-                        result.complete(prompt.dismiss())
-                    }
+                enqueuePrompt(
+                    EnginePromptRequest.Confirm(
+                        title = prompt.title.orEmpty(),
+                        message = prompt.message.orEmpty(),
+                        onConfirm = {
+                            advancePrompt()
+                            result.complete(
+                                prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.POSITIVE)
+                            )
+                        },
+                        onCancel = {
+                            advancePrompt()
+                            result.complete(prompt.dismiss())
+                        }
+                    )
                 )
                 return result
             }
@@ -319,18 +363,20 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 prompt: GeckoSession.PromptDelegate.TextPrompt
             ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
                 val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-                _activePrompt.value = EnginePromptRequest.TextInput(
-                    title = prompt.title.orEmpty(),
-                    message = prompt.message.orEmpty(),
-                    defaultValue = prompt.defaultValue.orEmpty(),
-                    onSubmit = { text ->
-                        _activePrompt.value = null
-                        result.complete(prompt.confirm(text))
-                    },
-                    onCancel = {
-                        _activePrompt.value = null
-                        result.complete(prompt.dismiss())
-                    }
+                enqueuePrompt(
+                    EnginePromptRequest.TextInput(
+                        title = prompt.title.orEmpty(),
+                        message = prompt.message.orEmpty(),
+                        defaultValue = prompt.defaultValue.orEmpty(),
+                        onSubmit = { text ->
+                            advancePrompt()
+                            result.complete(prompt.confirm(text))
+                        },
+                        onCancel = {
+                            advancePrompt()
+                            result.complete(prompt.dismiss())
+                        }
+                    )
                 )
                 return result
             }
@@ -359,6 +405,21 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 return result
             }
         }
+    }
+
+    private fun enqueuePrompt(request: EnginePromptRequest) {
+        promptQueue.addLast(request)
+        if (_activePrompt.value == null) {
+            _activePrompt.value = promptQueue.removeFirstOrNull()
+        }
+    }
+
+    private fun advancePrompt() {
+        _activePrompt.value = promptQueue.removeFirstOrNull()
+    }
+
+    private fun updateSessionActiveStates() {
+        tabs.forEach { it.session.setActive(it.id == activeTabId) }
     }
 
     private fun updateTabState(tabId: String, transform: (EnginePageState) -> EnginePageState) {
@@ -410,6 +471,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         val record = createTabRecord()
         tabs.add(record)
         activeTabId = record.id
+        updateSessionActiveStates()
         syncStates()
         ensureSessionOpen(record.session)
         record.session.loadUri(url)
@@ -422,6 +484,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             return
         }
         activeTabId = tabId
+        updateSessionActiveStates()
         syncStates()
         attachActiveSessionToView()
     }
@@ -443,6 +506,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         if (activeTabId == tabId) {
             val nextIndex = index.coerceAtMost(tabs.lastIndex)
             activeTabId = tabs[nextIndex].id
+            updateSessionActiveStates()
             syncStates()
             attachActiveSessionToView()
         } else {
@@ -459,7 +523,17 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     }
 
     override fun reload() {
-        activeTabRecord()?.session?.reload()
+        val record = activeTabRecord() ?: return
+        if (record.state.isCrashed) {
+            val urlToReload = record.state.currentUrl
+            ensureSessionOpen(record.session)
+            updateTabState(record.id) { it.copy(isCrashed = false, loadError = null) }
+            if (urlToReload.isNotBlank()) {
+                record.session.loadUri(urlToReload)
+            }
+        } else {
+            record.session.reload()
+        }
     }
 
     override fun stop() {
@@ -471,13 +545,37 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     }
 
     private fun launchExternalUri(uri: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
-            }
+        val isIntentUri = uri.startsWith("intent:", ignoreCase = true)
+        val intent = if (isIntentUri) {
+            runCatching {
+                Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).apply {
+                    selector = null
+                    removeFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
+            }.getOrNull() ?: return
+        } else {
+            Intent(Intent.ACTION_VIEW, Uri.parse(uri))
         }
-        runCatching { appContext.startActivity(intent) }
+
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+        }
+
+        try {
+            appContext.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            if (isIntentUri) {
+                val fallback = ExternalLinkValidator.validateExternalUri(
+                    intent.getStringExtra("browser_fallback_url")
+                )
+                if (fallback != null) {
+                    loadUrl(fallback)
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore unlaunchable external intents
+        }
     }
 
     override fun clearDownloadRequest() {
@@ -537,6 +635,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         tabs.clear()
         activeTabId = null
         attachedView = null
+        promptQueue.clear()
         _activePrompt.value = null
         _androidPermissionRequest.value = null
         _filePickerRequest.value = null

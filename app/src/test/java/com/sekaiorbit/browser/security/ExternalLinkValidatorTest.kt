@@ -49,6 +49,10 @@ class ExternalLinkValidatorTest {
         assertNull(ExternalLinkValidator.validateExternalUri("https:///path"))
         assertNull(ExternalLinkValidator.validateExternalUri("http://:8080"))
         assertNull(ExternalLinkValidator.validateExternalUri("https://user@"))
+        assertNull(ExternalLinkValidator.validateExternalUri("https://evil.com\\@good.com"))
+        assertNull(ExternalLinkValidator.validateExternalUri("https://trusted.com@evil.com"))
+        assertNull(ExternalLinkValidator.validateExternalUri("https://example.com/\r\npath"))
+        assertNull(ExternalLinkValidator.validateExternalUri("https://example.com\t/path"))
     }
 
     @Test
@@ -75,8 +79,16 @@ class ExternalLinkValidatorTest {
             "   ",
             "file:///sdcard/test.html",
             "javascript:alert(1)",
+            "java\tscript:alert(1)",
             "content://com.example.provider/file",
-            "data:text/html,<script>alert(1)</script>"
+            "data:text/html,<script>alert(1)</script>",
+            "blob:https://example.com/123",
+            "filesystem:https://example.com/temporary/file.txt",
+            "view-source:https://example.com",
+            "jar:file:///sdcard/app.apk!/assets/index.html",
+            "resource://gre/modules/AppConstants.jsm",
+            "moz-extension://uuid/popup.html",
+            "about:config"
         )
         for (uri in blocked) {
             assertEquals(

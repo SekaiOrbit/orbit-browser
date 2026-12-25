@@ -130,7 +130,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun extractSafeExternalUrl(intent: Intent?): String? {
-        if (intent?.action != Intent.ACTION_VIEW) {
+        if (intent == null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return null
+        }
+        if (intent.action != Intent.ACTION_VIEW) {
             return null
         }
         return ExternalLinkValidator.validateExternalUri(intent.dataString)

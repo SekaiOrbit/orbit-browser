@@ -19,14 +19,29 @@ enum class OutgoingLinkDecision {
  */
 object ExternalLinkValidator {
 
-    private val ENGINE_SCHEMES = listOf("http://", "https://", "about:")
-    private val BLOCKED_OUTGOING_SCHEMES = listOf("javascript:", "file:", "content:", "data:")
+    private val ENGINE_SCHEMES = listOf("http://", "https://")
+    private val BLOCKED_OUTGOING_SCHEMES = listOf(
+        "javascript:",
+        "file:",
+        "content:",
+        "data:",
+        "blob:",
+        "filesystem:",
+        "view-source:",
+        "jar:",
+        "resource:",
+        "moz-extension:",
+        "about:",
+    )
+
+    private fun stripControlChars(s: String): String = s.filter { it > ' ' }
 
     /**
      * Classifies an outgoing URI [uriString] from the engine.
      *
-     * - `http://`, `https://`, and `about:` are allowed in-engine.
-     * - `javascript:`, `file:`, `content:`, `data:`, and null/blank URIs are blocked.
+     * - `http://`, `https://`, and `about:blank` are allowed in-engine.
+     * - `javascript:`, `file:`, `content:`, `data:`, `blob:`, `filesystem:`, `view-source:`,
+     *   `jar:`, `resource:`, `moz-extension:`, other `about:` URIs, and null/blank URIs are blocked.
      * - Any other scheme (e.g. `intent:`, `mailto:`, `tel:`) prompts for an external app only
      *   when [hasUserGesture] is `true`, and is blocked otherwise.
      */
@@ -36,11 +51,11 @@ object ExternalLinkValidator {
             return OutgoingLinkDecision.BLOCK
         }
 
-        val lower = trimmed.lowercase()
-        if (ENGINE_SCHEMES.any { lower.startsWith(it) }) {
+        val normalized = stripControlChars(trimmed).lowercase()
+        if (normalized == "about:blank" || ENGINE_SCHEMES.any { normalized.startsWith(it) }) {
             return OutgoingLinkDecision.ALLOW_IN_ENGINE
         }
-        if (BLOCKED_OUTGOING_SCHEMES.any { lower.startsWith(it) }) {
+        if (BLOCKED_OUTGOING_SCHEMES.any { normalized.startsWith(it) }) {
             return OutgoingLinkDecision.BLOCK
         }
 
@@ -57,7 +72,7 @@ object ExternalLinkValidator {
      */
     fun validateExternalUri(uriString: String?): String? {
         val trimmed = uriString?.trim() ?: return null
-        if (trimmed.isEmpty()) {
+        if (trimmed.isEmpty() || trimmed.any { it == '\r' || it == '\n' || it == '\t' }) {
             return null
         }
 
@@ -73,19 +88,18 @@ object ExternalLinkValidator {
             .let { if (it == -1) remainder.length else it }
         val authority = remainder.substring(0, authorityEnd)
 
-        if (authority.isEmpty() || authority.any { it.isWhitespace() }) {
+        if (authority.isEmpty() ||
+            authority.any { it.isWhitespace() } ||
+            authority.contains('\\') ||
+            authority.contains('@')
+        ) {
             return null
         }
 
-        val hostPort = authority.substringAfterLast('@')
-        if (hostPort.isEmpty()) {
-            return null
-        }
-
-        val hasValidHost = if (hostPort.startsWith("[")) {
-            hostPort.indexOf(']') > 1
+        val hasValidHost = if (authority.startsWith("[")) {
+            authority.indexOf(']') > 1
         } else {
-            hostPort.substringBefore(':').isNotEmpty()
+            authority.substringBefore(':').isNotEmpty()
         }
 
         return if (hasValidHost) trimmed else null

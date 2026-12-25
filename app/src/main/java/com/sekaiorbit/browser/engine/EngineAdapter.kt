@@ -15,7 +15,9 @@ data class EnginePageState(
     val isLoading: Boolean = false,
     val canGoBack: Boolean = false,
     val canGoForward: Boolean = false,
-    val isFullScreen: Boolean = false
+    val isFullScreen: Boolean = false,
+    val isCrashed: Boolean = false,
+    val loadError: String? = null
 )
 
 /**

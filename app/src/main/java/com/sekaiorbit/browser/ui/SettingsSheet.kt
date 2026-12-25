@@ -119,7 +119,7 @@ fun SettingsSheetContent(
         item {
             SettingsSwitchRow(
                 title = "Compact Toolbar",
-                subtitle = "Hide Back and Forward buttons",
+                subtitle = "Hide Reload/Stop button for a minimal bar",
                 checked = settings.compactToolbar,
                 onCheckedChange = { checked ->
                     onUpdateSettings { it.copy(compactToolbar = checked) }
