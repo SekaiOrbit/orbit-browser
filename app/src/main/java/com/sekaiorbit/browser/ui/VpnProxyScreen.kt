@@ -173,7 +173,12 @@ fun VpnProxyContent(
             }
         }
 
-        SettingsSectionHeader("Provider Extensions (Bring Your Own Account)")
+        Text(
+            text = "Provider Extensions (Bring Your Own Account)",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
         VPN_PROVIDERS.forEach { provider ->
             Surface(
                 shape = RoundedCornerShape(18.dp),
