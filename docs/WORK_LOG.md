@@ -39,3 +39,10 @@ Entry format:
 - Tested: pending CI run on `main`.
 - Decisions made: D21 in `docs/DECISIONS.md`.
 - Open problems / next step: clean up temporary branches and verify CI on `main`.
+
+## 2026-12-25, Antigravity (subagents + Head Reviewer), M1a page loading
+- What changed: added `EnginePageState` and `StateFlow<EnginePageState>` to `EngineAdapter`, wired GeckoView `ProgressDelegate` and `ContentDelegate` in `GeckoEngineAdapter` (with `ensureSessionOpen()`), updated `BrowserApp` to show a loading progress bar and full-screen web view, and loaded `https://en.m.wikipedia.org` on launch in `MainActivity` for M1a phone testing.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved after fixing session-open ordering; pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify M1a on phone (scroll, zoom, video), then proceed to M1b (address bar, search, back, forward, reload).

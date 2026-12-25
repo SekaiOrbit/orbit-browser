@@ -17,6 +17,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         engineAdapter = GeckoEngineAdapter(this)
 
+        if (savedInstanceState == null) {
+            engineAdapter.loadUrl("https://en.m.wikipedia.org")
+        }
+
         setContent {
             BrowserApp(engineAdapter = engineAdapter)
         }
