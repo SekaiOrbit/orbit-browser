@@ -16,11 +16,12 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val session: GeckoSession = GeckoSession()
 
     override fun createView(context: Context): View {
-        if (!session.isOpen) {
-            session.open(runtime)
+        val activeSession = session
+        if (!activeSession.isOpen) {
+            activeSession.open(runtime)
         }
         return GeckoView(context).apply {
-            setSession(session)
+            setSession(activeSession)
         }
     }
 
