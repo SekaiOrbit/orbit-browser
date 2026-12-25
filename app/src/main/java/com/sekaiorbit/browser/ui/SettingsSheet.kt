@@ -77,9 +77,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.branding.AppBranding
+import com.sekaiorbit.browser.data.BlockerCategory
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.SearchEngine
 import com.sekaiorbit.browser.data.ThemeMode
+import com.sekaiorbit.browser.data.WebsiteBlockerState
 import com.sekaiorbit.browser.security.UrlInputResolver
 
 enum class SettingsPage {
@@ -89,6 +91,7 @@ enum class SettingsPage {
     LOOK_AND_FEEL,
     ACCESSIBILITY,
     PRIVACY,
+    WEBSITE_BLOCKER,
     SITE_SETTINGS,
     DOWNLOADS,
     DATA_SAVER,
@@ -101,9 +104,15 @@ enum class SettingsPage {
 @Composable
 fun SettingsScreen(
     settings: BrowserSettings,
+    blockerState: WebsiteBlockerState,
     engineVersion: String,
     initialPage: SettingsPage = SettingsPage.HUB,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onToggleBlockerMaster: (Boolean) -> Unit,
+    onToggleBlockerCategory: (BlockerCategory, Boolean) -> Unit,
+    onDownloadBlockerCategory: (BlockerCategory) -> Unit,
+    onAddBlockedDomain: (String) -> Boolean,
+    onRemoveBlockedDomain: (String) -> Unit,
     onSaveWallpaperUri: (Uri) -> Unit,
     onClearWallpaper: () -> Unit,
     onRequestClearData: () -> Unit,
@@ -134,6 +143,7 @@ fun SettingsScreen(
         SettingsPage.LOOK_AND_FEEL -> "Look & Feel"
         SettingsPage.ACCESSIBILITY -> "Accessibility"
         SettingsPage.PRIVACY -> "Privacy & Security"
+        SettingsPage.WEBSITE_BLOCKER -> "Website Blocker"
         SettingsPage.SITE_SETTINGS -> "Site Settings"
         SettingsPage.DOWNLOADS -> "Downloads"
         SettingsPage.DATA_SAVER -> "Data Saver"
@@ -228,6 +238,17 @@ fun SettingsScreen(
                                 )
                                 SettingsCardDivider()
                                 SettingsNavRow(
+                                    icon = Icons.Filled.Security,
+                                    title = "Website Blocker",
+                                    subtitle = if (blockerState.enabled) {
+                                        "On • ${blockerState.activeBlockedDomains.size} domains blocked"
+                                    } else {
+                                        "Block malware, scam, gambling, social, and custom sites"
+                                    },
+                                    onClick = { currentPage = SettingsPage.WEBSITE_BLOCKER },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
                                     icon = Icons.Filled.Public,
                                     title = "Site Settings",
                                     subtitle = "JavaScript, desktop mode, site permissions",
@@ -310,8 +331,23 @@ fun SettingsScreen(
                         item {
                             PrivacySettingsPage(
                                 settings = settings,
+                                blockerState = blockerState,
                                 onUpdateSettings = onUpdateSettings,
+                                onOpenWebsiteBlocker = { currentPage = SettingsPage.WEBSITE_BLOCKER },
                                 onRequestClearData = onRequestClearData,
+                            )
+                        }
+                    }
+
+                    SettingsPage.WEBSITE_BLOCKER -> {
+                        item {
+                            WebsiteBlockerContent(
+                                state = blockerState,
+                                onToggleMaster = onToggleBlockerMaster,
+                                onToggleCategory = onToggleBlockerCategory,
+                                onDownloadCategory = onDownloadBlockerCategory,
+                                onAddCustomDomain = onAddBlockedDomain,
+                                onRemoveCustomDomain = onRemoveBlockedDomain,
                             )
                         }
                     }
@@ -682,7 +718,9 @@ private fun LookAndFeelSettingsPage(
 @Composable
 private fun PrivacySettingsPage(
     settings: BrowserSettings,
+    blockerState: WebsiteBlockerState,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onOpenWebsiteBlocker: () -> Unit,
     onRequestClearData: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -739,6 +777,17 @@ private fun PrivacySettingsPage(
             )
             SettingsCardDivider()
             SettingsNavRow(
+                icon = Icons.Filled.Security,
+                title = "Website Blocker",
+                subtitle = if (blockerState.enabled) {
+                    "On • ${blockerState.activeBlockedDomains.size} domains blocked"
+                } else {
+                    "Block malware, scam, and category host lists"
+                },
+                onClick = onOpenWebsiteBlocker,
+            )
+            SettingsCardDivider()
+            SettingsNavRow(
                 icon = Icons.Filled.DeleteSweep,
                 title = "Clear Browsing Data",
                 subtitle = "Clear cookies, cache, site storage, and history",
@@ -748,12 +797,6 @@ private fun PrivacySettingsPage(
 
         SettingsSectionHeader("Upcoming")
         SettingsCardGroup {
-            SettingsPlaceholderRow(
-                icon = Icons.Filled.Security,
-                title = "Website Blocker",
-                subtitle = "Block malware, scam, and category host lists",
-            )
-            SettingsCardDivider()
             SettingsPlaceholderRow(
                 icon = Icons.Filled.Lock,
                 title = "VPN / Proxy List",

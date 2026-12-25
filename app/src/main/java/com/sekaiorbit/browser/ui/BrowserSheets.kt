@@ -260,6 +260,8 @@ fun OverflowMenuSheetContent(
     onStop: () -> Unit,
     onToggleBookmark: () -> Unit,
     onOpenFindInPage: () -> Unit,
+    onPrintPage: () -> Unit,
+    onCopyCleanLink: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -351,6 +353,14 @@ fun OverflowMenuSheetContent(
         ListItem(
             headlineContent = { Text("Find in page") },
             modifier = Modifier.clickable(onClick = onOpenFindInPage),
+        )
+        ListItem(
+            headlineContent = { Text("Copy clean link") },
+            modifier = Modifier.clickable(onClick = onCopyCleanLink),
+        )
+        ListItem(
+            headlineContent = { Text("Print / Save as PDF") },
+            modifier = Modifier.clickable(onClick = onPrintPage),
         )
         ListItem(
             headlineContent = { Text("Bookmarks ($bookmarksCount)") },

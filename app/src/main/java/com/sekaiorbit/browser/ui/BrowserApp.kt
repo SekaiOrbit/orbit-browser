@@ -115,6 +115,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.ThemeMode
+import com.sekaiorbit.browser.data.WebsiteBlockerRepository
 import com.sekaiorbit.browser.engine.EngineAdapter
 import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
@@ -150,6 +151,7 @@ fun BrowserApp(
     engineAdapter: EngineAdapter,
     downloadRepository: DownloadRepository,
     browserStorage: BrowserStorage,
+    websiteBlockerRepository: WebsiteBlockerRepository,
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
@@ -162,6 +164,7 @@ fun BrowserApp(
     val history by browserStorage.history.collectAsState()
     val settings by browserStorage.settings.collectAsState()
     val shortcuts by browserStorage.shortcuts.collectAsState()
+    val blockerState by websiteBlockerRepository.state.collectAsState()
 
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
@@ -206,6 +209,13 @@ fun BrowserApp(
         ) {
             browserStorage.recordHistory(pageState.currentUrl, pageState.title)
         }
+    }
+
+    LaunchedEffect(blockerState.enabled, blockerState.activeBlockedDomains) {
+        engineAdapter.setDomainBlocklist(
+            enabled = blockerState.enabled,
+            blockedDomains = blockerState.activeBlockedDomains,
+        )
     }
 
     LaunchedEffect(pageState.isFullScreen) {
@@ -576,6 +586,18 @@ fun BrowserApp(
                                     activeSheet = null
                                     showFindBar = true
                                 },
+                                onPrintPage = {
+                                    activeSheet = null
+                                    engineAdapter.printCurrentPage(context)
+                                },
+                                onCopyCleanLink = {
+                                    val cleanUrl = UrlInputResolver.stripTrackingParams(pageState.currentUrl)
+                                    clipboardManager.setText(AnnotatedString(cleanUrl))
+                                    activeSheet = null
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("Clean link copied")
+                                    }
+                                },
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
@@ -629,6 +651,7 @@ fun BrowserApp(
             ) {
                 SettingsScreen(
                     settings = settings,
+                    blockerState = blockerState,
                     engineVersion = engineAdapter.engineVersion,
                     initialPage = initialSettingsPage,
                     onUpdateSettings = { transform ->
@@ -645,6 +668,21 @@ fun BrowserApp(
                             fontSizePercent = updated.fontSizePercent,
                             forceZoom = updated.forceZoom,
                         )
+                    },
+                    onToggleBlockerMaster = { enabled ->
+                        websiteBlockerRepository.setMasterEnabled(enabled)
+                    },
+                    onToggleBlockerCategory = { category, enabled ->
+                        websiteBlockerRepository.toggleCategory(category, enabled)
+                    },
+                    onDownloadBlockerCategory = { category ->
+                        websiteBlockerRepository.downloadCategory(category)
+                    },
+                    onAddBlockedDomain = { domain ->
+                        websiteBlockerRepository.addCustomDomain(domain)
+                    },
+                    onRemoveBlockedDomain = { domain ->
+                        websiteBlockerRepository.removeCustomDomain(domain)
                     },
                     onSaveWallpaperUri = { uri ->
                         val saved = browserStorage.saveHomepageWallpaper(uri)

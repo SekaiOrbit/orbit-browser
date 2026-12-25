@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
+import com.sekaiorbit.browser.data.WebsiteBlockerRepository
 import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
 import com.sekaiorbit.browser.engine.FilePickerRequest
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var engineAdapter: EngineAdapter
     private lateinit var downloadRepository: DownloadRepository
     private lateinit var browserStorage: BrowserStorage
+    private lateinit var websiteBlockerRepository: WebsiteBlockerRepository
     private var pendingPermissionRequest: AndroidPermissionRequest? = null
     private var pendingFilePickerRequest: FilePickerRequest? = null
 
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
         engineAdapter = GeckoEngineAdapter(this)
         downloadRepository = DownloadRepository(this)
         browserStorage = BrowserStorage(this)
+        websiteBlockerRepository = WebsiteBlockerRepository(this)
 
         val initialSettings = browserStorage.settings.value
         engineAdapter.applyAdvancedSettings(
@@ -78,6 +81,12 @@ class MainActivity : ComponentActivity() {
             forceZoom = initialSettings.forceZoom,
         )
 
+        val initialBlocker = websiteBlockerRepository.state.value
+        engineAdapter.setDomainBlocklist(
+            enabled = initialBlocker.enabled,
+            blockedDomains = initialBlocker.activeBlockedDomains,
+        )
+
         observeEngineRequests()
 
         if (savedInstanceState == null) {
@@ -90,6 +99,7 @@ class MainActivity : ComponentActivity() {
                 engineAdapter = engineAdapter,
                 downloadRepository = downloadRepository,
                 browserStorage = browserStorage,
+                websiteBlockerRepository = websiteBlockerRepository,
             )
         }
     }

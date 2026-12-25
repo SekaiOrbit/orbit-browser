@@ -154,6 +154,10 @@ class EnginePageStateTest {
                 forceZoom: Boolean
             ) = Unit
 
+            override fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>) = Unit
+
+            override fun printCurrentPage(activityContext: Context) = Unit
+
             override fun clearBrowsingData() = Unit
 
             override fun onForeground() = Unit

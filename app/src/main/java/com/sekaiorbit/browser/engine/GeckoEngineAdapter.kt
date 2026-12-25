@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.view.View
 import android.webkit.URLUtil
+import com.sekaiorbit.browser.security.DomainBlocker
 import com.sekaiorbit.browser.security.ExternalLinkValidator
 import com.sekaiorbit.browser.security.OutgoingLinkDecision
 import java.lang.ref.WeakReference
@@ -22,6 +25,7 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.GeckoViewPrintDocumentAdapter
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
@@ -47,6 +51,10 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private var currentTrackerBlocking: Boolean = true
     private var currentJavaScriptEnabled: Boolean = true
     private var currentDesktopMode: Boolean = false
+    @Volatile
+    private var domainBlockerEnabled: Boolean = false
+    @Volatile
+    private var blockedDomains: Set<String> = emptySet()
 
     override val engineVersion: String = org.mozilla.geckoview.BuildConfig.MOZ_APP_VERSION
 
@@ -237,6 +245,15 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             ): GeckoResult<AllowOrDeny> {
                 return when (ExternalLinkValidator.classifyOutgoingUri(request.uri, request.hasUserGesture)) {
                     OutgoingLinkDecision.ALLOW_IN_ENGINE -> {
+                        if (domainBlockerEnabled && DomainBlocker.isUrlBlocked(request.uri, blockedDomains)) {
+                            updateTabState(tabId) {
+                                it.copy(
+                                    loadError = "Blocked by Website Blocker: ${Uri.parse(request.uri).host ?: request.uri}",
+                                    isLoading = false,
+                                )
+                            }
+                            return GeckoResult.fromValue(AllowOrDeny.DENY)
+                        }
                         if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
                             newTab(request.uri)
                             GeckoResult.fromValue(AllowOrDeny.DENY)
@@ -790,6 +807,30 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             GeckoRuntimeSettings.ALLOW_ALL
         }
         tabs.forEach { applySessionSettings(it.session) }
+    }
+
+    override fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>) {
+        this.domainBlockerEnabled = enabled
+        this.blockedDomains = blockedDomains
+    }
+
+    override fun printCurrentPage(activityContext: Context) {
+        val active = activeTabRecord() ?: return
+        val title = active.state.title.ifBlank { "Orbit Browser Page" }
+        active.session.saveAsPdf().accept(
+            { pdfInputStream ->
+                if (pdfInputStream != null) {
+                    val printManager = activityContext.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    val adapter = GeckoViewPrintDocumentAdapter(pdfInputStream, activityContext, null)
+                    printManager?.print(
+                        title,
+                        adapter,
+                        PrintAttributes.Builder().build()
+                    )
+                }
+            },
+            { /* Ignore PDF errors gracefully */ }
+        )
     }
 
     override fun clearBrowsingData() {

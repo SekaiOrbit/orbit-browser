@@ -186,6 +186,12 @@ interface EngineAdapter {
         forceZoom: Boolean,
     )
 
+    /** Updates the Website Blocker domain list and enabled flag. */
+    fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>)
+
+    /** Prints or saves the active page as a PDF using Android PrintManager. */
+    fun printCurrentPage(activityContext: Context)
+
     /** Clears browsing data (cookies, cache, site storage) from the engine. */
     fun clearBrowsingData()
 
