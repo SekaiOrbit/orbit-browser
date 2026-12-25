@@ -98,6 +98,16 @@ data class BrowserSettings(
     val dataSaver: Boolean = false,
     val disableImages: Boolean = false,
     val disableAutoplay: Boolean = false,
+    val videoPlayerEnabled: Boolean = true,
+    val autoPip: Boolean = true,
+    val videoDoubleTapSeek: Boolean = true,
+    val videoHoldSpeed2x: Boolean = true,
+    val offerToTranslate: Boolean = true,
+    val translationTargetLang: String = "en",
+    val proxyEnabled: Boolean = false,
+    val proxyHost: String = "",
+    val proxyPort: Int = 8080,
+    val proxyType: String = "HTTP",
     val developerModeExtensions: Boolean = false,
 ) {
     companion object {
@@ -398,6 +408,16 @@ class BrowserStorage(context: Context) {
                     dataSaver = obj.optBoolean(FIELD_DATA_SAVER, false),
                     disableImages = obj.optBoolean(FIELD_DISABLE_IMAGES, false),
                     disableAutoplay = obj.optBoolean(FIELD_DISABLE_AUTOPLAY, false),
+                    videoPlayerEnabled = obj.optBoolean(FIELD_VIDEO_PLAYER_ENABLED, true),
+                    autoPip = obj.optBoolean(FIELD_AUTO_PIP, true),
+                    videoDoubleTapSeek = obj.optBoolean(FIELD_VIDEO_DOUBLE_TAP_SEEK, true),
+                    videoHoldSpeed2x = obj.optBoolean(FIELD_VIDEO_HOLD_SPEED_2X, true),
+                    offerToTranslate = obj.optBoolean(FIELD_OFFER_TO_TRANSLATE, true),
+                    translationTargetLang = obj.optString(FIELD_TRANSLATION_TARGET_LANG, "en"),
+                    proxyEnabled = obj.optBoolean(FIELD_PROXY_ENABLED, false),
+                    proxyHost = obj.optString(FIELD_PROXY_HOST, ""),
+                    proxyPort = obj.optInt(FIELD_PROXY_PORT, 8080).coerceIn(1, 65535),
+                    proxyType = obj.optString(FIELD_PROXY_TYPE, "HTTP"),
                     developerModeExtensions = obj.optBoolean(FIELD_DEVELOPER_MODE_EXTENSIONS, false),
                 )
             }.getOrDefault(BrowserSettings())
@@ -443,6 +463,16 @@ class BrowserStorage(context: Context) {
             put(FIELD_DATA_SAVER, settings.dataSaver)
             put(FIELD_DISABLE_IMAGES, settings.disableImages)
             put(FIELD_DISABLE_AUTOPLAY, settings.disableAutoplay)
+            put(FIELD_VIDEO_PLAYER_ENABLED, settings.videoPlayerEnabled)
+            put(FIELD_AUTO_PIP, settings.autoPip)
+            put(FIELD_VIDEO_DOUBLE_TAP_SEEK, settings.videoDoubleTapSeek)
+            put(FIELD_VIDEO_HOLD_SPEED_2X, settings.videoHoldSpeed2x)
+            put(FIELD_OFFER_TO_TRANSLATE, settings.offerToTranslate)
+            put(FIELD_TRANSLATION_TARGET_LANG, settings.translationTargetLang)
+            put(FIELD_PROXY_ENABLED, settings.proxyEnabled)
+            put(FIELD_PROXY_HOST, settings.proxyHost)
+            put(FIELD_PROXY_PORT, settings.proxyPort)
+            put(FIELD_PROXY_TYPE, settings.proxyType)
             put(FIELD_DEVELOPER_MODE_EXTENSIONS, settings.developerModeExtensions)
         }
         prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
@@ -503,6 +533,16 @@ class BrowserStorage(context: Context) {
         private const val FIELD_DATA_SAVER = "dataSaver"
         private const val FIELD_DISABLE_IMAGES = "disableImages"
         private const val FIELD_DISABLE_AUTOPLAY = "disableAutoplay"
+        private const val FIELD_VIDEO_PLAYER_ENABLED = "videoPlayerEnabled"
+        private const val FIELD_AUTO_PIP = "autoPip"
+        private const val FIELD_VIDEO_DOUBLE_TAP_SEEK = "videoDoubleTapSeek"
+        private const val FIELD_VIDEO_HOLD_SPEED_2X = "videoHoldSpeed2x"
+        private const val FIELD_OFFER_TO_TRANSLATE = "offerToTranslate"
+        private const val FIELD_TRANSLATION_TARGET_LANG = "translationTargetLang"
+        private const val FIELD_PROXY_ENABLED = "proxyEnabled"
+        private const val FIELD_PROXY_HOST = "proxyHost"
+        private const val FIELD_PROXY_PORT = "proxyPort"
+        private const val FIELD_PROXY_TYPE = "proxyType"
         private const val FIELD_DEVELOPER_MODE_EXTENSIONS = "developerModeExtensions"
         private const val FIELD_TRACKER_BLOCKING = "trackerBlocking"
         private const val FIELD_JAVASCRIPT_ENABLED = "javaScriptEnabled"

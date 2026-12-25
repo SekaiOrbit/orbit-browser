@@ -223,6 +223,12 @@ interface EngineAdapter {
     /** Uninstalls an extension by [id]. */
     fun uninstallExtension(id: String)
 
+    /** Translates the active page from [fromLang] to [toLang]. */
+    fun translateCurrentPage(fromLang: String, toLang: String)
+
+    /** Restores the active translated page back to its original language. */
+    fun restoreTranslatedPage()
+
     /** Searches for [query] in the active page. */
     fun findInPage(query: String)
 

@@ -20,7 +20,7 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["reader.js"],
+      "js": ["reader.js", "video.js"],
       "run_at": "document_idle"
     }
   ]

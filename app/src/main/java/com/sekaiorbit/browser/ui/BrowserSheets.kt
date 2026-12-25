@@ -284,6 +284,7 @@ fun OverflowMenuSheetContent(
     onToggleBookmark: () -> Unit,
     onOpenFindInPage: () -> Unit,
     onOpenReaderMode: () -> Unit,
+    onOpenTranslate: () -> Unit,
     onPrintPage: () -> Unit,
     onCopyCleanLink: () -> Unit,
     onOpenBookmarks: () -> Unit,
@@ -382,6 +383,10 @@ fun OverflowMenuSheetContent(
         ListItem(
             headlineContent = { Text("Reader Mode") },
             modifier = Modifier.clickable(onClick = onOpenReaderMode),
+        )
+        ListItem(
+            headlineContent = { Text("Translate page") },
+            modifier = Modifier.clickable(onClick = onOpenTranslate),
         )
         ListItem(
             headlineContent = { Text("Copy clean link") },

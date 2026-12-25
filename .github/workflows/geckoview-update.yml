@@ -1,0 +1,57 @@
+name: GeckoView Engine Update Check (M2)
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-geckoview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check latest Mozilla GeckoView release on Maven
+        id: check
+        run: |
+          CURRENT=$(grep -E '^geckoview\s*=' gradle/libs.versions.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          META_URL="https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml"
+          LATEST=$(curl -fsSL "$META_URL" | grep -oE '<release>[^<]+</release>' | sed -E 's/<\/?release>//g' | head -n1)
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          if [ -n "$LATEST" ] && [ "$LATEST" != "$CURRENT" ]; then
+            echo "update_available=true" >> "$GITHUB_OUTPUT"
+            sed -i -E "s|^geckoview = \".*\"|geckoview = \"$LATEST\"|" gradle/libs.versions.toml
+          else
+            echo "update_available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open PR into beta branch if update found
+        if: steps.check.outputs.update_available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST="${{ steps.check.outputs.latest }}"
+          CURRENT="${{ steps.check.outputs.current }}"
+          BRANCH="chore/geckoview-$LATEST"
+          git config user.name "orbit-bot"
+          git config user.email "orbit-bot@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add gradle/libs.versions.toml
+          git commit -m "Update GeckoView from $CURRENT to $LATEST"
+          git push -f origin "$BRANCH"
+          if git ls-remote --exit-code --heads origin beta >/dev/null 2>&1; then
+            BASE_BRANCH="beta"
+          else
+            BASE_BRANCH="main"
+          fi
+          gh pr create \
+            --base "$BASE_BRANCH" \
+            --head "$BRANCH" \
+            --title "Update GeckoView to $LATEST" \
+            --body "Automated M2 engine update check from $CURRENT to $LATEST." || true

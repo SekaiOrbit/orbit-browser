@@ -1,6 +1,7 @@
 package com.sekaiorbit.browser
 
 import android.content.ComponentCallbacks2
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -106,6 +107,15 @@ class MainActivity : ComponentActivity() {
                 browserStorage = browserStorage,
                 websiteBlockerRepository = websiteBlockerRepository,
             )
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (browserStorage.settings.value.autoPip && engineAdapter.pageState.value.isFullScreen) {
+            runCatching {
+                enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+            }
         }
     }
 

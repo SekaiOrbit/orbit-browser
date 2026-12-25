@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +67,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,6 +102,9 @@ enum class SettingsPage {
     DOWNLOADS,
     DATA_SAVER,
     EXTENSIONS,
+    VIDEO_PLAYER,
+    TRANSLATIONS,
+    VPN_PROXY,
     ABOUT,
 }
 
@@ -125,6 +130,9 @@ fun SettingsScreen(
     onSetExtensionEnabled: (String, Boolean) -> Unit,
     onSetExtensionPrivateAllowed: (String, Boolean) -> Unit,
     onUninstallExtension: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onTranslatePage: (String, String) -> Unit,
+    onRestoreTranslation: () -> Unit,
     onSaveWallpaperUri: (Uri) -> Unit,
     onClearWallpaper: () -> Unit,
     onRequestClearData: () -> Unit,
@@ -160,6 +168,9 @@ fun SettingsScreen(
         SettingsPage.DOWNLOADS -> "Downloads"
         SettingsPage.DATA_SAVER -> "Data Saver"
         SettingsPage.EXTENSIONS -> "Extensions"
+        SettingsPage.VIDEO_PLAYER -> "Video Player"
+        SettingsPage.TRANSLATIONS -> "Translations"
+        SettingsPage.VPN_PROXY -> "VPN & Proxy"
         SettingsPage.ABOUT -> "About & Credits"
     }
 
@@ -320,6 +331,8 @@ fun SettingsScreen(
                                 extensionsCount = extensions.size,
                                 onUpdateSettings = onUpdateSettings,
                                 onOpenExtensions = { currentPage = SettingsPage.EXTENSIONS },
+                                onOpenVideoPlayer = { currentPage = SettingsPage.VIDEO_PLAYER },
+                                onOpenTranslations = { currentPage = SettingsPage.TRANSLATIONS },
                             )
                         }
                     }
@@ -360,6 +373,7 @@ fun SettingsScreen(
                                 blockerState = blockerState,
                                 onUpdateSettings = onUpdateSettings,
                                 onOpenWebsiteBlocker = { currentPage = SettingsPage.WEBSITE_BLOCKER },
+                                onOpenVpnProxy = { currentPage = SettingsPage.VPN_PROXY },
                                 onRequestClearData = onRequestClearData,
                             )
                         }
@@ -401,6 +415,36 @@ fun SettingsScreen(
                                 onSetEnabled = onSetExtensionEnabled,
                                 onSetPrivateAllowed = onSetExtensionPrivateAllowed,
                                 onUninstall = onUninstallExtension,
+                            )
+                        }
+                    }
+
+                    SettingsPage.VIDEO_PLAYER -> {
+                        item {
+                            VideoPlayerSettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
+                    }
+
+                    SettingsPage.TRANSLATIONS -> {
+                        item {
+                            TranslationsSettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                                onTranslateNow = onTranslatePage,
+                                onRestoreOriginal = onRestoreTranslation,
+                            )
+                        }
+                    }
+
+                    SettingsPage.VPN_PROXY -> {
+                        item {
+                            VpnProxyContent(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                                onOpenUrl = onOpenUrl,
                             )
                         }
                     }
@@ -568,6 +612,8 @@ private fun BrowserSettingsPage(
     extensionsCount: Int,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
     onOpenExtensions: () -> Unit,
+    onOpenVideoPlayer: () -> Unit,
+    onOpenTranslations: () -> Unit,
 ) {
     var homeInput by remember(settings.homePageUrl) { mutableStateOf(settings.homePageUrl) }
     var savedFeedback by remember { mutableStateOf(false) }
@@ -665,18 +711,20 @@ private fun BrowserSettingsPage(
             }
         }
 
-        SettingsSectionHeader("Upcoming Tools")
+        SettingsSectionHeader("Tools")
         SettingsCardGroup {
-            SettingsPlaceholderRow(
+            SettingsNavRow(
                 icon = Icons.Filled.PlayCircle,
                 title = "Video player",
-                subtitle = "Gesture controls, speed, and PiP for web videos",
+                subtitle = "Double-tap seek, 2x hold speed, and auto Picture-in-Picture",
+                onClick = onOpenVideoPlayer,
             )
             SettingsCardDivider()
-            SettingsPlaceholderRow(
+            SettingsNavRow(
                 icon = Icons.Filled.Translate,
                 title = "Translations",
                 subtitle = "Translate web pages on your device",
+                onClick = onOpenTranslations,
             )
             SettingsCardDivider()
             SettingsNavRow(
@@ -781,6 +829,7 @@ private fun PrivacySettingsPage(
     blockerState: WebsiteBlockerState,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
     onOpenWebsiteBlocker: () -> Unit,
+    onOpenVpnProxy: () -> Unit,
     onRequestClearData: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -855,13 +904,157 @@ private fun PrivacySettingsPage(
             )
         }
 
-        SettingsSectionHeader("Upcoming")
+        SettingsSectionHeader("Network & Routing")
         SettingsCardGroup {
-            SettingsPlaceholderRow(
+            SettingsNavRow(
                 icon = Icons.Filled.Lock,
                 title = "VPN / Proxy List",
-                subtitle = "Per-tab or global proxy routing",
+                subtitle = if (settings.proxyEnabled && settings.proxyHost.isNotBlank()) {
+                    "${settings.proxyType}: ${settings.proxyHost}:${settings.proxyPort}"
+                } else {
+                    "Manual proxy & provider extensions"
+                },
+                onClick = onOpenVpnProxy,
             )
+        }
+    }
+}
+
+@Composable
+private fun VideoPlayerSettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Playback & PiP")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.PlayCircle,
+                title = "Enhanced Video Gestures",
+                subtitle = "Enable fullscreen gestures on HTML5 videos",
+                checked = settings.videoPlayerEnabled,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(videoPlayerEnabled = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Videocam,
+                title = "Auto Picture-in-Picture",
+                subtitle = "Keep fullscreen videos in a small window when leaving the app",
+                checked = settings.autoPip,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(autoPip = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Speed,
+                title = "Double-tap to seek",
+                subtitle = "Double-tap left or right in fullscreen to skip 10s",
+                checked = settings.videoDoubleTapSeek,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(videoDoubleTapSeek = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Speed,
+                title = "Hold for 2x speed",
+                subtitle = "Press and hold fullscreen video to play at 2x speed",
+                checked = settings.videoHoldSpeed2x,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(videoHoldSpeed2x = checked) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TranslationsSettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onTranslateNow: (String, String) -> Unit,
+    onRestoreOriginal: () -> Unit,
+) {
+    val languages = listOf(
+        "en" to "English",
+        "es" to "Spanish",
+        "fr" to "French",
+        "de" to "German",
+        "hi" to "Hindi",
+        "ja" to "Japanese",
+        "zh" to "Chinese",
+        "ar" to "Arabic",
+    )
+    var sourceLang by remember { mutableStateOf("es") }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("On-Device Translations")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Translate,
+                title = "Offer to translate",
+                subtitle = "Show translation options for foreign-language pages",
+                checked = settings.offerToTranslate,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(offerToTranslate = checked) }
+                },
+            )
+        }
+
+        SettingsSectionHeader("Target Language")
+        SettingsCardGroup {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                languages.forEach { (code, label) ->
+                    FilterChip(
+                        selected = settings.translationTargetLang == code,
+                        onClick = { onUpdateSettings { it.copy(translationTargetLang = code) } },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
+
+        SettingsSectionHeader("Translate Current Page")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Source language", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    languages.forEach { (code, label) ->
+                        FilterChip(
+                            selected = sourceLang == code,
+                            onClick = { sourceLang = code },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onTranslateNow(sourceLang, settings.translationTargetLang) },
+                    ) {
+                        Text("Translate page")
+                    }
+                    TextButton(onClick = onRestoreOriginal) {
+                        Text("Restore original")
+                    }
+                }
+            }
         }
     }
 }

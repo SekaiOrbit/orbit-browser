@@ -897,6 +897,16 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             .accept({ refreshExtensions() }, { refreshExtensions() })
     }
 
+    override fun translateCurrentPage(fromLang: String, toLang: String) {
+        val session = activeTabRecord()?.session ?: return
+        session.sessionTranslation?.translate(fromLang, toLang, null)
+    }
+
+    override fun restoreTranslatedPage() {
+        val session = activeTabRecord()?.session ?: return
+        session.sessionTranslation?.restoreOriginalPage()
+    }
+
     private fun launchExternalUri(uri: String) {
         val isIntentUri = uri.startsWith("intent:", ignoreCase = true)
         val intent = if (isIntentUri) {

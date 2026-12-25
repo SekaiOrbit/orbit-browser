@@ -111,6 +111,10 @@ class EnginePageStateTest {
 
             override fun uninstallExtension(id: String) = Unit
 
+            override fun translateCurrentPage(fromLang: String, toLang: String) = Unit
+
+            override fun restoreTranslatedPage() = Unit
+
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")
             }

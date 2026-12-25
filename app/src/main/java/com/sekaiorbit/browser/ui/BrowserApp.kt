@@ -616,6 +616,11 @@ fun BrowserApp(
                                     activeSheet = null
                                     engineAdapter.extractReaderArticle()
                                 },
+                                onOpenTranslate = {
+                                    activeSheet = null
+                                    initialSettingsPage = SettingsPage.TRANSLATIONS
+                                    showSettingsScreen = true
+                                },
                                 onPrintPage = {
                                     activeSheet = null
                                     engineAdapter.printCurrentPage(context)
@@ -805,6 +810,18 @@ fun BrowserApp(
                     },
                     onUninstallExtension = { id ->
                         engineAdapter.uninstallExtension(id)
+                    },
+                    onOpenUrl = { url ->
+                        showSettingsScreen = false
+                        engineAdapter.loadUrl(url)
+                    },
+                    onTranslatePage = { fromLang, toLang ->
+                        showSettingsScreen = false
+                        engineAdapter.translateCurrentPage(fromLang, toLang)
+                    },
+                    onRestoreTranslation = {
+                        showSettingsScreen = false
+                        engineAdapter.restoreTranslatedPage()
                     },
                     onSaveWallpaperUri = { uri ->
                         val saved = browserStorage.saveHomepageWallpaper(uri)
