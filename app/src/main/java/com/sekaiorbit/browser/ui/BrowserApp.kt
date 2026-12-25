@@ -26,15 +26,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,14 +61,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.sekaiorbit.browser.branding.AppBranding
+import com.sekaiorbit.browser.data.BookmarkItem
+import com.sekaiorbit.browser.data.BrowserSettings
+import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadEntry
 import com.sekaiorbit.browser.data.DownloadRepository
+import com.sekaiorbit.browser.data.HistoryItem
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineTab
@@ -72,32 +84,49 @@ import com.sekaiorbit.browser.engine.EngineTabsState
 import com.sekaiorbit.browser.security.UrlInputResolver
 import com.sekaiorbit.browser.ui.theme.OrbitTheme
 
+private enum class ActiveSheet {
+    TABS,
+    BOOKMARKS,
+    HISTORY,
+    DOWNLOADS,
+    SETTINGS,
+}
+
 /**
  * Root Compose UI for Orbit Browser.
- * M1c provides Material You styling, navigation controls, pill address/search bar,
- * loading progress, and a multi-tab switcher sheet.
+ * Provides Material You styling, navigation, tabs, bookmarks, history, downloads, and settings.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserApp(
     engineAdapter: EngineAdapter,
     downloadRepository: DownloadRepository,
+    browserStorage: BrowserStorage,
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
     val activePrompt by engineAdapter.activePrompt.collectAsState()
     val downloadRequest by engineAdapter.downloadRequest.collectAsState()
+    val contextMenuRequest by engineAdapter.contextMenuRequest.collectAsState()
     val downloads by downloadRepository.downloads.collectAsState()
+    val bookmarks by browserStorage.bookmarks.collectAsState()
+    val history by browserStorage.history.collectAsState()
+    val settings by browserStorage.settings.collectAsState()
     val focusManager = LocalFocusManager.current
 
     var addressText by remember { mutableStateOf(pageState.currentUrl) }
     var isAddressFocused by remember { mutableStateOf(false) }
-    var showTabSwitcher by remember { mutableStateOf(false) }
-    var showDownloadsSheet by remember { mutableStateOf(false) }
+    var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
 
     LaunchedEffect(pageState.currentUrl, isAddressFocused) {
         if (!isAddressFocused) {
             addressText = pageState.currentUrl
+        }
+    }
+
+    LaunchedEffect(pageState.isLoading, pageState.currentUrl, pageState.title) {
+        if (!pageState.isLoading && pageState.currentUrl.isNotBlank()) {
+            browserStorage.recordHistory(pageState.currentUrl, pageState.title)
         }
     }
 
@@ -112,6 +141,7 @@ fun BrowserApp(
                 .systemBarsPadding(),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                val isBookmarked = bookmarks.any { it.url == pageState.currentUrl }
                 BrowserTopBar(
                     addressText = addressText,
                     currentUrl = pageState.currentUrl,
@@ -119,7 +149,10 @@ fun BrowserApp(
                     canGoForward = pageState.canGoForward,
                     isLoading = pageState.isLoading,
                     tabCount = tabsState.tabs.size,
+                    bookmarkCount = bookmarks.size,
+                    historyCount = history.size,
                     downloadCount = downloads.size,
+                    isBookmarked = isBookmarked,
                     onAddressChange = { addressText = it },
                     onFocusChange = { isAddressFocused = it },
                     onSubmitAddress = {
@@ -134,11 +167,26 @@ fun BrowserApp(
                     onStop = { engineAdapter.stop() },
                     onOpenTabs = {
                         focusManager.clearFocus()
-                        showTabSwitcher = true
+                        activeSheet = ActiveSheet.TABS
+                    },
+                    onToggleBookmark = {
+                        browserStorage.toggleBookmark(pageState.currentUrl, pageState.title)
+                    },
+                    onOpenBookmarks = {
+                        focusManager.clearFocus()
+                        activeSheet = ActiveSheet.BOOKMARKS
+                    },
+                    onOpenHistory = {
+                        focusManager.clearFocus()
+                        activeSheet = ActiveSheet.HISTORY
                     },
                     onOpenDownloads = {
                         focusManager.clearFocus()
-                        showDownloadsSheet = true
+                        activeSheet = ActiveSheet.DOWNLOADS
+                    },
+                    onOpenSettings = {
+                        focusManager.clearFocus()
+                        activeSheet = ActiveSheet.SETTINGS
                     },
                 )
 
@@ -160,41 +208,66 @@ fun BrowserApp(
                 )
             }
 
-            if (showTabSwitcher) {
+            activeSheet?.let { sheet ->
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
                 ModalBottomSheet(
-                    onDismissRequest = { showTabSwitcher = false },
+                    onDismissRequest = { activeSheet = null },
                     sheetState = sheetState,
                 ) {
-                    TabSwitcherSheetContent(
-                        tabsState = tabsState,
-                        onNewTab = {
-                            engineAdapter.newTab()
-                            showTabSwitcher = false
-                        },
-                        onSelectTab = { tabId ->
-                            engineAdapter.selectTab(tabId)
-                            showTabSwitcher = false
-                        },
-                        onCloseTab = { tabId ->
-                            engineAdapter.closeTab(tabId)
-                        },
-                    )
-                }
-            }
+                    when (sheet) {
+                        ActiveSheet.TABS -> TabSwitcherSheetContent(
+                            tabsState = tabsState,
+                            onNewTab = {
+                                engineAdapter.newTab()
+                                activeSheet = null
+                            },
+                            onSelectTab = { tabId ->
+                                engineAdapter.selectTab(tabId)
+                                activeSheet = null
+                            },
+                            onCloseTab = { tabId ->
+                                engineAdapter.closeTab(tabId)
+                            },
+                        )
 
-            if (showDownloadsSheet) {
-                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                ModalBottomSheet(
-                    onDismissRequest = { showDownloadsSheet = false },
-                    sheetState = sheetState,
-                ) {
-                    DownloadsSheetContent(
-                        downloads = downloads,
-                        onOpenDownload = { entry ->
-                            downloadRepository.openDownloadedFile(entry)
-                        },
-                    )
+                        ActiveSheet.BOOKMARKS -> BookmarksSheetContent(
+                            bookmarks = bookmarks,
+                            onOpenUrl = { url ->
+                                engineAdapter.loadUrl(url)
+                                activeSheet = null
+                            },
+                            onRemoveBookmark = { url ->
+                                browserStorage.removeBookmark(url)
+                            },
+                        )
+
+                        ActiveSheet.HISTORY -> HistorySheetContent(
+                            history = history,
+                            onOpenUrl = { url ->
+                                engineAdapter.loadUrl(url)
+                                activeSheet = null
+                            },
+                            onClearHistory = {
+                                browserStorage.clearHistory()
+                            },
+                        )
+
+                        ActiveSheet.DOWNLOADS -> DownloadsSheetContent(
+                            downloads = downloads,
+                            onOpenDownload = { entry ->
+                                downloadRepository.openDownloadedFile(entry)
+                            },
+                        )
+
+                        ActiveSheet.SETTINGS -> SettingsAndAboutSheetContent(
+                            settings = settings,
+                            engineVersion = engineAdapter.engineVersion,
+                            onUpdateSettings = { httpsOnly, trackerBlocking ->
+                                browserStorage.updateSettings(httpsOnly, trackerBlocking)
+                                engineAdapter.applyPrivacySettings(httpsOnly, trackerBlocking)
+                            },
+                        )
+                    }
                 }
             }
 
@@ -211,6 +284,19 @@ fun BrowserApp(
                     },
                     onDismiss = {
                         engineAdapter.clearDownloadRequest()
+                    },
+                )
+            }
+
+            contextMenuRequest?.let { req ->
+                ContextMenuDialog(
+                    request = req,
+                    onOpenInNewTab = { url ->
+                        engineAdapter.newTab(url)
+                        engineAdapter.clearContextMenuRequest()
+                    },
+                    onDismiss = {
+                        engineAdapter.clearContextMenuRequest()
                     },
                 )
             }
@@ -313,7 +399,10 @@ private fun BrowserTopBar(
     canGoForward: Boolean,
     isLoading: Boolean,
     tabCount: Int,
+    bookmarkCount: Int,
+    historyCount: Int,
     downloadCount: Int,
+    isBookmarked: Boolean,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onSubmitAddress: () -> Unit,
@@ -322,7 +411,11 @@ private fun BrowserTopBar(
     onReload: () -> Unit,
     onStop: () -> Unit,
     onOpenTabs: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     Surface(
@@ -415,10 +508,45 @@ private fun BrowserTopBar(
                     onDismissRequest = { showMenu = false },
                 ) {
                     DropdownMenuItem(
+                        text = { Text(if (isBookmarked) "Remove bookmark" else "Add bookmark") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = null,
+                            )
+                        },
+                        enabled = currentUrl.isNotBlank(),
+                        onClick = {
+                            showMenu = false
+                            onToggleBookmark()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Bookmarks ($bookmarkCount)") },
+                        onClick = {
+                            showMenu = false
+                            onOpenBookmarks()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("History ($historyCount)") },
+                        onClick = {
+                            showMenu = false
+                            onOpenHistory()
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text("Downloads ($downloadCount)") },
                         onClick = {
                             showMenu = false
                             onOpenDownloads()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Settings & About") },
+                        onClick = {
+                            showMenu = false
+                            onOpenSettings()
                         },
                     )
                 }
@@ -690,4 +818,309 @@ private fun DownloadsSheetContent(
             }
         }
     }
+}
+
+@Composable
+private fun BookmarksSheetContent(
+    bookmarks: List<BookmarkItem>,
+    onOpenUrl: (String) -> Unit,
+    onRemoveBookmark: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+    ) {
+        Text(
+            text = "Bookmarks (${bookmarks.size})",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+
+        if (bookmarks.isEmpty()) {
+            Text(
+                text = "No bookmarks yet",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+            ) {
+                items(
+                    items = bookmarks,
+                    key = { it.url },
+                ) { item ->
+                    Surface(
+                        onClick = { onOpenUrl(item.url) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title.ifBlank { item.url },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = item.url,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(onClick = { onRemoveBookmark(item.url) }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Delete,
+                                    contentDescription = "Remove bookmark",
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistorySheetContent(
+    history: List<HistoryItem>,
+    onOpenUrl: (String) -> Unit,
+    onClearHistory: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "History (${history.size})",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            TextButton(
+                onClick = onClearHistory,
+                enabled = history.isNotEmpty(),
+            ) {
+                Text("Clear")
+            }
+        }
+
+        if (history.isEmpty()) {
+            Text(
+                text = "No history yet",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+            ) {
+                items(
+                    items = history,
+                    key = { "${it.url}_${it.visitedAt}" },
+                ) { item ->
+                    Surface(
+                        onClick = { onOpenUrl(item.url) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        ) {
+                            Text(
+                                text = item.title.ifBlank { item.url },
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = item.url,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsAndAboutSheetContent(
+    settings: BrowserSettings,
+    engineVersion: String,
+    onUpdateSettings: (httpsOnly: Boolean, trackerBlocking: Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = "Settings",
+            style = MaterialTheme.typography.titleMedium,
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = "HTTPS-only mode",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = "Prefer encrypted connections",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = settings.httpsOnly,
+                onCheckedChange = { checked ->
+                    onUpdateSettings(checked, settings.trackerBlocking)
+                },
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = "Tracker blocking",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = "Block known trackers",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = settings.trackerBlocking,
+                onCheckedChange = { checked ->
+                    onUpdateSettings(settings.httpsOnly, checked)
+                },
+            )
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+        Text(
+            text = "About & Credits",
+            style = MaterialTheme.typography.titleMedium,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = AppBranding.APP_NAME,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = "GeckoView $engineVersion",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "Mozilla GeckoView (MPL-2.0)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "AndroidX, Jetpack Compose & Material 3 (Apache-2.0)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContextMenuDialog(
+    request: EngineContextMenuRequest,
+    onOpenInNewTab: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val targetUrl = request.linkUrl ?: request.imageUrl
+    val clipboardManager = LocalClipboardManager.current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = request.title.ifBlank { "Link options" },
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            if (targetUrl != null) {
+                Text(
+                    text = targetUrl,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        confirmButton = {
+            if (targetUrl != null) {
+                TextButton(onClick = { onOpenInNewTab(targetUrl) }) {
+                    Text("Open in new tab")
+                }
+            }
+        },
+        dismissButton = {
+            Row {
+                if (targetUrl != null) {
+                    TextButton(
+                        onClick = {
+                            clipboardManager.setText(AnnotatedString(targetUrl))
+                            onDismiss()
+                        },
+                    ) {
+                        Text("Copy link")
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel")
+                }
+            }
+        },
+    )
 }

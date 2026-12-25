@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
@@ -20,6 +21,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var engineAdapter: EngineAdapter
     private lateinit var downloadRepository: DownloadRepository
+    private lateinit var browserStorage: BrowserStorage
     private var pendingPermissionRequest: AndroidPermissionRequest? = null
     private var pendingFilePickerRequest: FilePickerRequest? = null
 
@@ -60,6 +62,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         engineAdapter = GeckoEngineAdapter(this)
         downloadRepository = DownloadRepository(this)
+        browserStorage = BrowserStorage(this)
+
+        val initialSettings = browserStorage.settings.value
+        engineAdapter.applyPrivacySettings(
+            httpsOnly = initialSettings.httpsOnly,
+            trackerBlocking = initialSettings.trackerBlocking,
+        )
 
         observeEngineRequests()
 
@@ -72,6 +81,7 @@ class MainActivity : ComponentActivity() {
             BrowserApp(
                 engineAdapter = engineAdapter,
                 downloadRepository = downloadRepository,
+                browserStorage = browserStorage,
             )
         }
     }

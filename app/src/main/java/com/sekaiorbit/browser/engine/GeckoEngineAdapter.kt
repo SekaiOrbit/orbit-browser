@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.WebResponse
@@ -31,6 +32,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val tabs = mutableListOf<TabRecord>()
     private var activeTabId: String? = null
     private var attachedView: WeakReference<GeckoView>? = null
+    private var trackerBlockingEnabled: Boolean = true
+
+    override val engineVersion: String = org.mozilla.geckoview.BuildConfig.MOZ_APP_VERSION
 
     private val _pageState = MutableStateFlow(EnginePageState())
     override val pageState: StateFlow<EnginePageState> = _pageState.asStateFlow()
@@ -51,6 +55,10 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val _downloadRequest = MutableStateFlow<EngineDownloadRequest?>(null)
     override val downloadRequest: StateFlow<EngineDownloadRequest?> = _downloadRequest.asStateFlow()
 
+    private val _contextMenuRequest = MutableStateFlow<EngineContextMenuRequest?>(null)
+    override val contextMenuRequest: StateFlow<EngineContextMenuRequest?> =
+        _contextMenuRequest.asStateFlow()
+
     init {
         val initialTab = createTabRecord()
         tabs.add(initialTab)
@@ -60,7 +68,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private fun createTabRecord(): TabRecord {
         val tabId = UUID.randomUUID().toString()
-        val session = GeckoSession()
+        val session = GeckoSession().apply {
+            settings.useTrackingProtection = trackerBlockingEnabled
+        }
 
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
@@ -108,6 +118,21 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     fileName = fileName,
                     mimeType = mimeType
                 )
+            }
+
+            override fun onContextMenu(
+                session: GeckoSession,
+                screenX: Int,
+                screenY: Int,
+                element: GeckoSession.ContentDelegate.ContextElement
+            ) {
+                if (element.linkUri != null || element.srcUri != null) {
+                    _contextMenuRequest.value = EngineContextMenuRequest(
+                        linkUrl = element.linkUri,
+                        imageUrl = element.srcUri,
+                        title = (element.title ?: element.linkText ?: element.altText).orEmpty()
+                    )
+                }
             }
         }
 
@@ -389,6 +414,20 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         _downloadRequest.value = null
     }
 
+    override fun clearContextMenuRequest() {
+        _contextMenuRequest.value = null
+    }
+
+    override fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean) {
+        trackerBlockingEnabled = trackerBlocking
+        runtime.settings.allowInsecureConnections = if (httpsOnly) {
+            GeckoRuntimeSettings.HTTPS_ONLY
+        } else {
+            GeckoRuntimeSettings.ALLOW_ALL
+        }
+        tabs.forEach { it.session.settings.useTrackingProtection = trackerBlocking }
+    }
+
     override fun release() {
         tabs.forEach { record ->
             if (record.session.isOpen) {
@@ -402,6 +441,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         _androidPermissionRequest.value = null
         _filePickerRequest.value = null
         _downloadRequest.value = null
+        _contextMenuRequest.value = null
         syncStates()
     }
 

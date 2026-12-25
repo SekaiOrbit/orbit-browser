@@ -71,6 +71,13 @@ Entry format:
 ## 2026-12-25, Antigravity (subagents + Head Reviewer), M4 downloads
 - What changed: added `EngineDownloadRequest` and `ContentDelegate.onExternalResponse` in `engine/`; added `DownloadRepository` in `data/` using Android `DownloadManager` with filename sanitization, completion notifications, and tap-only opening (never auto-opened); added download confirmation dialog, overflow menu, and Downloads sheet in `BrowserApp.kt`.
 - Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/data/DownloadRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/DownloadSanitizerTest.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; GitHub Actions CI run `51792297157` passed.
+- Decisions made: none.
+- Open problems / next step: proceed to M5 (menus, settings, history, bookmarks).
+
+## 2026-12-25, Antigravity (subagents + Head Reviewer), M5 menus, settings, history & bookmarks
+- What changed: added `BrowserStorage` in `data/` for persistent bookmarks, history, and privacy settings (`httpsOnly`, `trackerBlocking`); added `engineVersion`, `onContextMenu`, and `applyPrivacySettings` in `engine/`; wired main menu, long-press context menu, Bookmarks/History sheets, Settings switches, and About/Credits section in `BrowserApp.kt` and `MainActivity.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/ARCHITECTURE.md, docs/WORK_LOG.md.
 - Tested: Head Reviewer approved; pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify CI passes, then proceed to M5 (menus, settings, history, bookmarks).
+- Open problems / next step: verify v0.1 (M0–M5) `arm64-v8a` release APK on phone; M2 (auto-update pipeline) and M6 (add-ons) remain for later.

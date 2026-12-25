@@ -65,6 +65,8 @@ class EnginePageStateTest {
     @Test
     fun engineAdapter_exposesPageStateFlow() {
         val fakeAdapter: EngineAdapter = object : EngineAdapter {
+            override val engineVersion: String = "test"
+
             private val _pageState = MutableStateFlow(EnginePageState())
             override val pageState: StateFlow<EnginePageState> = _pageState.asStateFlow()
 
@@ -79,6 +81,8 @@ class EnginePageStateTest {
                 MutableStateFlow<FilePickerRequest?>(null).asStateFlow()
             override val downloadRequest: StateFlow<EngineDownloadRequest?> =
                 MutableStateFlow<EngineDownloadRequest?>(null).asStateFlow()
+            override val contextMenuRequest: StateFlow<EngineContextMenuRequest?> =
+                MutableStateFlow<EngineContextMenuRequest?>(null).asStateFlow()
 
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")
@@ -113,6 +117,10 @@ class EnginePageStateTest {
             }
 
             override fun clearDownloadRequest() = Unit
+
+            override fun clearContextMenuRequest() = Unit
+
+            override fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean) = Unit
 
             override fun release() = Unit
         }

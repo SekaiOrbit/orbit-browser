@@ -1,0 +1,110 @@
+package com.sekaiorbit.browser.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BrowserStorageTest {
+
+    @Test
+    fun browserSettingsDefaultsAreEnabled() {
+        val defaults = BrowserSettings()
+        assertTrue(defaults.httpsOnly)
+        assertTrue(defaults.trackerBlocking)
+    }
+
+    @Test
+    fun toggleBookmarkInListAddsRemovesAndIgnoresBlank() {
+        val initial = emptyList<BookmarkItem>()
+
+        val afterBlank = BrowserStorage.toggleBookmarkInList(initial, "   ", "Blank", 100L)
+        assertEquals(emptyList<BookmarkItem>(), afterBlank)
+
+        val afterAdd = BrowserStorage.toggleBookmarkInList(
+            afterBlank,
+            "https://example.com",
+            "Example",
+            200L
+        )
+        assertEquals(
+            listOf(BookmarkItem("https://example.com", "Example", 200L)),
+            afterAdd
+        )
+
+        val afterSecondAdd = BrowserStorage.toggleBookmarkInList(
+            afterAdd,
+            "https://orbit.dev",
+            "",
+            300L
+        )
+        assertEquals(2, afterSecondAdd.size)
+        assertEquals("https://orbit.dev", afterSecondAdd.first().url)
+        assertEquals("https://orbit.dev", afterSecondAdd.first().title)
+
+        val afterRemove = BrowserStorage.toggleBookmarkInList(
+            afterSecondAdd,
+            "https://example.com",
+            "Example",
+            400L
+        )
+        assertEquals(
+            listOf(BookmarkItem("https://orbit.dev", "https://orbit.dev", 300L)),
+            afterRemove
+        )
+    }
+
+    @Test
+    fun addOrUpdateHistoryFiltersBlankAndAboutBlank() {
+        val initial = listOf(HistoryItem("https://example.com", "Example", 100L))
+
+        assertEquals(initial, BrowserStorage.addOrUpdateHistory(initial, "", "Empty", 200L))
+        assertEquals(initial, BrowserStorage.addOrUpdateHistory(initial, "   ", "Spaces", 200L))
+        assertEquals(initial, BrowserStorage.addOrUpdateHistory(initial, "about:blank", "Blank", 200L))
+        assertEquals(initial, BrowserStorage.addOrUpdateHistory(initial, "ABOUT:BLANK", "Blank", 200L))
+    }
+
+    @Test
+    fun addOrUpdateHistoryDeduplicatesConsecutiveVisits() {
+        val first = BrowserStorage.addOrUpdateHistory(
+            emptyList(),
+            "https://example.com",
+            "Loading...",
+            100L
+        )
+        val updated = BrowserStorage.addOrUpdateHistory(
+            first,
+            "https://example.com",
+            "Example Home",
+            200L
+        )
+        assertEquals(1, updated.size)
+        assertEquals(HistoryItem("https://example.com", "Example Home", 200L), updated.first())
+
+        val secondSite = BrowserStorage.addOrUpdateHistory(
+            updated,
+            "https://duckduckgo.com",
+            "DuckDuckGo",
+            300L
+        )
+        assertEquals(2, secondSite.size)
+        assertEquals("https://duckduckgo.com", secondSite[0].url)
+        assertEquals("https://example.com", secondSite[1].url)
+    }
+
+    @Test
+    fun addOrUpdateHistoryCapsAt200Items() {
+        var history = emptyList<HistoryItem>()
+        for (i in 1..250) {
+            history = BrowserStorage.addOrUpdateHistory(
+                history,
+                "https://example.com/$i",
+                "Page $i",
+                i.toLong()
+            )
+        }
+
+        assertEquals(200, history.size)
+        assertEquals("https://example.com/250", history.first().url)
+        assertEquals("https://example.com/51", history.last().url)
+    }
+}

@@ -97,10 +97,22 @@ data class EngineDownloadRequest(
 )
 
 /**
+ * Request to show a context menu for a long-pressed link or media element.
+ */
+data class EngineContextMenuRequest(
+    val linkUrl: String? = null,
+    val imageUrl: String? = null,
+    val title: String = "",
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
 interface EngineAdapter {
+    /** Underlying web engine version string (e.g. GeckoView version). */
+    val engineVersion: String
+
     /** Observable state of the active page (URL, title, progress, loading status). */
     val pageState: StateFlow<EnginePageState>
 
@@ -121,6 +133,15 @@ interface EngineAdapter {
 
     /** Clears the pending download request once handled or dismissed. */
     fun clearDownloadRequest()
+
+    /** Currently pending context menu request, if any. */
+    val contextMenuRequest: StateFlow<EngineContextMenuRequest?>
+
+    /** Clears the pending context menu request once handled or dismissed. */
+    fun clearContextMenuRequest()
+
+    /** Applies HTTPS-Only and tracker-blocking privacy settings to the engine. */
+    fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean)
 
     /** Creates and returns the Android View that renders the active web session. */
     fun createView(context: Context): View

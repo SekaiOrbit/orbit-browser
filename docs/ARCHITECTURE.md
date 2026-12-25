@@ -32,4 +32,9 @@ UI (Jetpack Compose, Material 3 Expressive)
 - CI: build, unit tests, app check (launch and load a page). Details are finished in M2.
 
 ## Current state
-M0 scaffolded: Gradle project (`app` module) with `play` and `full` flavors, `branding/AppBranding.kt`, `engine/EngineAdapter.kt`, `engine/GeckoEngineAdapter.kt` (GeckoView wired to `MainActivity` and Compose `BrowserApp`), `EngineBoundaryTest`, and GitHub Actions CI.
+Version 0.1 core (M0–M5) implemented on `main`:
+- `branding/AppBranding.kt`: app name and package ID.
+- `engine/EngineAdapter.kt`, `engine/GeckoEngineAdapter.kt`: GeckoView wrapper (`GeckoRuntime`, multi-tab `GeckoSession`s, navigation, permissions, prompts, downloads, context menu, privacy settings, engine version).
+- `security/UrlInputResolver.kt`, `security/ExternalLinkValidator.kt`: URL/search resolution and untrusted external link validation.
+- `data/DownloadRepository.kt`, `data/BrowserStorage.kt`: `DownloadManager` downloads and persistent bookmarks, history, and privacy settings.
+- `ui/theme/Theme.kt`, `ui/BrowserApp.kt`, `MainActivity.kt`: Material You UI with pill address bar, tab switcher, prompt/permission dialogs, downloads, bookmarks, history, settings, and About/Credits.
