@@ -21,6 +21,8 @@ class EnginePageStateTest {
         assertEquals("", state.title)
         assertEquals(0, state.progress)
         assertFalse(state.isLoading)
+        assertFalse(state.canGoBack)
+        assertFalse(state.canGoForward)
     }
 
     @Test
@@ -45,12 +47,19 @@ class EnginePageStateTest {
         mutableState.update { it.copy(title = "Example Domain") }
         assertEquals("Example Domain", stateFlow.value.title)
 
+        // Navigation capability updates
+        mutableState.update { it.copy(canGoBack = true, canGoForward = true) }
+        assertTrue(stateFlow.value.canGoBack)
+        assertTrue(stateFlow.value.canGoForward)
+
         // Page stop (success)
         mutableState.update { it.copy(progress = 100, isLoading = false) }
         assertEquals(100, stateFlow.value.progress)
         assertFalse(stateFlow.value.isLoading)
         assertEquals("https://example.com", stateFlow.value.currentUrl)
         assertEquals("Example Domain", stateFlow.value.title)
+        assertTrue(stateFlow.value.canGoBack)
+        assertTrue(stateFlow.value.canGoForward)
     }
 
     @Test
@@ -69,6 +78,22 @@ class EnginePageStateTest {
                 }
             }
 
+            override fun goBack() {
+                _pageState.update { it.copy(canGoBack = false, canGoForward = true) }
+            }
+
+            override fun goForward() {
+                _pageState.update { it.copy(canGoBack = true, canGoForward = false) }
+            }
+
+            override fun reload() {
+                _pageState.update { it.copy(progress = 0, isLoading = true) }
+            }
+
+            override fun stop() {
+                _pageState.update { it.copy(isLoading = false) }
+            }
+
             override fun release() = Unit
         }
 
@@ -78,5 +103,20 @@ class EnginePageStateTest {
         assertEquals("https://mozilla.org", fakeAdapter.pageState.value.currentUrl)
         assertEquals(10, fakeAdapter.pageState.value.progress)
         assertTrue(fakeAdapter.pageState.value.isLoading)
+
+        fakeAdapter.goBack()
+        assertFalse(fakeAdapter.pageState.value.canGoBack)
+        assertTrue(fakeAdapter.pageState.value.canGoForward)
+
+        fakeAdapter.goForward()
+        assertTrue(fakeAdapter.pageState.value.canGoBack)
+        assertFalse(fakeAdapter.pageState.value.canGoForward)
+
+        fakeAdapter.reload()
+        assertEquals(0, fakeAdapter.pageState.value.progress)
+        assertTrue(fakeAdapter.pageState.value.isLoading)
+
+        fakeAdapter.stop()
+        assertFalse(fakeAdapter.pageState.value.isLoading)
     }
 }

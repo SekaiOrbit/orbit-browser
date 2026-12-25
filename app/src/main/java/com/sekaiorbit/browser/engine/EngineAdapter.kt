@@ -11,7 +11,9 @@ data class EnginePageState(
     val currentUrl: String = "",
     val title: String = "",
     val progress: Int = 0,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val canGoBack: Boolean = false,
+    val canGoForward: Boolean = false
 )
 
 /**
@@ -27,6 +29,18 @@ interface EngineAdapter {
 
     /** Loads the given URL in the active session. */
     fun loadUrl(url: String)
+
+    /** Navigates back in session history if possible. */
+    fun goBack()
+
+    /** Navigates forward in session history if possible. */
+    fun goForward()
+
+    /** Reloads the current page. */
+    fun reload()
+
+    /** Stops the current page load. */
+    fun stop()
 
     /** Releases session resources when the host is destroyed. */
     fun release()

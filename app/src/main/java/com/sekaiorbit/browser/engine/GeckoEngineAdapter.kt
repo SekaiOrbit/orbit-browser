@@ -57,6 +57,33 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 }
             }
         }
+
+        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+            override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+                _pageState.update {
+                    it.copy(canGoBack = canGoBack)
+                }
+            }
+
+            override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+                _pageState.update {
+                    it.copy(canGoForward = canGoForward)
+                }
+            }
+
+            override fun onLocationChange(
+                session: GeckoSession,
+                url: String?,
+                perms: List<GeckoSession.PermissionDelegate.ContentPermission>,
+                hasUserGesture: Boolean
+            ) {
+                if (url != null) {
+                    _pageState.update {
+                        it.copy(currentUrl = url)
+                    }
+                }
+            }
+        }
     }
 
     private fun ensureSessionOpen() {
@@ -76,6 +103,22 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     override fun loadUrl(url: String) {
         ensureSessionOpen()
         session.loadUri(url)
+    }
+
+    override fun goBack() {
+        session.goBack()
+    }
+
+    override fun goForward() {
+        session.goForward()
+    }
+
+    override fun reload() {
+        session.reload()
+    }
+
+    override fun stop() {
+        session.stop()
     }
 
     override fun release() {
