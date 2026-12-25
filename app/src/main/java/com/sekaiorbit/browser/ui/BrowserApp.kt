@@ -3,50 +3,50 @@ package com.sekaiorbit.browser.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +57,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,32 +75,36 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.sekaiorbit.browser.data.BookmarkItem
 import com.sekaiorbit.browser.data.BrowserStorage
-import com.sekaiorbit.browser.data.DownloadEntry
 import com.sekaiorbit.browser.data.DownloadRepository
-import com.sekaiorbit.browser.data.HistoryItem
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.engine.EngineAdapter
 import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineTab
-import com.sekaiorbit.browser.engine.EngineTabsState
 import com.sekaiorbit.browser.security.UrlInputResolver
 import com.sekaiorbit.browser.ui.theme.OrbitTheme
+import kotlinx.coroutines.launch
 
 private enum class ActiveSheet {
     TABS,
+    MENU,
     BOOKMARKS,
     HISTORY,
     DOWNLOADS,
     SETTINGS,
 }
 
+private data class OmnibarSuggestion(
+    val url: String,
+    val title: String,
+)
+
 /**
  * Root Compose UI for Orbit Browser.
- * Provides Material You styling, navigation, tabs, bookmarks, history, downloads, and settings.
+ * Provides Material You styling, wider pill omnibar with suggestions,
+ * grid tabs with undo snackbar, overflow action sheet, and fullscreen support.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,17 +122,22 @@ fun BrowserApp(
     val bookmarks by browserStorage.bookmarks.collectAsState()
     val history by browserStorage.history.collectAsState()
     val settings by browserStorage.settings.collectAsState()
+
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
-    var addressText by remember { mutableStateOf(pageState.currentUrl) }
+    val displayHost = remember(pageState.currentUrl) {
+        Uri.parse(pageState.currentUrl).host?.takeIf { it.isNotBlank() } ?: pageState.currentUrl
+    }
+
+    var addressText by remember { mutableStateOf(displayHost) }
     var isAddressFocused by remember { mutableStateOf(false) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
 
     LaunchedEffect(pageState.currentUrl, isAddressFocused) {
-        if (!isAddressFocused) {
-            addressText = pageState.currentUrl
-        }
+        addressText = if (isAddressFocused) pageState.currentUrl else displayHost
     }
 
     LaunchedEffect(pageState.isLoading, pageState.currentUrl, pageState.title) {
@@ -162,6 +172,37 @@ fun BrowserApp(
         ThemeMode.DARK -> true
     }
 
+    val suggestions = remember(isAddressFocused, addressText, bookmarks, history) {
+        if (!isAddressFocused || addressText.isBlank()) {
+            emptyList()
+        } else {
+            val query = addressText.trim()
+            (bookmarks.map { OmnibarSuggestion(it.url, it.title) } +
+                history.map { OmnibarSuggestion(it.url, it.title) })
+                .distinctBy { it.url }
+                .filter {
+                    it.url.contains(query, ignoreCase = true) ||
+                        it.title.contains(query, ignoreCase = true)
+                }
+                .take(5)
+        }
+    }
+
+    val closeTabWithUndo: (EngineTab) -> Unit = { tab ->
+        val closedUrl = tab.state.currentUrl
+        engineAdapter.closeTab(tab.id)
+        coroutineScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = "Tab closed",
+                actionLabel = if (closedUrl.isNotBlank()) "Undo" else null,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed && closedUrl.isNotBlank()) {
+                engineAdapter.newTab(closedUrl)
+            }
+        }
+    }
+
     OrbitTheme(
         darkTheme = darkTheme,
         dynamicColor = settings.dynamicColor,
@@ -175,90 +216,104 @@ fun BrowserApp(
                     .systemBarsPadding()
             },
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                val isBookmarked = bookmarks.any { it.url == pageState.currentUrl }
-
-                val renderToolbar: @Composable () -> Unit = {
-                    BrowserTopBar(
-                        addressText = addressText,
-                        currentUrl = pageState.currentUrl,
-                        canGoBack = pageState.canGoBack,
-                        canGoForward = pageState.canGoForward,
-                        isLoading = pageState.isLoading,
-                        compactToolbar = settings.compactToolbar,
-                        tabCount = tabsState.tabs.size,
-                        bookmarkCount = bookmarks.size,
-                        historyCount = history.size,
-                        downloadCount = downloads.size,
-                        isBookmarked = isBookmarked,
-                        onAddressChange = { addressText = it },
-                        onFocusChange = { isAddressFocused = it },
-                        onSubmitAddress = {
-                            val resolvedUrl = UrlInputResolver.resolve(
-                                addressText,
-                                settings.searchEngine.searchUrlTemplate,
-                            )
-                            addressText = resolvedUrl
-                            engineAdapter.loadUrl(resolvedUrl)
-                            focusManager.clearFocus()
-                        },
-                        onBack = { engineAdapter.goBack() },
-                        onForward = { engineAdapter.goForward() },
-                        onReload = { engineAdapter.reload() },
-                        onStop = { engineAdapter.stop() },
-                        onOpenTabs = {
-                            focusManager.clearFocus()
-                            activeSheet = ActiveSheet.TABS
-                        },
-                        onToggleBookmark = {
-                            browserStorage.toggleBookmark(pageState.currentUrl, pageState.title)
-                        },
-                        onOpenBookmarks = {
-                            focusManager.clearFocus()
-                            activeSheet = ActiveSheet.BOOKMARKS
-                        },
-                        onOpenHistory = {
-                            focusManager.clearFocus()
-                            activeSheet = ActiveSheet.HISTORY
-                        },
-                        onOpenDownloads = {
-                            focusManager.clearFocus()
-                            activeSheet = ActiveSheet.DOWNLOADS
-                        },
-                        onOpenSettings = {
-                            focusManager.clearFocus()
-                            activeSheet = ActiveSheet.SETTINGS
-                        },
-                    )
-                }
-
-                val renderProgress: @Composable () -> Unit = {
-                    if (pageState.isLoading) {
-                        LinearProgressIndicator(
-                            progress = { (pageState.progress / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(2.dp),
-                            trackColor = Color.Transparent,
-                        )
-                    }
-                }
-
-                if (!pageState.isFullScreen && !settings.toolbarAtBottom) {
-                    renderToolbar()
-                    renderProgress()
-                }
-
-                AndroidView(
+            Scaffold(
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0),
+            ) { innerPadding ->
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .weight(1f),
-                    factory = { context -> engineAdapter.createView(context) },
-                )
+                        .padding(innerPadding),
+                ) {
+                    val renderToolbar: @Composable () -> Unit = {
+                        BrowserTopBar(
+                            addressText = addressText,
+                            isHttps = pageState.currentUrl.startsWith("https://"),
+                            isLoading = pageState.isLoading,
+                            compactToolbar = settings.compactToolbar,
+                            tabCount = tabsState.tabs.size,
+                            onAddressChange = { addressText = it },
+                            onFocusChange = { isAddressFocused = it },
+                            onSubmitAddress = {
+                                val resolvedUrl = UrlInputResolver.resolve(
+                                    addressText,
+                                    settings.searchEngine.searchUrlTemplate,
+                                )
+                                addressText = resolvedUrl
+                                engineAdapter.loadUrl(resolvedUrl)
+                                focusManager.clearFocus()
+                            },
+                            onToggleToolbarPosition = {
+                                browserStorage.updateSettings {
+                                    it.copy(toolbarAtBottom = !it.toolbarAtBottom)
+                                }
+                                val movedBottom = browserStorage.settings.value.toolbarAtBottom
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (movedBottom) {
+                                            "Address bar moved to bottom"
+                                        } else {
+                                            "Address bar moved to top"
+                                        },
+                                    )
+                                }
+                            },
+                            onReload = { engineAdapter.reload() },
+                            onStop = { engineAdapter.stop() },
+                            onOpenTabs = {
+                                focusManager.clearFocus()
+                                activeSheet = ActiveSheet.TABS
+                            },
+                            onOpenMenu = {
+                                focusManager.clearFocus()
+                                activeSheet = ActiveSheet.MENU
+                            },
+                        )
+                    }
 
-                if (!pageState.isFullScreen && settings.toolbarAtBottom) {
-                    renderProgress()
-                    renderToolbar()
+                    val renderProgress: @Composable () -> Unit = {
+                        if (pageState.isLoading) {
+                            LinearProgressIndicator(
+                                progress = { (pageState.progress / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(2.dp),
+                                trackColor = Color.Transparent,
+                            )
+                        }
+                    }
+
+                    val renderSuggestions: @Composable () -> Unit = {
+                        if (suggestions.isNotEmpty()) {
+                            OmnibarSuggestionsCard(
+                                suggestions = suggestions,
+                                onSelect = { url ->
+                                    engineAdapter.loadUrl(url)
+                                    focusManager.clearFocus()
+                                },
+                            )
+                        }
+                    }
+
+                    if (!pageState.isFullScreen && !settings.toolbarAtBottom) {
+                        renderToolbar()
+                        renderProgress()
+                        renderSuggestions()
+                    }
+
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        factory = { context -> engineAdapter.createView(context) },
+                    )
+
+                    if (!pageState.isFullScreen && settings.toolbarAtBottom) {
+                        renderSuggestions()
+                        renderProgress()
+                        renderToolbar()
+                    }
                 }
             }
 
@@ -269,7 +324,7 @@ fun BrowserApp(
                     sheetState = sheetState,
                 ) {
                     when (sheet) {
-                        ActiveSheet.TABS -> TabSwitcherSheetContent(
+                        ActiveSheet.TABS -> TabsGridSheetContent(
                             tabsState = tabsState,
                             onNewTab = {
                                 engineAdapter.newTab(settings.homePageUrl)
@@ -279,10 +334,64 @@ fun BrowserApp(
                                 engineAdapter.selectTab(tabId)
                                 activeSheet = null
                             },
-                            onCloseTab = { tabId ->
-                                engineAdapter.closeTab(tabId)
+                            onCloseTab = closeTabWithUndo,
+                            onCloseAllTabs = {
+                                tabsState.tabs.map { it.id }.forEach { id ->
+                                    engineAdapter.closeTab(id)
+                                }
+                                engineAdapter.loadUrl(settings.homePageUrl)
+                                activeSheet = null
                             },
                         )
+
+                        ActiveSheet.MENU -> {
+                            val isBookmarked = bookmarks.any { it.url == pageState.currentUrl }
+                            OverflowMenuSheetContent(
+                                currentUrl = pageState.currentUrl,
+                                canGoBack = pageState.canGoBack,
+                                canGoForward = pageState.canGoForward,
+                                isLoading = pageState.isLoading,
+                                isBookmarked = isBookmarked,
+                                bookmarksCount = bookmarks.size,
+                                historyCount = history.size,
+                                downloadsCount = downloads.size,
+                                onBack = {
+                                    engineAdapter.goBack()
+                                    activeSheet = null
+                                },
+                                onForward = {
+                                    engineAdapter.goForward()
+                                    activeSheet = null
+                                },
+                                onReload = {
+                                    engineAdapter.reload()
+                                    activeSheet = null
+                                },
+                                onStop = {
+                                    engineAdapter.stop()
+                                    activeSheet = null
+                                },
+                                onToggleBookmark = {
+                                    browserStorage.toggleBookmark(
+                                        pageState.currentUrl,
+                                        pageState.title,
+                                    )
+                                    activeSheet = null
+                                },
+                                onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
+                                onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
+                                onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
+                                onClearBrowsingData = {
+                                    engineAdapter.clearBrowsingData()
+                                    browserStorage.clearHistory()
+                                    activeSheet = null
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("Browsing data cleared")
+                                    }
+                                },
+                                onOpenSettings = { activeSheet = ActiveSheet.SETTINGS },
+                            )
+                        }
 
                         ActiveSheet.BOOKMARKS -> BookmarksSheetContent(
                             bookmarks = bookmarks,
@@ -363,6 +472,202 @@ fun BrowserApp(
                         engineAdapter.clearContextMenuRequest()
                     },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserTopBar(
+    addressText: String,
+    isHttps: Boolean,
+    isLoading: Boolean,
+    compactToolbar: Boolean,
+    tabCount: Int,
+    onAddressChange: (String) -> Unit,
+    onFocusChange: (Boolean) -> Unit,
+    onSubmitAddress: () -> Unit,
+    onToggleToolbarPosition: () -> Unit,
+    onReload: () -> Unit,
+    onStop: () -> Unit,
+    onOpenTabs: () -> Unit,
+    onOpenMenu: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PillAddressBar(
+                addressText = addressText,
+                isHttps = isHttps,
+                onAddressChange = onAddressChange,
+                onFocusChange = onFocusChange,
+                onSubmitAddress = onSubmitAddress,
+                onLongPress = onToggleToolbarPosition,
+                modifier = Modifier.weight(1f),
+            )
+
+            IconButton(
+                onClick = onOpenTabs,
+                modifier = Modifier.size(38.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .border(
+                            width = 1.5.dp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            shape = RoundedCornerShape(6.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = tabCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (!compactToolbar) {
+                IconButton(
+                    onClick = if (isLoading) onStop else onReload,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                        contentDescription = if (isLoading) "Stop" else "Reload",
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onOpenMenu,
+                modifier = Modifier.size(38.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = "More options",
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PillAddressBar(
+    addressText: String,
+    isHttps: Boolean,
+    onAddressChange: (String) -> Unit,
+    onFocusChange: (Boolean) -> Unit,
+    onSubmitAddress: () -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+            .height(42.dp)
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongPress,
+            ),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+        ) {
+            Icon(
+                imageVector = if (isHttps) Icons.Filled.Lock else Icons.Filled.Search,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (addressText.isEmpty()) {
+                    Text(
+                        text = "Search or type URL",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = addressText,
+                    onValueChange = onAddressChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(
+                        onGo = { onSubmitAddress() },
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focusState ->
+                            onFocusChange(focusState.isFocused)
+                        },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OmnibarSuggestionsCard(
+    suggestions: List<OmnibarSuggestion>,
+    onSelect: (String) -> Unit,
+) {
+    Surface(
+        tonalElevation = 3.dp,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            suggestions.forEachIndexed { index, suggestion ->
+                ListItem(
+                    headlineContent = {
+                        Text(
+                            text = suggestion.title.ifBlank { suggestion.url },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = suggestion.url,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    modifier = Modifier.clickable(
+                        onClick = { onSelect(suggestion.url) },
+                    ),
+                )
+                if (index < suggestions.lastIndex) {
+                    HorizontalDivider()
+                }
             }
         }
     }
@@ -456,350 +761,6 @@ private fun EnginePromptDialog(prompt: EnginePromptRequest) {
 }
 
 @Composable
-private fun BrowserTopBar(
-    addressText: String,
-    currentUrl: String,
-    canGoBack: Boolean,
-    canGoForward: Boolean,
-    isLoading: Boolean,
-    compactToolbar: Boolean,
-    tabCount: Int,
-    bookmarkCount: Int,
-    historyCount: Int,
-    downloadCount: Int,
-    isBookmarked: Boolean,
-    onAddressChange: (String) -> Unit,
-    onFocusChange: (Boolean) -> Unit,
-    onSubmitAddress: () -> Unit,
-    onBack: () -> Unit,
-    onForward: () -> Unit,
-    onReload: () -> Unit,
-    onStop: () -> Unit,
-    onOpenTabs: () -> Unit,
-    onToggleBookmark: () -> Unit,
-    onOpenBookmarks: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenDownloads: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
-    var showMenu by remember { mutableStateOf(false) }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            if (!compactToolbar) {
-                IconButton(
-                    enabled = canGoBack,
-                    onClick = onBack,
-                    modifier = Modifier.size(38.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                    )
-                }
-
-                IconButton(
-                    enabled = canGoForward,
-                    onClick = onForward,
-                    modifier = Modifier.size(38.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Forward",
-                    )
-                }
-            }
-
-            PillAddressBar(
-                addressText = addressText,
-                isHttps = currentUrl.startsWith("https://"),
-                onAddressChange = onAddressChange,
-                onFocusChange = onFocusChange,
-                onSubmitAddress = onSubmitAddress,
-                modifier = Modifier.weight(1f),
-            )
-
-            IconButton(
-                onClick = onOpenTabs,
-                modifier = Modifier.size(38.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .border(
-                            width = 1.5.dp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            shape = RoundedCornerShape(6.dp),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = tabCount.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = if (isLoading) onStop else onReload,
-                modifier = Modifier.size(38.dp),
-            ) {
-                Icon(
-                    imageVector = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
-                    contentDescription = if (isLoading) "Stop" else "Reload",
-                )
-            }
-
-            Box {
-                IconButton(
-                    onClick = { showMenu = true },
-                    modifier = Modifier.size(38.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = "More options",
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(if (isBookmarked) "Remove bookmark" else "Add bookmark") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                            )
-                        },
-                        enabled = currentUrl.isNotBlank(),
-                        onClick = {
-                            showMenu = false
-                            onToggleBookmark()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Bookmarks ($bookmarkCount)") },
-                        onClick = {
-                            showMenu = false
-                            onOpenBookmarks()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("History ($historyCount)") },
-                        onClick = {
-                            showMenu = false
-                            onOpenHistory()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Downloads ($downloadCount)") },
-                        onClick = {
-                            showMenu = false
-                            onOpenDownloads()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Settings & About") },
-                        onClick = {
-                            showMenu = false
-                            onOpenSettings()
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PillAddressBar(
-    addressText: String,
-    isHttps: Boolean,
-    onAddressChange: (String) -> Unit,
-    onFocusChange: (Boolean) -> Unit,
-    onSubmitAddress: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.height(42.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-        ) {
-            Icon(
-                imageVector = if (isHttps) Icons.Filled.Lock else Icons.Filled.Search,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (addressText.isEmpty()) {
-                    Text(
-                        text = "Search or type URL",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                BasicTextField(
-                    value = addressText,
-                    onValueChange = onAddressChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(
-                        onGo = { onSubmitAddress() },
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { focusState ->
-                            onFocusChange(focusState.isFocused)
-                        },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TabSwitcherSheetContent(
-    tabsState: EngineTabsState,
-    onNewTab: () -> Unit,
-    onSelectTab: (String) -> Unit,
-    onCloseTab: (String) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = "Tabs (${tabsState.tabs.size})",
-                style = MaterialTheme.typography.titleMedium,
-            )
-
-            FilledTonalButton(onClick = onNewTab) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("New tab")
-            }
-        }
-
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 8.dp),
-        ) {
-            items(
-                items = tabsState.tabs,
-                key = { it.id },
-            ) { tab ->
-                TabCard(
-                    tab = tab,
-                    isActive = tab.id == tabsState.activeTabId,
-                    onSelect = { onSelectTab(tab.id) },
-                    onClose = { onCloseTab(tab.id) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TabCard(
-    tab: EngineTab,
-    isActive: Boolean,
-    onSelect: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val containerColor = if (isActive) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val title = tab.state.title.ifBlank {
-        tab.state.currentUrl.ifBlank { "New Tab" }
-    }
-
-    Surface(
-        onClick = onSelect,
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (tab.state.currentUrl.isNotBlank()) {
-                    Text(
-                        text = tab.state.currentUrl,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            IconButton(onClick = onClose) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Close tab",
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun DownloadConfirmationDialog(
     request: EngineDownloadRequest,
     onConfirm: () -> Unit,
@@ -820,225 +781,6 @@ private fun DownloadConfirmationDialog(
             }
         },
     )
-}
-
-@Composable
-private fun DownloadsSheetContent(
-    downloads: List<DownloadEntry>,
-    onOpenDownload: (DownloadEntry) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
-    ) {
-        Text(
-            text = "Downloads (${downloads.size})",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
-
-        if (downloads.isEmpty()) {
-            Text(
-                text = "No downloads yet",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 8.dp),
-            ) {
-                items(
-                    items = downloads,
-                    key = { it.id },
-                ) { entry ->
-                    Surface(
-                        onClick = { onOpenDownload(entry) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Text(
-                                text = entry.fileName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = entry.url,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BookmarksSheetContent(
-    bookmarks: List<BookmarkItem>,
-    onOpenUrl: (String) -> Unit,
-    onRemoveBookmark: (String) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
-    ) {
-        Text(
-            text = "Bookmarks (${bookmarks.size})",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
-
-        if (bookmarks.isEmpty()) {
-            Text(
-                text = "No bookmarks yet",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 8.dp),
-            ) {
-                items(
-                    items = bookmarks,
-                    key = { it.url },
-                ) { item ->
-                    Surface(
-                        onClick = { onOpenUrl(item.url) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.title.ifBlank { item.url },
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = item.url,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            IconButton(onClick = { onRemoveBookmark(item.url) }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Delete,
-                                    contentDescription = "Remove bookmark",
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HistorySheetContent(
-    history: List<HistoryItem>,
-    onOpenUrl: (String) -> Unit,
-    onClearHistory: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = "History (${history.size})",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            TextButton(
-                onClick = onClearHistory,
-                enabled = history.isNotEmpty(),
-            ) {
-                Text("Clear")
-            }
-        }
-
-        if (history.isEmpty()) {
-            Text(
-                text = "No history yet",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 8.dp),
-            ) {
-                items(
-                    items = history,
-                    key = { "${it.url}_${it.visitedAt}" },
-                ) { item ->
-                    Surface(
-                        onClick = { onOpenUrl(item.url) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Text(
-                                text = item.title.ifBlank { item.url },
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = item.url,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

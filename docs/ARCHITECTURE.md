@@ -37,4 +37,4 @@ Version 0.1 core (M0–M5) implemented on `main`:
 - `engine/EngineAdapter.kt`, `engine/GeckoEngineAdapter.kt`: GeckoView wrapper (`GeckoRuntime`, multi-tab `GeckoSession`s, navigation, permissions, prompts, downloads, context menu, privacy settings, engine version).
 - `security/UrlInputResolver.kt`, `security/ExternalLinkValidator.kt`: URL/search resolution and untrusted external link validation.
 - `data/DownloadRepository.kt`, `data/BrowserStorage.kt`: `DownloadManager` downloads and persistent bookmarks, history, and privacy settings.
-- `ui/theme/Theme.kt`, `ui/BrowserApp.kt`, `MainActivity.kt`: Material You UI with pill address bar, tab switcher, prompt/permission dialogs, downloads, bookmarks, history, settings, and About/Credits.
+- `ui/theme/Theme.kt`, `ui/BrowserApp.kt`, `ui/BrowserSheets.kt`, `ui/SettingsSheet.kt`, `MainActivity.kt`: Material You UI with wide pill address bar, omnibar suggestions, 2-column grid tab switcher with Undo, tiered bottom-sheet overflow menu, prompt/permission dialogs, downloads, bookmarks, history, full settings, and About/Credits.
