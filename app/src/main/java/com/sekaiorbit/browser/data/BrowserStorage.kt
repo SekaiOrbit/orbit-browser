@@ -28,12 +28,39 @@ data class HistoryItem(
 )
 
 /**
- * Persistent privacy and browsing settings.
+ * App color theme preference.
+ */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/**
+ * Supported default search engines and their query URL prefixes.
+ */
+enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
+    DUCKDUCKGO("DuckDuckGo", "https://duckduckgo.com/?q="),
+    STARTPAGE("Startpage", "https://www.startpage.com/sp/search?query="),
+    BRAVE("Brave", "https://search.brave.com/search?q="),
+    GOOGLE("Google", "https://www.google.com/search?q="),
+}
+
+/**
+ * Persistent privacy, engine, and UI customization settings.
  */
 data class BrowserSettings(
     val httpsOnly: Boolean = true,
-    val trackerBlocking: Boolean = true
-)
+    val trackerBlocking: Boolean = true,
+    val javaScriptEnabled: Boolean = true,
+    val desktopMode: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = true,
+    val toolbarAtBottom: Boolean = false,
+    val compactToolbar: Boolean = false,
+    val searchEngine: SearchEngine = SearchEngine.DUCKDUCKGO,
+    val homePageUrl: String = DEFAULT_HOME_PAGE,
+) {
+    companion object {
+        const val DEFAULT_HOME_PAGE = "https://en.m.wikipedia.org"
+    }
+}
 
 /**
  * Local persistence for bookmarks, browsing history, and privacy settings backed by
@@ -111,18 +138,26 @@ class BrowserStorage(context: Context) {
     }
 
     /**
+     * Updates and persists settings using [transform].
+     */
+    fun updateSettings(transform: (BrowserSettings) -> BrowserSettings) {
+        var updated: BrowserSettings? = null
+        _settings.update { current ->
+            transform(current).also { updated = it }
+        }
+        updated?.let(::saveSettings)
+    }
+
+    /**
      * Updates and persists privacy settings.
      */
     fun updateSettings(httpsOnly: Boolean, trackerBlocking: Boolean) {
-        val updated = BrowserSettings(
-            httpsOnly = httpsOnly,
-            trackerBlocking = trackerBlocking
-        )
-        _settings.value = updated
-        prefs.edit()
-            .putBoolean(KEY_HTTPS_ONLY, updated.httpsOnly)
-            .putBoolean(KEY_TRACKER_BLOCKING, updated.trackerBlocking)
-            .apply()
+        updateSettings { current ->
+            current.copy(
+                httpsOnly = httpsOnly,
+                trackerBlocking = trackerBlocking
+            )
+        }
     }
 
     private fun loadBookmarks(): List<BookmarkItem> {
@@ -199,16 +234,65 @@ class BrowserStorage(context: Context) {
     }
 
     private fun loadSettings(): BrowserSettings {
+        val raw = prefs.getString(KEY_SETTINGS, null)
+        if (raw != null) {
+            return runCatching {
+                val obj = JSONObject(raw)
+                val themeMode = runCatching {
+                    ThemeMode.valueOf(obj.optString(FIELD_THEME_MODE, ThemeMode.SYSTEM.name))
+                }.getOrDefault(ThemeMode.SYSTEM)
+                val searchEngine = runCatching {
+                    SearchEngine.valueOf(
+                        obj.optString(FIELD_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO.name)
+                    )
+                }.getOrDefault(SearchEngine.DUCKDUCKGO)
+                val homePageUrl = obj
+                    .optString(FIELD_HOME_PAGE_URL, BrowserSettings.DEFAULT_HOME_PAGE)
+                    .trim()
+                    .ifBlank { BrowserSettings.DEFAULT_HOME_PAGE }
+
+                BrowserSettings(
+                    httpsOnly = obj.optBoolean(FIELD_HTTPS_ONLY, true),
+                    trackerBlocking = obj.optBoolean(FIELD_TRACKER_BLOCKING, true),
+                    javaScriptEnabled = obj.optBoolean(FIELD_JAVASCRIPT_ENABLED, true),
+                    desktopMode = obj.optBoolean(FIELD_DESKTOP_MODE, false),
+                    themeMode = themeMode,
+                    dynamicColor = obj.optBoolean(FIELD_DYNAMIC_COLOR, true),
+                    toolbarAtBottom = obj.optBoolean(FIELD_TOOLBAR_AT_BOTTOM, false),
+                    compactToolbar = obj.optBoolean(FIELD_COMPACT_TOOLBAR, false),
+                    searchEngine = searchEngine,
+                    homePageUrl = homePageUrl,
+                )
+            }.getOrDefault(BrowserSettings())
+        }
+
         return BrowserSettings(
             httpsOnly = prefs.getBoolean(KEY_HTTPS_ONLY, true),
             trackerBlocking = prefs.getBoolean(KEY_TRACKER_BLOCKING, true)
         )
     }
 
+    private fun saveSettings(settings: BrowserSettings) {
+        val json = JSONObject().apply {
+            put(FIELD_HTTPS_ONLY, settings.httpsOnly)
+            put(FIELD_TRACKER_BLOCKING, settings.trackerBlocking)
+            put(FIELD_JAVASCRIPT_ENABLED, settings.javaScriptEnabled)
+            put(FIELD_DESKTOP_MODE, settings.desktopMode)
+            put(FIELD_THEME_MODE, settings.themeMode.name)
+            put(FIELD_DYNAMIC_COLOR, settings.dynamicColor)
+            put(FIELD_TOOLBAR_AT_BOTTOM, settings.toolbarAtBottom)
+            put(FIELD_COMPACT_TOOLBAR, settings.compactToolbar)
+            put(FIELD_SEARCH_ENGINE, settings.searchEngine.name)
+            put(FIELD_HOME_PAGE_URL, settings.homePageUrl)
+        }
+        prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "orbit_browser_storage"
         private const val KEY_BOOKMARKS = "bookmarks"
         private const val KEY_HISTORY = "history"
+        private const val KEY_SETTINGS = "settings"
         private const val KEY_HTTPS_ONLY = "https_only"
         private const val KEY_TRACKER_BLOCKING = "tracker_blocking"
 
@@ -216,6 +300,17 @@ class BrowserStorage(context: Context) {
         private const val FIELD_TITLE = "title"
         private const val FIELD_CREATED_AT = "createdAt"
         private const val FIELD_VISITED_AT = "visitedAt"
+
+        private const val FIELD_HTTPS_ONLY = "httpsOnly"
+        private const val FIELD_TRACKER_BLOCKING = "trackerBlocking"
+        private const val FIELD_JAVASCRIPT_ENABLED = "javaScriptEnabled"
+        private const val FIELD_DESKTOP_MODE = "desktopMode"
+        private const val FIELD_THEME_MODE = "themeMode"
+        private const val FIELD_DYNAMIC_COLOR = "dynamicColor"
+        private const val FIELD_TOOLBAR_AT_BOTTOM = "toolbarAtBottom"
+        private const val FIELD_COMPACT_TOOLBAR = "compactToolbar"
+        private const val FIELD_SEARCH_ENGINE = "searchEngine"
+        private const val FIELD_HOME_PAGE_URL = "homePageUrl"
 
         const val MAX_HISTORY_ITEMS = 200
 

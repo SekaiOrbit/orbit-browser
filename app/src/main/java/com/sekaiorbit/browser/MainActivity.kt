@@ -65,16 +65,18 @@ class MainActivity : ComponentActivity() {
         browserStorage = BrowserStorage(this)
 
         val initialSettings = browserStorage.settings.value
-        engineAdapter.applyPrivacySettings(
+        engineAdapter.applyAdvancedSettings(
             httpsOnly = initialSettings.httpsOnly,
             trackerBlocking = initialSettings.trackerBlocking,
+            javaScriptEnabled = initialSettings.javaScriptEnabled,
+            desktopMode = initialSettings.desktopMode,
         )
 
         observeEngineRequests()
 
         if (savedInstanceState == null) {
             val externalUrl = extractSafeExternalUrl(intent)
-            engineAdapter.loadUrl(externalUrl ?: DEFAULT_HOME_URL)
+            engineAdapter.loadUrl(externalUrl ?: initialSettings.homePageUrl)
         }
 
         setContent {
@@ -132,9 +134,5 @@ class MainActivity : ComponentActivity() {
             return null
         }
         return ExternalLinkValidator.validateExternalUri(intent.dataString)
-    }
-
-    companion object {
-        private const val DEFAULT_HOME_URL = "https://en.m.wikipedia.org"
     }
 }

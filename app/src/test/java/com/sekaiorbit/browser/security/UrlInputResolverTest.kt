@@ -9,8 +9,13 @@ class UrlInputResolverTest {
 
     @Test
     fun blankInputReturnsHomeUrl() {
-        assertEquals("https://duckduckgo.com", UrlInputResolver.resolve(""))
-        assertEquals("https://duckduckgo.com", UrlInputResolver.resolve("   \t\n  "))
+        assertEquals("https://duckduckgo.com/", UrlInputResolver.resolve(""))
+        assertEquals("https://duckduckgo.com/", UrlInputResolver.resolve("   \t\n  "))
+        assertEquals(
+            "https://www.google.com/search",
+            UrlInputResolver.resolve("", "https://www.google.com/search?q=")
+        )
+        assertEquals("https://duckduckgo.com", UrlInputResolver.resolve("", ""))
     }
 
     @Test
@@ -41,6 +46,10 @@ class UrlInputResolverTest {
         assertEquals(
             "https://duckduckgo.com/?q=orbit",
             UrlInputResolver.resolve("  orbit  ")
+        )
+        assertEquals(
+            "https://search.brave.com/search?q=kotlin+multiplatform",
+            UrlInputResolver.resolve("kotlin multiplatform", "https://search.brave.com/search?q=")
         )
     }
 

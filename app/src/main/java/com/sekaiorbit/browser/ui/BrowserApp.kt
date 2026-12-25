@@ -2,6 +2,7 @@ package com.sekaiorbit.browser.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,7 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -68,13 +67,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.sekaiorbit.browser.branding.AppBranding
 import com.sekaiorbit.browser.data.BookmarkItem
-import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadEntry
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.HistoryItem
+import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.engine.EngineAdapter
 import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineDownloadRequest
@@ -134,7 +132,16 @@ fun BrowserApp(
         engineAdapter.goBack()
     }
 
-    OrbitTheme {
+    val darkTheme = when (settings.themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    OrbitTheme(
+        darkTheme = darkTheme,
+        dynamicColor = settings.dynamicColor,
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxSize()
@@ -142,62 +149,76 @@ fun BrowserApp(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 val isBookmarked = bookmarks.any { it.url == pageState.currentUrl }
-                BrowserTopBar(
-                    addressText = addressText,
-                    currentUrl = pageState.currentUrl,
-                    canGoBack = pageState.canGoBack,
-                    canGoForward = pageState.canGoForward,
-                    isLoading = pageState.isLoading,
-                    tabCount = tabsState.tabs.size,
-                    bookmarkCount = bookmarks.size,
-                    historyCount = history.size,
-                    downloadCount = downloads.size,
-                    isBookmarked = isBookmarked,
-                    onAddressChange = { addressText = it },
-                    onFocusChange = { isAddressFocused = it },
-                    onSubmitAddress = {
-                        val resolvedUrl = UrlInputResolver.resolve(addressText)
-                        addressText = resolvedUrl
-                        engineAdapter.loadUrl(resolvedUrl)
-                        focusManager.clearFocus()
-                    },
-                    onBack = { engineAdapter.goBack() },
-                    onForward = { engineAdapter.goForward() },
-                    onReload = { engineAdapter.reload() },
-                    onStop = { engineAdapter.stop() },
-                    onOpenTabs = {
-                        focusManager.clearFocus()
-                        activeSheet = ActiveSheet.TABS
-                    },
-                    onToggleBookmark = {
-                        browserStorage.toggleBookmark(pageState.currentUrl, pageState.title)
-                    },
-                    onOpenBookmarks = {
-                        focusManager.clearFocus()
-                        activeSheet = ActiveSheet.BOOKMARKS
-                    },
-                    onOpenHistory = {
-                        focusManager.clearFocus()
-                        activeSheet = ActiveSheet.HISTORY
-                    },
-                    onOpenDownloads = {
-                        focusManager.clearFocus()
-                        activeSheet = ActiveSheet.DOWNLOADS
-                    },
-                    onOpenSettings = {
-                        focusManager.clearFocus()
-                        activeSheet = ActiveSheet.SETTINGS
-                    },
-                )
 
-                if (pageState.isLoading) {
-                    LinearProgressIndicator(
-                        progress = { (pageState.progress / 100f).coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.dp),
-                        trackColor = Color.Transparent,
+                val renderToolbar: @Composable () -> Unit = {
+                    BrowserTopBar(
+                        addressText = addressText,
+                        currentUrl = pageState.currentUrl,
+                        canGoBack = pageState.canGoBack,
+                        canGoForward = pageState.canGoForward,
+                        isLoading = pageState.isLoading,
+                        compactToolbar = settings.compactToolbar,
+                        tabCount = tabsState.tabs.size,
+                        bookmarkCount = bookmarks.size,
+                        historyCount = history.size,
+                        downloadCount = downloads.size,
+                        isBookmarked = isBookmarked,
+                        onAddressChange = { addressText = it },
+                        onFocusChange = { isAddressFocused = it },
+                        onSubmitAddress = {
+                            val resolvedUrl = UrlInputResolver.resolve(
+                                addressText,
+                                settings.searchEngine.searchUrlTemplate,
+                            )
+                            addressText = resolvedUrl
+                            engineAdapter.loadUrl(resolvedUrl)
+                            focusManager.clearFocus()
+                        },
+                        onBack = { engineAdapter.goBack() },
+                        onForward = { engineAdapter.goForward() },
+                        onReload = { engineAdapter.reload() },
+                        onStop = { engineAdapter.stop() },
+                        onOpenTabs = {
+                            focusManager.clearFocus()
+                            activeSheet = ActiveSheet.TABS
+                        },
+                        onToggleBookmark = {
+                            browserStorage.toggleBookmark(pageState.currentUrl, pageState.title)
+                        },
+                        onOpenBookmarks = {
+                            focusManager.clearFocus()
+                            activeSheet = ActiveSheet.BOOKMARKS
+                        },
+                        onOpenHistory = {
+                            focusManager.clearFocus()
+                            activeSheet = ActiveSheet.HISTORY
+                        },
+                        onOpenDownloads = {
+                            focusManager.clearFocus()
+                            activeSheet = ActiveSheet.DOWNLOADS
+                        },
+                        onOpenSettings = {
+                            focusManager.clearFocus()
+                            activeSheet = ActiveSheet.SETTINGS
+                        },
                     )
+                }
+
+                val renderProgress: @Composable () -> Unit = {
+                    if (pageState.isLoading) {
+                        LinearProgressIndicator(
+                            progress = { (pageState.progress / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp),
+                            trackColor = Color.Transparent,
+                        )
+                    }
+                }
+
+                if (!settings.toolbarAtBottom) {
+                    renderToolbar()
+                    renderProgress()
                 }
 
                 AndroidView(
@@ -206,6 +227,11 @@ fun BrowserApp(
                         .weight(1f),
                     factory = { context -> engineAdapter.createView(context) },
                 )
+
+                if (settings.toolbarAtBottom) {
+                    renderProgress()
+                    renderToolbar()
+                }
             }
 
             activeSheet?.let { sheet ->
@@ -218,7 +244,7 @@ fun BrowserApp(
                         ActiveSheet.TABS -> TabSwitcherSheetContent(
                             tabsState = tabsState,
                             onNewTab = {
-                                engineAdapter.newTab()
+                                engineAdapter.newTab(settings.homePageUrl)
                                 activeSheet = null
                             },
                             onSelectTab = { tabId ->
@@ -259,12 +285,22 @@ fun BrowserApp(
                             },
                         )
 
-                        ActiveSheet.SETTINGS -> SettingsAndAboutSheetContent(
+                        ActiveSheet.SETTINGS -> SettingsSheetContent(
                             settings = settings,
                             engineVersion = engineAdapter.engineVersion,
-                            onUpdateSettings = { httpsOnly, trackerBlocking ->
-                                browserStorage.updateSettings(httpsOnly, trackerBlocking)
-                                engineAdapter.applyPrivacySettings(httpsOnly, trackerBlocking)
+                            onUpdateSettings = { transform ->
+                                browserStorage.updateSettings(transform)
+                                val updated = browserStorage.settings.value
+                                engineAdapter.applyAdvancedSettings(
+                                    httpsOnly = updated.httpsOnly,
+                                    trackerBlocking = updated.trackerBlocking,
+                                    javaScriptEnabled = updated.javaScriptEnabled,
+                                    desktopMode = updated.desktopMode,
+                                )
+                            },
+                            onClearBrowsingData = {
+                                engineAdapter.clearBrowsingData()
+                                browserStorage.clearHistory()
                             },
                         )
                     }
@@ -398,6 +434,7 @@ private fun BrowserTopBar(
     canGoBack: Boolean,
     canGoForward: Boolean,
     isLoading: Boolean,
+    compactToolbar: Boolean,
     tabCount: Int,
     bookmarkCount: Int,
     historyCount: Int,
@@ -429,26 +466,28 @@ private fun BrowserTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            IconButton(
-                enabled = canGoBack,
-                onClick = onBack,
-                modifier = Modifier.size(38.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                )
-            }
+            if (!compactToolbar) {
+                IconButton(
+                    enabled = canGoBack,
+                    onClick = onBack,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                    )
+                }
 
-            IconButton(
-                enabled = canGoForward,
-                onClick = onForward,
-                modifier = Modifier.size(38.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Forward",
-                )
+                IconButton(
+                    enabled = canGoForward,
+                    onClick = onForward,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Forward",
+                    )
+                }
             }
 
             PillAddressBar(
@@ -970,103 +1009,6 @@ private fun HistorySheetContent(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SettingsAndAboutSheetContent(
-    settings: BrowserSettings,
-    engineVersion: String,
-    onUpdateSettings: (httpsOnly: Boolean, trackerBlocking: Boolean) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = "Settings",
-            style = MaterialTheme.typography.titleMedium,
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(
-                    text = "HTTPS-only mode",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = "Prefer encrypted connections",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(
-                checked = settings.httpsOnly,
-                onCheckedChange = { checked ->
-                    onUpdateSettings(checked, settings.trackerBlocking)
-                },
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(
-                    text = "Tracker blocking",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = "Block known trackers",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(
-                checked = settings.trackerBlocking,
-                onCheckedChange = { checked ->
-                    onUpdateSettings(settings.httpsOnly, checked)
-                },
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-        Text(
-            text = "About & Credits",
-            style = MaterialTheme.typography.titleMedium,
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = AppBranding.APP_NAME,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = "GeckoView $engineVersion",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = "Mozilla GeckoView (MPL-2.0)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = "AndroidX, Jetpack Compose & Material 3 (Apache-2.0)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

@@ -143,6 +143,17 @@ interface EngineAdapter {
     /** Applies HTTPS-Only and tracker-blocking privacy settings to the engine. */
     fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean)
 
+    /** Applies privacy, JavaScript, and desktop-mode settings to the engine. */
+    fun applyAdvancedSettings(
+        httpsOnly: Boolean,
+        trackerBlocking: Boolean,
+        javaScriptEnabled: Boolean,
+        desktopMode: Boolean,
+    )
+
+    /** Clears browsing data (cookies, cache, site storage) from the engine. */
+    fun clearBrowsingData()
+
     /** Creates and returns the Android View that renders the active web session. */
     fun createView(context: Context): View
 

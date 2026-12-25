@@ -1,16 +1,37 @@
 package com.sekaiorbit.browser.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowserStorageTest {
 
     @Test
-    fun browserSettingsDefaultsAreEnabled() {
+    fun browserSettingsDefaultsAreExpected() {
         val defaults = BrowserSettings()
         assertTrue(defaults.httpsOnly)
         assertTrue(defaults.trackerBlocking)
+        assertTrue(defaults.javaScriptEnabled)
+        assertFalse(defaults.desktopMode)
+        assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
+        assertTrue(defaults.dynamicColor)
+        assertFalse(defaults.toolbarAtBottom)
+        assertFalse(defaults.compactToolbar)
+        assertEquals(SearchEngine.DUCKDUCKGO, defaults.searchEngine)
+        assertEquals(BrowserSettings.DEFAULT_HOME_PAGE, defaults.homePageUrl)
+    }
+
+    @Test
+    fun searchEngineTemplatesAreValid() {
+        assertEquals("DuckDuckGo", SearchEngine.DUCKDUCKGO.label)
+        assertEquals("https://duckduckgo.com/?q=", SearchEngine.DUCKDUCKGO.searchUrlTemplate)
+        assertEquals("Startpage", SearchEngine.STARTPAGE.label)
+        assertEquals("https://www.startpage.com/sp/search?query=", SearchEngine.STARTPAGE.searchUrlTemplate)
+        assertEquals("Brave", SearchEngine.BRAVE.label)
+        assertEquals("https://search.brave.com/search?q=", SearchEngine.BRAVE.searchUrlTemplate)
+        assertEquals("Google", SearchEngine.GOOGLE.label)
+        assertEquals("https://www.google.com/search?q=", SearchEngine.GOOGLE.searchUrlTemplate)
     }
 
     @Test

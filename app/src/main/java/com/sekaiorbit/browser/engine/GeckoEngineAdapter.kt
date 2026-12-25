@@ -12,7 +12,9 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebResponse
 
 /**
@@ -32,7 +34,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val tabs = mutableListOf<TabRecord>()
     private var activeTabId: String? = null
     private var attachedView: WeakReference<GeckoView>? = null
-    private var trackerBlockingEnabled: Boolean = true
+    private var currentTrackerBlocking: Boolean = true
+    private var currentJavaScriptEnabled: Boolean = true
+    private var currentDesktopMode: Boolean = false
 
     override val engineVersion: String = org.mozilla.geckoview.BuildConfig.MOZ_APP_VERSION
 
@@ -69,7 +73,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private fun createTabRecord(): TabRecord {
         val tabId = UUID.randomUUID().toString()
         val session = GeckoSession().apply {
-            settings.useTrackingProtection = trackerBlockingEnabled
+            applySessionSettings(this)
         }
 
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
@@ -418,14 +422,44 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         _contextMenuRequest.value = null
     }
 
+    private fun applySessionSettings(session: GeckoSession) {
+        session.settings.useTrackingProtection = currentTrackerBlocking
+        session.settings.allowJavascript = currentJavaScriptEnabled
+        session.settings.userAgentMode = if (currentDesktopMode) {
+            GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
+        } else {
+            GeckoSessionSettings.USER_AGENT_MODE_MOBILE
+        }
+    }
+
     override fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean) {
-        trackerBlockingEnabled = trackerBlocking
+        applyAdvancedSettings(
+            httpsOnly = httpsOnly,
+            trackerBlocking = trackerBlocking,
+            javaScriptEnabled = currentJavaScriptEnabled,
+            desktopMode = currentDesktopMode
+        )
+    }
+
+    override fun applyAdvancedSettings(
+        httpsOnly: Boolean,
+        trackerBlocking: Boolean,
+        javaScriptEnabled: Boolean,
+        desktopMode: Boolean
+    ) {
+        currentTrackerBlocking = trackerBlocking
+        currentJavaScriptEnabled = javaScriptEnabled
+        currentDesktopMode = desktopMode
         runtime.settings.allowInsecureConnections = if (httpsOnly) {
             GeckoRuntimeSettings.HTTPS_ONLY
         } else {
             GeckoRuntimeSettings.ALLOW_ALL
         }
-        tabs.forEach { it.session.settings.useTrackingProtection = trackerBlocking }
+        tabs.forEach { applySessionSettings(it.session) }
+    }
+
+    override fun clearBrowsingData() {
+        runtime.storageController.clearData(StorageController.ClearFlags.ALL)
     }
 
     override fun release() {

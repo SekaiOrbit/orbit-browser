@@ -78,6 +78,13 @@ Entry format:
 ## 2026-12-25, Antigravity (subagents + Head Reviewer), M5 menus, settings, history & bookmarks
 - What changed: added `BrowserStorage` in `data/` for persistent bookmarks, history, and privacy settings (`httpsOnly`, `trackerBlocking`); added `engineVersion`, `onContextMenu`, and `applyPrivacySettings` in `engine/`; wired main menu, long-press context menu, Bookmarks/History sheets, Settings switches, and About/Credits section in `BrowserApp.kt` and `MainActivity.kt`.
 - Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/ARCHITECTURE.md, docs/WORK_LOG.md.
-- Tested: Head Reviewer approved; pending GitHub Actions CI run on `main`.
+- Tested: Head Reviewer approved; GitHub Actions CI run `51792990666` passed.
 - Decisions made: none.
 - Open problems / next step: verify v0.1 (M0–M5) `arm64-v8a` release APK on phone; M2 (auto-update pipeline) and M6 (add-ons) remain for later.
+
+## 2026-12-25, Antigravity (subagents + Head Reviewer), full settings & UI customization
+- What changed: expanded `BrowserSettings` (`ThemeMode`, `dynamicColor`, `toolbarAtBottom`, `compactToolbar`, `SearchEngine`, `homePageUrl`, `javaScriptEnabled`, `desktopMode`, `httpsOnly`, `trackerBlocking`); updated `UrlInputResolver` for selectable search engines; added `applyAdvancedSettings` and `clearBrowsingData` in `engine/`; created `SettingsSheet.kt` with categorized Appearance, Search, Privacy, Advanced, About/Credits, and `"Planned"` placeholders for unbuilt features; wired top/bottom/compact toolbar and dynamic theme switching in `BrowserApp.kt`, `Theme.kt`, and `MainActivity.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/java/com/sekaiorbit/browser/security/UrlInputResolver.kt, app/src/test/java/com/sekaiorbit/browser/security/UrlInputResolverTest.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/theme/Theme.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify updated `arm64-v8a` release APK on phone.

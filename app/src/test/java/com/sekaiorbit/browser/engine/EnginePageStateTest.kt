@@ -122,6 +122,15 @@ class EnginePageStateTest {
 
             override fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean) = Unit
 
+            override fun applyAdvancedSettings(
+                httpsOnly: Boolean,
+                trackerBlocking: Boolean,
+                javaScriptEnabled: Boolean,
+                desktopMode: Boolean
+            ) = Unit
+
+            override fun clearBrowsingData() = Unit
+
             override fun release() = Unit
         }
 
