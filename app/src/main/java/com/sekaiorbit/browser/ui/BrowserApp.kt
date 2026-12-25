@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -36,8 +37,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.engine.EngineTabsState
 import com.sekaiorbit.browser.security.UrlInputResolver
@@ -72,6 +76,7 @@ import com.sekaiorbit.browser.ui.theme.OrbitTheme
 fun BrowserApp(engineAdapter: EngineAdapter) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
+    val activePrompt by engineAdapter.activePrompt.collectAsState()
     val focusManager = LocalFocusManager.current
 
     var addressText by remember { mutableStateOf(pageState.currentUrl) }
@@ -160,6 +165,97 @@ fun BrowserApp(engineAdapter: EngineAdapter) {
                     )
                 }
             }
+
+            activePrompt?.let { prompt ->
+                EnginePromptDialog(prompt = prompt)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EnginePromptDialog(prompt: EnginePromptRequest) {
+    when (prompt) {
+        is EnginePromptRequest.Alert -> {
+            AlertDialog(
+                onDismissRequest = prompt.onDismiss,
+                title = { Text(prompt.title.ifBlank { "Alert" }) },
+                text = { Text(prompt.message) },
+                confirmButton = {
+                    TextButton(onClick = prompt.onDismiss) {
+                        Text("OK")
+                    }
+                },
+            )
+        }
+
+        is EnginePromptRequest.Confirm -> {
+            AlertDialog(
+                onDismissRequest = prompt.onCancel,
+                title = { Text(prompt.title.ifBlank { "Confirm" }) },
+                text = { Text(prompt.message) },
+                confirmButton = {
+                    TextButton(onClick = prompt.onConfirm) {
+                        Text("OK")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = prompt.onCancel) {
+                        Text("Cancel")
+                    }
+                },
+            )
+        }
+
+        is EnginePromptRequest.TextInput -> {
+            var inputValue by remember(prompt) { mutableStateOf(prompt.defaultValue) }
+            AlertDialog(
+                onDismissRequest = prompt.onCancel,
+                title = { Text(prompt.title.ifBlank { "Prompt" }) },
+                text = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (prompt.message.isNotBlank()) {
+                            Text(prompt.message)
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                        OutlinedTextField(
+                            value = inputValue,
+                            onValueChange = { inputValue = it },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { prompt.onSubmit(inputValue) }) {
+                        Text("OK")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = prompt.onCancel) {
+                        Text("Cancel")
+                    }
+                },
+            )
+        }
+
+        is EnginePromptRequest.ContentPermission -> {
+            val originLabel = prompt.origin.ifBlank { "This site" }
+            AlertDialog(
+                onDismissRequest = prompt.onDeny,
+                title = { Text("Permission Request") },
+                text = { Text("$originLabel wants to access ${prompt.permissionName}.") },
+                confirmButton = {
+                    TextButton(onClick = prompt.onAllow) {
+                        Text("Allow")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = prompt.onDeny) {
+                        Text("Deny")
+                    }
+                },
+            )
         }
     }
 }

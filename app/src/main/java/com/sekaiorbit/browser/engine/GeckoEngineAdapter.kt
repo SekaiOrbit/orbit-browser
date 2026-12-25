@@ -7,6 +7,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
@@ -23,7 +24,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         var state: EnginePageState = EnginePageState()
     )
 
-    private val runtime: GeckoRuntime = getOrCreateRuntime(context.applicationContext)
+    private val appContext: Context = context.applicationContext
+    private val runtime: GeckoRuntime = getOrCreateRuntime(appContext)
     private val tabs = mutableListOf<TabRecord>()
     private var activeTabId: String? = null
     private var attachedView: WeakReference<GeckoView>? = null
@@ -33,6 +35,16 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private val _tabsState = MutableStateFlow(EngineTabsState())
     override val tabsState: StateFlow<EngineTabsState> = _tabsState.asStateFlow()
+
+    private val _activePrompt = MutableStateFlow<EnginePromptRequest?>(null)
+    override val activePrompt: StateFlow<EnginePromptRequest?> = _activePrompt.asStateFlow()
+
+    private val _androidPermissionRequest = MutableStateFlow<AndroidPermissionRequest?>(null)
+    override val androidPermissionRequest: StateFlow<AndroidPermissionRequest?> =
+        _androidPermissionRequest.asStateFlow()
+
+    private val _filePickerRequest = MutableStateFlow<FilePickerRequest?>(null)
+    override val filePickerRequest: StateFlow<FilePickerRequest?> = _filePickerRequest.asStateFlow()
 
     init {
         val initialTab = createTabRecord()
@@ -103,7 +115,141 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             }
         }
 
+        session.permissionDelegate = createPermissionDelegate()
+        session.promptDelegate = createPromptDelegate()
+
         return TabRecord(id = tabId, session = session)
+    }
+
+    private fun createPermissionDelegate(): GeckoSession.PermissionDelegate {
+        return object : GeckoSession.PermissionDelegate {
+            override fun onAndroidPermissionsRequest(
+                session: GeckoSession,
+                permissions: Array<out String>,
+                callback: GeckoSession.PermissionDelegate.Callback
+            ) {
+                _androidPermissionRequest.value = AndroidPermissionRequest(
+                    permissions = permissions.toList(),
+                    onResult = { granted ->
+                        if (granted) callback.grant() else callback.reject()
+                        _androidPermissionRequest.value = null
+                    }
+                )
+            }
+
+            override fun onContentPermissionRequest(
+                session: GeckoSession,
+                perm: GeckoSession.PermissionDelegate.ContentPermission
+            ): GeckoResult<Int> {
+                val result = GeckoResult<Int>()
+                val permissionLabel = when (perm.permission) {
+                    GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> "Location"
+                    GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> "Notifications"
+                    GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> "Protected Media"
+                    else -> "Permission"
+                }
+                _activePrompt.value = EnginePromptRequest.ContentPermission(
+                    origin = perm.uri.orEmpty(),
+                    permissionName = permissionLabel,
+                    onAllow = {
+                        _activePrompt.value = null
+                        result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                    },
+                    onDeny = {
+                        _activePrompt.value = null
+                        result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
+                    }
+                )
+                return result
+            }
+        }
+    }
+
+    private fun createPromptDelegate(): GeckoSession.PromptDelegate {
+        return object : GeckoSession.PromptDelegate {
+            override fun onAlertPrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.AlertPrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                _activePrompt.value = EnginePromptRequest.Alert(
+                    title = prompt.title.orEmpty(),
+                    message = prompt.message.orEmpty(),
+                    onDismiss = {
+                        _activePrompt.value = null
+                        result.complete(prompt.dismiss())
+                    }
+                )
+                return result
+            }
+
+            override fun onButtonPrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.ButtonPrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                _activePrompt.value = EnginePromptRequest.Confirm(
+                    title = prompt.title.orEmpty(),
+                    message = prompt.message.orEmpty(),
+                    onConfirm = {
+                        _activePrompt.value = null
+                        result.complete(
+                            prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.POSITIVE)
+                        )
+                    },
+                    onCancel = {
+                        _activePrompt.value = null
+                        result.complete(prompt.dismiss())
+                    }
+                )
+                return result
+            }
+
+            override fun onTextPrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.TextPrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                _activePrompt.value = EnginePromptRequest.TextInput(
+                    title = prompt.title.orEmpty(),
+                    message = prompt.message.orEmpty(),
+                    defaultValue = prompt.defaultValue.orEmpty(),
+                    onSubmit = { text ->
+                        _activePrompt.value = null
+                        result.complete(prompt.confirm(text))
+                    },
+                    onCancel = {
+                        _activePrompt.value = null
+                        result.complete(prompt.dismiss())
+                    }
+                )
+                return result
+            }
+
+            override fun onFilePrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.FilePrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                _filePickerRequest.value = FilePickerRequest(
+                    mimeTypes = prompt.mimeTypes?.toList().orEmpty(),
+                    allowMultiple = prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE,
+                    onFilesSelected = { uris ->
+                        _filePickerRequest.value = null
+                        if (uris.isEmpty()) {
+                            result.complete(prompt.dismiss())
+                        } else {
+                            result.complete(prompt.confirm(appContext, uris.toTypedArray()))
+                        }
+                    },
+                    onCancel = {
+                        _filePickerRequest.value = null
+                        result.complete(prompt.dismiss())
+                    }
+                )
+                return result
+            }
+        }
     }
 
     private fun updateTabState(tabId: String, transform: (EnginePageState) -> EnginePageState) {
@@ -220,6 +366,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         tabs.clear()
         activeTabId = null
         attachedView = null
+        _activePrompt.value = null
+        _androidPermissionRequest.value = null
+        _filePickerRequest.value = null
         syncStates()
     }
 

@@ -1,28 +1,81 @@
 package com.sekaiorbit.browser
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.FilePickerRequest
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
+import com.sekaiorbit.browser.security.ExternalLinkValidator
 import com.sekaiorbit.browser.ui.BrowserApp
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var engineAdapter: EngineAdapter
+    private var pendingPermissionRequest: AndroidPermissionRequest? = null
+    private var pendingFilePickerRequest: FilePickerRequest? = null
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        val request = pendingPermissionRequest
+        pendingPermissionRequest = null
+        request?.onResult(grants.values.all { it })
+    }
+
+    private val singleFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val request = pendingFilePickerRequest
+        pendingFilePickerRequest = null
+        if (uri != null) {
+            request?.onFilesSelected(listOf(uri))
+        } else {
+            request?.onCancel()
+        }
+    }
+
+    private val multipleFilesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        val request = pendingFilePickerRequest
+        pendingFilePickerRequest = null
+        if (uris.isNotEmpty()) {
+            request?.onFilesSelected(uris)
+        } else {
+            request?.onCancel()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         engineAdapter = GeckoEngineAdapter(this)
 
+        observeEngineRequests()
+
         if (savedInstanceState == null) {
-            engineAdapter.loadUrl("https://en.m.wikipedia.org")
+            val externalUrl = extractSafeExternalUrl(intent)
+            engineAdapter.loadUrl(externalUrl ?: DEFAULT_HOME_URL)
         }
 
         setContent {
             BrowserApp(engineAdapter = engineAdapter)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val safeUrl = extractSafeExternalUrl(intent)
+        if (safeUrl != null) {
+            engineAdapter.newTab(safeUrl)
         }
     }
 
@@ -31,5 +84,41 @@ class MainActivity : ComponentActivity() {
             engineAdapter.release()
         }
         super.onDestroy()
+    }
+
+    private fun observeEngineRequests() {
+        lifecycleScope.launch {
+            engineAdapter.androidPermissionRequest.collect { request ->
+                if (request != null && request !== pendingPermissionRequest) {
+                    pendingPermissionRequest = request
+                    permissionLauncher.launch(request.permissions.toTypedArray())
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            engineAdapter.filePickerRequest.collect { request ->
+                if (request != null && request !== pendingFilePickerRequest) {
+                    pendingFilePickerRequest = request
+                    val mimeTypes = request.mimeTypes.ifEmpty { listOf("*/*") }.toTypedArray()
+                    if (request.allowMultiple) {
+                        multipleFilesLauncher.launch(mimeTypes)
+                    } else {
+                        singleFileLauncher.launch(mimeTypes)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun extractSafeExternalUrl(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_VIEW) {
+            return null
+        }
+        return ExternalLinkValidator.validateExternalUri(intent.dataString)
+    }
+
+    companion object {
+        private const val DEFAULT_HOME_URL = "https://en.m.wikipedia.org"
     }
 }

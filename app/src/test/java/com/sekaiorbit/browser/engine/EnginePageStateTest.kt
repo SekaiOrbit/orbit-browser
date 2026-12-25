@@ -71,6 +71,13 @@ class EnginePageStateTest {
             private val _tabsState = MutableStateFlow(EngineTabsState())
             override val tabsState: StateFlow<EngineTabsState> = _tabsState.asStateFlow()
 
+            override val activePrompt: StateFlow<EnginePromptRequest?> =
+                MutableStateFlow<EnginePromptRequest?>(null).asStateFlow()
+            override val androidPermissionRequest: StateFlow<AndroidPermissionRequest?> =
+                MutableStateFlow<AndroidPermissionRequest?>(null).asStateFlow()
+            override val filePickerRequest: StateFlow<FilePickerRequest?> =
+                MutableStateFlow<FilePickerRequest?>(null).asStateFlow()
+
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")
             }

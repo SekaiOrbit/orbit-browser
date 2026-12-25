@@ -1,6 +1,7 @@
 package com.sekaiorbit.browser.engine
 
 import android.content.Context
+import android.net.Uri
 import android.view.View
 import kotlinx.coroutines.flow.StateFlow
 
@@ -36,6 +37,57 @@ data class EngineTabsState(
 }
 
 /**
+ * Engine-agnostic prompt and site-permission requests surfaced to the UI.
+ */
+sealed interface EnginePromptRequest {
+    data class Alert(
+        val title: String,
+        val message: String,
+        val onDismiss: () -> Unit,
+    ) : EnginePromptRequest
+
+    data class Confirm(
+        val title: String,
+        val message: String,
+        val onConfirm: () -> Unit,
+        val onCancel: () -> Unit,
+    ) : EnginePromptRequest
+
+    data class TextInput(
+        val title: String,
+        val message: String,
+        val defaultValue: String,
+        val onSubmit: (String) -> Unit,
+        val onCancel: () -> Unit,
+    ) : EnginePromptRequest
+
+    data class ContentPermission(
+        val origin: String,
+        val permissionName: String,
+        val onAllow: () -> Unit,
+        val onDeny: () -> Unit,
+    ) : EnginePromptRequest
+}
+
+/**
+ * Request for Android runtime permissions needed by web content.
+ */
+data class AndroidPermissionRequest(
+    val permissions: List<String>,
+    val onResult: (Boolean) -> Unit,
+)
+
+/**
+ * Request to pick one or more files for `<input type="file">`.
+ */
+data class FilePickerRequest(
+    val mimeTypes: List<String>,
+    val allowMultiple: Boolean,
+    val onFilesSelected: (List<Uri>) -> Unit,
+    val onCancel: () -> Unit,
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -45,6 +97,15 @@ interface EngineAdapter {
 
     /** Observable state of all open tabs and the active tab selection. */
     val tabsState: StateFlow<EngineTabsState>
+
+    /** Currently active web prompt or site-permission dialog request, if any. */
+    val activePrompt: StateFlow<EnginePromptRequest?>
+
+    /** Currently pending Android runtime permission request, if any. */
+    val androidPermissionRequest: StateFlow<AndroidPermissionRequest?>
+
+    /** Currently pending file-picker request, if any. */
+    val filePickerRequest: StateFlow<FilePickerRequest?>
 
     /** Creates and returns the Android View that renders the active web session. */
     fun createView(context: Context): View
