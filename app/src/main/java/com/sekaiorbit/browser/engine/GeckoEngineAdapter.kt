@@ -610,11 +610,11 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 "Couldn't find the server for $target."
             WebRequestError.ERROR_CONNECTION_REFUSED ->
                 "The server refused the connection to $target."
-            WebRequestError.ERROR_TIMEOUT ->
+            WebRequestError.ERROR_NET_TIMEOUT ->
                 "The connection to $target timed out."
             WebRequestError.ERROR_HTTPS_ONLY ->
                 "HTTPS-Only Mode blocked an insecure connection to $target."
-            WebRequestError.ERROR_BAD_CERT ->
+            WebRequestError.ERROR_SECURITY_BAD_CERT ->
                 "The security certificate for $target is not trusted."
             WebRequestError.ERROR_SAFEBROWSING_MALWARE_URI,
             WebRequestError.ERROR_SAFEBROWSING_PHISHING_URI,
