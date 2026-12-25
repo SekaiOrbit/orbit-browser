@@ -88,6 +88,8 @@ class EnginePageStateTest {
                 MutableStateFlow<EngineDownloadRequest?>(null).asStateFlow()
             override val contextMenuRequest: StateFlow<EngineContextMenuRequest?> =
                 MutableStateFlow<EngineContextMenuRequest?>(null).asStateFlow()
+            override val findResult: StateFlow<EngineFindResult?> =
+                MutableStateFlow<EngineFindResult?>(null).asStateFlow()
 
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")
@@ -129,6 +131,14 @@ class EnginePageStateTest {
 
             override fun clearContextMenuRequest() = Unit
 
+            override fun findInPage(query: String) = Unit
+
+            override fun findNext() = Unit
+
+            override fun findPrevious() = Unit
+
+            override fun clearFindInPage() = Unit
+
             override fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean) = Unit
 
             override fun applyAdvancedSettings(
@@ -136,6 +146,12 @@ class EnginePageStateTest {
                 trackerBlocking: Boolean,
                 javaScriptEnabled: Boolean,
                 desktopMode: Boolean
+            ) = Unit
+
+            override fun applyAccessibilitySettings(
+                automaticFontSize: Boolean,
+                fontSizePercent: Int,
+                forceZoom: Boolean
             ) = Unit
 
             override fun clearBrowsingData() = Unit

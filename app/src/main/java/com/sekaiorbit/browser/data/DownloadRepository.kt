@@ -37,12 +37,18 @@ class DownloadRepository(context: Context) {
      * Enqueues a download via [DownloadManager] into the public Downloads directory.
      * Never auto-opens the downloaded file.
      */
-    fun enqueueDownload(url: String, fileName: String, mimeType: String?): Long {
+    fun enqueueDownload(
+        url: String,
+        fileName: String,
+        mimeType: String?,
+        wifiOnly: Boolean = false,
+    ): Long {
         val safeName = sanitizeFileName(fileName)
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             setTitle(safeName)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
+            setAllowedOverMetered(!wifiOnly)
             if (!mimeType.isNullOrBlank()) {
                 setMimeType(mimeType)
             }

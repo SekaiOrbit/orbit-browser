@@ -73,6 +73,15 @@ data class BrowserSettings(
     val showHomeShortcuts: Boolean = true,
     val showHomeQuickActions: Boolean = true,
     val showHomeGreeting: Boolean = true,
+    val stripTrackingParams: Boolean = true,
+    val blockScreenshots: Boolean = false,
+    val clearDataOnExit: Boolean = false,
+    val automaticFontSize: Boolean = true,
+    val fontSizePercent: Int = 100,
+    val forceZoom: Boolean = false,
+    val quickDownload: Boolean = false,
+    val downloadWifiOnly: Boolean = false,
+    val keepScreenOnDownloads: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_HOME_PAGE = "about:blank"
@@ -353,6 +362,15 @@ class BrowserStorage(context: Context) {
                     showHomeShortcuts = obj.optBoolean(FIELD_SHOW_HOME_SHORTCUTS, true),
                     showHomeQuickActions = obj.optBoolean(FIELD_SHOW_HOME_QUICK_ACTIONS, true),
                     showHomeGreeting = obj.optBoolean(FIELD_SHOW_HOME_GREETING, true),
+                    stripTrackingParams = obj.optBoolean(FIELD_STRIP_TRACKING_PARAMS, true),
+                    blockScreenshots = obj.optBoolean(FIELD_BLOCK_SCREENSHOTS, false),
+                    clearDataOnExit = obj.optBoolean(FIELD_CLEAR_DATA_ON_EXIT, false),
+                    automaticFontSize = obj.optBoolean(FIELD_AUTOMATIC_FONT_SIZE, true),
+                    fontSizePercent = obj.optInt(FIELD_FONT_SIZE_PERCENT, 100).coerceIn(50, 200),
+                    forceZoom = obj.optBoolean(FIELD_FORCE_ZOOM, false),
+                    quickDownload = obj.optBoolean(FIELD_QUICK_DOWNLOAD, false),
+                    downloadWifiOnly = obj.optBoolean(FIELD_DOWNLOAD_WIFI_ONLY, false),
+                    keepScreenOnDownloads = obj.optBoolean(FIELD_KEEP_SCREEN_ON_DOWNLOADS, false),
                 )
             }.getOrDefault(BrowserSettings())
         }
@@ -383,6 +401,15 @@ class BrowserStorage(context: Context) {
             put(FIELD_SHOW_HOME_SHORTCUTS, settings.showHomeShortcuts)
             put(FIELD_SHOW_HOME_QUICK_ACTIONS, settings.showHomeQuickActions)
             put(FIELD_SHOW_HOME_GREETING, settings.showHomeGreeting)
+            put(FIELD_STRIP_TRACKING_PARAMS, settings.stripTrackingParams)
+            put(FIELD_BLOCK_SCREENSHOTS, settings.blockScreenshots)
+            put(FIELD_CLEAR_DATA_ON_EXIT, settings.clearDataOnExit)
+            put(FIELD_AUTOMATIC_FONT_SIZE, settings.automaticFontSize)
+            put(FIELD_FONT_SIZE_PERCENT, settings.fontSizePercent)
+            put(FIELD_FORCE_ZOOM, settings.forceZoom)
+            put(FIELD_QUICK_DOWNLOAD, settings.quickDownload)
+            put(FIELD_DOWNLOAD_WIFI_ONLY, settings.downloadWifiOnly)
+            put(FIELD_KEEP_SCREEN_ON_DOWNLOADS, settings.keepScreenOnDownloads)
         }
         prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
     }
@@ -454,6 +481,15 @@ class BrowserStorage(context: Context) {
         private const val FIELD_SHOW_HOME_SHORTCUTS = "showHomeShortcuts"
         private const val FIELD_SHOW_HOME_QUICK_ACTIONS = "showHomeQuickActions"
         private const val FIELD_SHOW_HOME_GREETING = "showHomeGreeting"
+        private const val FIELD_STRIP_TRACKING_PARAMS = "stripTrackingParams"
+        private const val FIELD_BLOCK_SCREENSHOTS = "blockScreenshots"
+        private const val FIELD_CLEAR_DATA_ON_EXIT = "clearDataOnExit"
+        private const val FIELD_AUTOMATIC_FONT_SIZE = "automaticFontSize"
+        private const val FIELD_FONT_SIZE_PERCENT = "fontSizePercent"
+        private const val FIELD_FORCE_ZOOM = "forceZoom"
+        private const val FIELD_QUICK_DOWNLOAD = "quickDownload"
+        private const val FIELD_DOWNLOAD_WIFI_ONLY = "downloadWifiOnly"
+        private const val FIELD_KEEP_SCREEN_ON_DOWNLOADS = "keepScreenOnDownloads"
 
         private val DEFAULT_SHORTCUTS = listOf(
             HomeShortcut("default-ddg", "DuckDuckGo", "https://duckduckgo.com"),

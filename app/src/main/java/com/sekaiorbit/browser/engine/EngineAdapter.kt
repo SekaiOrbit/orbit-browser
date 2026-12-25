@@ -110,6 +110,15 @@ data class EngineContextMenuRequest(
 )
 
 /**
+ * Snapshot of active Find-in-Page match state.
+ */
+data class EngineFindResult(
+    val current: Int = 0,
+    val total: Int = 0,
+    val found: Boolean = false,
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -144,6 +153,21 @@ interface EngineAdapter {
     /** Clears the pending context menu request once handled or dismissed. */
     fun clearContextMenuRequest()
 
+    /** Current Find-in-Page match result, if active. */
+    val findResult: StateFlow<EngineFindResult?>
+
+    /** Searches for [query] in the active page. */
+    fun findInPage(query: String)
+
+    /** Advances to the next Find-in-Page match. */
+    fun findNext()
+
+    /** Moves to the previous Find-in-Page match. */
+    fun findPrevious()
+
+    /** Clears Find-in-Page highlights and resets state. */
+    fun clearFindInPage()
+
     /** Applies HTTPS-Only and tracker-blocking privacy settings to the engine. */
     fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean)
 
@@ -153,6 +177,13 @@ interface EngineAdapter {
         trackerBlocking: Boolean,
         javaScriptEnabled: Boolean,
         desktopMode: Boolean,
+    )
+
+    /** Applies accessibility font scaling and pinch-zoom settings to the engine. */
+    fun applyAccessibilitySettings(
+        automaticFontSize: Boolean,
+        fontSizePercent: Int,
+        forceZoom: Boolean,
     )
 
     /** Clears browsing data (cookies, cache, site storage) from the engine. */

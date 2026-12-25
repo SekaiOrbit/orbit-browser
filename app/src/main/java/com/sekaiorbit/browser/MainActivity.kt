@@ -72,6 +72,11 @@ class MainActivity : ComponentActivity() {
             javaScriptEnabled = initialSettings.javaScriptEnabled,
             desktopMode = initialSettings.desktopMode,
         )
+        engineAdapter.applyAccessibilitySettings(
+            automaticFontSize = initialSettings.automaticFontSize,
+            fontSizePercent = initialSettings.fontSizePercent,
+            forceZoom = initialSettings.forceZoom,
+        )
 
         observeEngineRequests()
 
@@ -120,6 +125,12 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing && ::browserStorage.isInitialized && browserStorage.settings.value.clearDataOnExit) {
+            if (::engineAdapter.isInitialized) {
+                engineAdapter.clearBrowsingData()
+            }
+            browserStorage.clearHistory()
+        }
         if (::engineAdapter.isInitialized) {
             engineAdapter.release()
         }

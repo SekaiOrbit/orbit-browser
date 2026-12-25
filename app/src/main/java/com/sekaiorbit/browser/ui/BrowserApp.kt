@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -48,6 +49,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -153,6 +156,7 @@ fun BrowserApp(
     val activePrompt by engineAdapter.activePrompt.collectAsState()
     val downloadRequest by engineAdapter.downloadRequest.collectAsState()
     val contextMenuRequest by engineAdapter.contextMenuRequest.collectAsState()
+    val findResult by engineAdapter.findResult.collectAsState()
     val downloads by downloadRepository.downloads.collectAsState()
     val bookmarks by browserStorage.bookmarks.collectAsState()
     val history by browserStorage.history.collectAsState()
@@ -184,6 +188,8 @@ fun BrowserApp(
     var initialSettingsPage by remember { mutableStateOf(SettingsPage.HUB) }
     var showClearDataConfirm by remember { mutableStateOf(false) }
     var showCloseAllTabsConfirm by remember { mutableStateOf(false) }
+    var showFindBar by remember { mutableStateOf(false) }
+    var findQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(pageState.currentUrl, isAddressFocused) {
         addressText = if (isAddressFocused) {
@@ -211,6 +217,38 @@ fun BrowserApp(
             controller.hide(WindowInsetsCompat.Type.systemBars())
         } else {
             controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    LaunchedEffect(settings.blockScreenshots) {
+        val window = view.context.findActivity()?.window ?: return@LaunchedEffect
+        if (settings.blockScreenshots) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    LaunchedEffect(settings.keepScreenOnDownloads, activeSheet) {
+        val window = view.context.findActivity()?.window ?: return@LaunchedEffect
+        if (settings.keepScreenOnDownloads && activeSheet == ActiveSheet.DOWNLOADS) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    LaunchedEffect(downloadRequest, settings.quickDownload, settings.downloadWifiOnly) {
+        val req = downloadRequest
+        if (req != null && settings.quickDownload) {
+            downloadRepository.enqueueDownload(
+                url = req.url,
+                fileName = req.fileName,
+                mimeType = req.mimeType,
+                wifiOnly = settings.downloadWifiOnly,
+            )
+            engineAdapter.clearDownloadRequest()
+            snackbarHostState.showSnackbar("Downloading ${req.fileName}")
         }
     }
 
@@ -382,6 +420,23 @@ fun BrowserApp(
                     if (!pageState.isFullScreen && !settings.toolbarAtBottom) {
                         renderToolbar()
                         renderProgress()
+                        if (showFindBar) {
+                            FindInPageBar(
+                                query = findQuery,
+                                result = findResult,
+                                onQueryChange = { q ->
+                                    findQuery = q
+                                    engineAdapter.findInPage(q)
+                                },
+                                onPrevious = { engineAdapter.findPrevious() },
+                                onNext = { engineAdapter.findNext() },
+                                onClose = {
+                                    showFindBar = false
+                                    findQuery = ""
+                                    engineAdapter.clearFindInPage()
+                                },
+                            )
+                        }
                         renderSuggestions()
                     }
 
@@ -436,6 +491,23 @@ fun BrowserApp(
 
                     if (!pageState.isFullScreen && settings.toolbarAtBottom) {
                         renderSuggestions()
+                        if (showFindBar) {
+                            FindInPageBar(
+                                query = findQuery,
+                                result = findResult,
+                                onQueryChange = { q ->
+                                    findQuery = q
+                                    engineAdapter.findInPage(q)
+                                },
+                                onPrevious = { engineAdapter.findPrevious() },
+                                onNext = { engineAdapter.findNext() },
+                                onClose = {
+                                    showFindBar = false
+                                    findQuery = ""
+                                    engineAdapter.clearFindInPage()
+                                },
+                            )
+                        }
                         renderProgress()
                         renderToolbar()
                     }
@@ -473,6 +545,7 @@ fun BrowserApp(
                                 canGoForward = pageState.canGoForward,
                                 isLoading = pageState.isLoading,
                                 isBookmarked = isBookmarked,
+                                stripTrackingParams = settings.stripTrackingParams,
                                 bookmarksCount = bookmarks.size,
                                 historyCount = history.size,
                                 downloadsCount = downloads.size,
@@ -498,6 +571,10 @@ fun BrowserApp(
                                         pageState.title,
                                     )
                                     activeSheet = null
+                                },
+                                onOpenFindInPage = {
+                                    activeSheet = null
+                                    showFindBar = true
                                 },
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
@@ -562,6 +639,11 @@ fun BrowserApp(
                             trackerBlocking = updated.trackerBlocking,
                             javaScriptEnabled = updated.javaScriptEnabled,
                             desktopMode = updated.desktopMode,
+                        )
+                        engineAdapter.applyAccessibilitySettings(
+                            automaticFontSize = updated.automaticFontSize,
+                            fontSizePercent = updated.fontSizePercent,
+                            forceZoom = updated.forceZoom,
                         )
                     },
                     onSaveWallpaperUri = { uri ->
@@ -645,17 +727,24 @@ fun BrowserApp(
                 EnginePromptDialog(prompt = prompt)
             }
 
-            downloadRequest?.let { req ->
-                DownloadConfirmationDialog(
-                    request = req,
-                    onConfirm = {
-                        downloadRepository.enqueueDownload(req.url, req.fileName, req.mimeType)
-                        engineAdapter.clearDownloadRequest()
-                    },
-                    onDismiss = {
-                        engineAdapter.clearDownloadRequest()
-                    },
-                )
+            if (!settings.quickDownload) {
+                downloadRequest?.let { req ->
+                    DownloadConfirmationDialog(
+                        request = req,
+                        onConfirm = {
+                            downloadRepository.enqueueDownload(
+                                url = req.url,
+                                fileName = req.fileName,
+                                mimeType = req.mimeType,
+                                wifiOnly = settings.downloadWifiOnly,
+                            )
+                            engineAdapter.clearDownloadRequest()
+                        },
+                        onDismiss = {
+                            engineAdapter.clearDownloadRequest()
+                        },
+                    )
+                }
             }
 
             contextMenuRequest?.let { req ->
@@ -671,16 +760,26 @@ fun BrowserApp(
                             engineAdapter.clearContextMenuRequest()
                         },
                         onCopyLink = { url ->
-                            clipboardManager.setText(AnnotatedString(url))
+                            val cleanUrl = if (settings.stripTrackingParams) {
+                                UrlInputResolver.stripTrackingParams(url)
+                            } else {
+                                url
+                            }
+                            clipboardManager.setText(AnnotatedString(cleanUrl))
                             engineAdapter.clearContextMenuRequest()
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar("Link copied")
                             }
                         },
                         onShareLink = { url ->
+                            val cleanUrl = if (settings.stripTrackingParams) {
+                                UrlInputResolver.stripTrackingParams(url)
+                            } else {
+                                url
+                            }
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, url)
+                                putExtra(Intent.EXTRA_TEXT, cleanUrl)
                             }
                             context.startActivity(Intent.createChooser(shareIntent, "Share link"))
                             engineAdapter.clearContextMenuRequest()
@@ -1231,6 +1330,68 @@ private fun PageErrorOverlay(
             )
             FilledTonalButton(onClick = onReload) {
                 Text("Reload")
+            }
+        }
+    }
+}
+
+@Composable
+private fun FindInPageBar(
+    query: String,
+    result: com.sekaiorbit.browser.engine.EngineFindResult?,
+    onQueryChange: (String) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.weight(1f),
+                decorationBox = { innerTextField ->
+                    if (query.isEmpty()) {
+                        Text(
+                            text = "Find in page",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    innerTextField()
+                },
+            )
+            if (query.isNotEmpty() && result != null) {
+                Text(
+                    text = if (result.total > 0) "${result.current}/${result.total}" else "0/0",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            IconButton(onClick = onPrevious, enabled = query.isNotEmpty(), modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Previous match")
+            }
+            IconButton(onClick = onNext, enabled = query.isNotEmpty(), modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Next match")
+            }
+            IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = "Close find bar")
             }
         }
     }

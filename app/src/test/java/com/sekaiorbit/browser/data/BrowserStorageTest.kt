@@ -28,6 +28,15 @@ class BrowserStorageTest {
         assertTrue(defaults.showHomeShortcuts)
         assertTrue(defaults.showHomeQuickActions)
         assertTrue(defaults.showHomeGreeting)
+        assertTrue(defaults.stripTrackingParams)
+        assertFalse(defaults.blockScreenshots)
+        assertFalse(defaults.clearDataOnExit)
+        assertTrue(defaults.automaticFontSize)
+        assertEquals(100, defaults.fontSizePercent)
+        assertFalse(defaults.forceZoom)
+        assertFalse(defaults.quickDownload)
+        assertFalse(defaults.downloadWifiOnly)
+        assertFalse(defaults.keepScreenOnDownloads)
     }
 
     @Test

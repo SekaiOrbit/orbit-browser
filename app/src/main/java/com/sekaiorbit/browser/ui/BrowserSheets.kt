@@ -62,6 +62,7 @@ import com.sekaiorbit.browser.data.HistoryItem
 import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.engine.EngineTabsState
+import com.sekaiorbit.browser.security.UrlInputResolver
 import kotlin.math.abs
 
 /**
@@ -249,6 +250,7 @@ fun OverflowMenuSheetContent(
     canGoForward: Boolean,
     isLoading: Boolean,
     isBookmarked: Boolean,
+    stripTrackingParams: Boolean,
     bookmarksCount: Int,
     historyCount: Int,
     downloadsCount: Int,
@@ -257,6 +259,7 @@ fun OverflowMenuSheetContent(
     onReload: () -> Unit,
     onStop: () -> Unit,
     onToggleBookmark: () -> Unit,
+    onOpenFindInPage: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -324,9 +327,14 @@ fun OverflowMenuSheetContent(
             IconButton(
                 enabled = currentUrl.isNotBlank(),
                 onClick = {
+                    val sharedUrl = if (stripTrackingParams) {
+                        UrlInputResolver.stripTrackingParams(currentUrl)
+                    } else {
+                        currentUrl
+                    }
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, currentUrl)
+                        putExtra(Intent.EXTRA_TEXT, sharedUrl)
                     }
                     context.startActivity(Intent.createChooser(shareIntent, "Share link"))
                 },
@@ -340,6 +348,10 @@ fun OverflowMenuSheetContent(
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
+        ListItem(
+            headlineContent = { Text("Find in page") },
+            modifier = Modifier.clickable(onClick = onOpenFindInPage),
+        )
         ListItem(
             headlineContent = { Text("Bookmarks ($bookmarksCount)") },
             modifier = Modifier.clickable(onClick = onOpenBookmarks),

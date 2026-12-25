@@ -25,24 +25,34 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Screenshot
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -77,6 +87,7 @@ enum class SettingsPage {
     BROWSER,
     HOMEPAGE,
     LOOK_AND_FEEL,
+    ACCESSIBILITY,
     PRIVACY,
     SITE_SETTINGS,
     DOWNLOADS,
@@ -121,6 +132,7 @@ fun SettingsScreen(
         SettingsPage.BROWSER -> "Browser"
         SettingsPage.HOMEPAGE -> "Homepage"
         SettingsPage.LOOK_AND_FEEL -> "Look & Feel"
+        SettingsPage.ACCESSIBILITY -> "Accessibility"
         SettingsPage.PRIVACY -> "Privacy & Security"
         SettingsPage.SITE_SETTINGS -> "Site Settings"
         SettingsPage.DOWNLOADS -> "Downloads"
@@ -194,6 +206,13 @@ fun SettingsScreen(
                                     title = "Look & Feel",
                                     subtitle = "Theme, dynamic color, AMOLED black, compact bar",
                                     onClick = { currentPage = SettingsPage.LOOK_AND_FEEL },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.AccessibilityNew,
+                                    title = "Accessibility",
+                                    subtitle = "Text size, automatic font sizing, zoom",
+                                    onClick = { currentPage = SettingsPage.ACCESSIBILITY },
                                 )
                             }
                         }
@@ -278,6 +297,15 @@ fun SettingsScreen(
                         }
                     }
 
+                    SettingsPage.ACCESSIBILITY -> {
+                        item {
+                            AccessibilitySettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
+                    }
+
                     SettingsPage.PRIVACY -> {
                         item {
                             PrivacySettingsPage(
@@ -298,7 +326,12 @@ fun SettingsScreen(
                     }
 
                     SettingsPage.DOWNLOADS -> {
-                        item { DownloadsSettingsPage() }
+                        item {
+                            DownloadsSettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
                     }
 
                     SettingsPage.DATA_SAVER -> {
@@ -544,6 +577,27 @@ private fun BrowserSettingsPage(
                 )
             }
         }
+
+        SettingsSectionHeader("Upcoming Tools")
+        SettingsCardGroup {
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.PlayCircle,
+                title = "Video player",
+                subtitle = "Gesture controls, speed, and PiP for web videos",
+            )
+            SettingsCardDivider()
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Translate,
+                title = "Translations",
+                subtitle = "Translate web pages on your device",
+            )
+            SettingsCardDivider()
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Extension,
+                title = "Extensions",
+                subtitle = "Signed Firefox add-ons (planned for M6)",
+            )
+        }
     }
 }
 
@@ -654,6 +708,36 @@ private fun PrivacySettingsPage(
                 },
             )
             SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.LinkOff,
+                title = "Strip tracking parameters",
+                subtitle = "Remove utm_*, fbclid, gclid when copying or sharing links",
+                checked = settings.stripTrackingParams,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(stripTrackingParams = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Screenshot,
+                title = "Block screenshots",
+                subtitle = "Hide app preview in Recents and block screen capture",
+                checked = settings.blockScreenshots,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(blockScreenshots = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.DeleteSweep,
+                title = "Clear data on exit",
+                subtitle = "Delete browsing data and history when closing the app",
+                checked = settings.clearDataOnExit,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(clearDataOnExit = checked) }
+                },
+            )
+            SettingsCardDivider()
             SettingsNavRow(
                 icon = Icons.Filled.DeleteSweep,
                 title = "Clear Browsing Data",
@@ -665,9 +749,91 @@ private fun PrivacySettingsPage(
         SettingsSectionHeader("Upcoming")
         SettingsCardGroup {
             SettingsPlaceholderRow(
+                icon = Icons.Filled.Security,
+                title = "Website Blocker",
+                subtitle = "Block malware, scam, and category host lists",
+            )
+            SettingsCardDivider()
+            SettingsPlaceholderRow(
                 icon = Icons.Filled.Lock,
                 title = "VPN / Proxy List",
                 subtitle = "Per-tab or global proxy routing",
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccessibilitySettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Text")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.FormatSize,
+                title = "Automatic font sizing",
+                subtitle = "Match your Android system font scale",
+                checked = settings.automaticFontSize,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(automaticFontSize = checked) }
+                },
+            )
+            SettingsCardDivider()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (settings.automaticFontSize) 0.5f else 1f)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = "Font size", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "${settings.fontSizePercent}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Slider(
+                    value = settings.fontSizePercent.toFloat(),
+                    onValueChange = { value ->
+                        onUpdateSettings { it.copy(fontSizePercent = value.toInt()) }
+                    },
+                    valueRange = 50f..200f,
+                    steps = 14,
+                    enabled = !settings.automaticFontSize,
+                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "This is sample text showing how web pages scale at ${settings.fontSizePercent}%.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = MaterialTheme.typography.bodyMedium.fontSize * (settings.fontSizePercent / 100f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+            }
+        }
+
+        SettingsSectionHeader("Zoom")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.ZoomIn,
+                title = "Zoom on all websites",
+                subtitle = "Allow pinch-to-zoom even on sites that block it",
+                checked = settings.forceZoom,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(forceZoom = checked) }
+                },
             )
         }
     }
@@ -732,7 +898,10 @@ private fun SiteSettingsPage(
 }
 
 @Composable
-private fun DownloadsSettingsPage() {
+private fun DownloadsSettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSectionHeader("Storage")
         SettingsCardGroup {
@@ -743,18 +912,45 @@ private fun DownloadsSettingsPage() {
             )
         }
 
+        SettingsSectionHeader("General & Network")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Speed,
+                title = "Quick download",
+                subtitle = "Skip confirmation dialog and start downloading right away",
+                checked = settings.quickDownload,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(quickDownload = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Wifi,
+                title = "Unmetered only",
+                subtitle = "Only download on Wi-Fi or unmetered connections",
+                checked = settings.downloadWifiOnly,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(downloadWifiOnly = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.WbSunny,
+                title = "Keep Screen On",
+                subtitle = "Keep the screen awake while viewing Downloads",
+                checked = settings.keepScreenOnDownloads,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(keepScreenOnDownloads = checked) }
+                },
+            )
+        }
+
         SettingsSectionHeader("Upcoming")
         SettingsCardGroup {
             SettingsPlaceholderRow(
                 icon = Icons.Filled.Download,
                 title = "Categorize Downloads",
                 subtitle = "Sort files into subfolders by type",
-            )
-            SettingsCardDivider()
-            SettingsPlaceholderRow(
-                icon = Icons.Filled.Speed,
-                title = "Quick download",
-                subtitle = "Start downloads without confirmation prompt",
             )
         }
     }

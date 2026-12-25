@@ -74,4 +74,18 @@ class UrlInputResolverTest {
             assertFalse("Must not return raw content: scheme", resolved.startsWith("content:", ignoreCase = true))
         }
     }
+
+    @Test
+    fun stripTrackingParamsRemovesUtmAndClickIdsPreservingContentParams() {
+        assertEquals(
+            "https://example.com/article?id=42#top",
+            UrlInputResolver.stripTrackingParams(
+                "https://example.com/article?utm_source=x&id=42&fbclid=abc123&gclid=xyz#top"
+            )
+        )
+        assertEquals(
+            "https://example.com/clean",
+            UrlInputResolver.stripTrackingParams("https://example.com/clean?utm_medium=email")
+        )
+    }
 }

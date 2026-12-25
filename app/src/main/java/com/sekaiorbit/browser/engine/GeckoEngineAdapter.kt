@@ -74,6 +74,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     override val contextMenuRequest: StateFlow<EngineContextMenuRequest?> =
         _contextMenuRequest.asStateFlow()
 
+    private val _findResult = MutableStateFlow<EngineFindResult?>(null)
+    override val findResult: StateFlow<EngineFindResult?> = _findResult.asStateFlow()
+
     init {
         val initialTab = createTabRecord()
         tabs.add(initialTab)
@@ -674,6 +677,78 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun clearContextMenuRequest() {
         _contextMenuRequest.value = null
+    }
+
+    override fun findInPage(query: String) {
+        val session = activeTabRecord()?.session ?: return
+        if (query.isEmpty()) {
+            session.finder.clear()
+            _findResult.value = null
+            return
+        }
+        session.finder.find(query, 0).accept(
+            { result ->
+                _findResult.value = if (result != null) {
+                    EngineFindResult(
+                        current = result.current,
+                        total = result.total,
+                        found = result.found
+                    )
+                } else {
+                    null
+                }
+            },
+            { _findResult.value = EngineFindResult(current = 0, total = 0, found = false) }
+        )
+    }
+
+    override fun findNext() {
+        val session = activeTabRecord()?.session ?: return
+        session.finder.find(null, GeckoSession.FINDER_FIND_FORWARD).accept(
+            { result ->
+                if (result != null) {
+                    _findResult.value = EngineFindResult(
+                        current = result.current,
+                        total = result.total,
+                        found = result.found
+                    )
+                }
+            },
+            {}
+        )
+    }
+
+    override fun findPrevious() {
+        val session = activeTabRecord()?.session ?: return
+        session.finder.find(null, GeckoSession.FINDER_FIND_BACKWARDS).accept(
+            { result ->
+                if (result != null) {
+                    _findResult.value = EngineFindResult(
+                        current = result.current,
+                        total = result.total,
+                        found = result.found
+                    )
+                }
+            },
+            {}
+        )
+    }
+
+    override fun clearFindInPage() {
+        activeTabRecord()?.session?.finder?.clear()
+        _findResult.value = null
+    }
+
+    override fun applyAccessibilitySettings(
+        automaticFontSize: Boolean,
+        fontSizePercent: Int,
+        forceZoom: Boolean,
+    ) {
+        runtime.settings.automaticFontSizeAdjustment = automaticFontSize
+        if (!automaticFontSize) {
+            runtime.settings.fontSizeFactor = (fontSizePercent.coerceIn(50, 200) / 100f)
+        }
+        runtime.settings.forceUserScalableEnabled = forceZoom
     }
 
     private fun applySessionSettings(session: GeckoSession) {
