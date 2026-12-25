@@ -47,6 +47,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -128,7 +129,6 @@ private enum class ActiveSheet {
     BOOKMARKS,
     HISTORY,
     DOWNLOADS,
-    SETTINGS,
 }
 
 private data class OmnibarSuggestion(
@@ -165,24 +165,37 @@ fun BrowserApp(
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val urlFocusRequester = remember { FocusRequester() }
 
     val displayHost = remember(pageState.currentUrl) {
-        Uri.parse(pageState.currentUrl).host?.takeIf { it.isNotBlank() } ?: pageState.currentUrl
+        if (pageState.currentUrl == "about:blank") {
+            ""
+        } else {
+            Uri.parse(pageState.currentUrl).host?.takeIf { it.isNotBlank() } ?: pageState.currentUrl
+        }
     }
 
     var addressText by remember { mutableStateOf(displayHost) }
     var isAddressFocused by remember { mutableStateOf(false) }
     var tabSlideDirection by remember { mutableIntStateOf(1) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
+    var showSettingsScreen by remember { mutableStateOf(false) }
     var showClearDataConfirm by remember { mutableStateOf(false) }
     var showCloseAllTabsConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(pageState.currentUrl, isAddressFocused) {
-        addressText = if (isAddressFocused) pageState.currentUrl else displayHost
+        addressText = if (isAddressFocused) {
+            if (pageState.currentUrl == "about:blank") "" else pageState.currentUrl
+        } else {
+            displayHost
+        }
     }
 
     LaunchedEffect(pageState.isLoading, pageState.currentUrl) {
-        if (!pageState.isLoading && pageState.currentUrl.isNotBlank()) {
+        if (!pageState.isLoading &&
+            pageState.currentUrl.isNotBlank() &&
+            pageState.currentUrl != "about:blank"
+        ) {
             browserStorage.recordHistory(pageState.currentUrl, pageState.title)
         }
     }
@@ -280,6 +293,11 @@ fun BrowserApp(
                             compactToolbar = settings.compactToolbar,
                             toolbarAtBottom = settings.toolbarAtBottom,
                             tabCount = tabsState.tabs.size,
+                            urlFocusRequester = urlFocusRequester,
+                            onHomeClick = {
+                                focusManager.clearFocus()
+                                engineAdapter.loadUrl("about:blank")
+                            },
                             onAddressChange = { addressText = it },
                             onFocusChange = { isAddressFocused = it },
                             onSubmitAddress = {
@@ -365,6 +383,8 @@ fun BrowserApp(
                         renderSuggestions()
                     }
 
+                    val isHomePage = pageState.currentUrl.isBlank() || pageState.currentUrl == "about:blank"
+
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -375,7 +395,18 @@ fun BrowserApp(
                             factory = { context -> engineAdapter.createView(context) },
                         )
 
-                        if (pageState.isCrashed || pageState.loadError != null) {
+                        if (isHomePage) {
+                            HomePage(
+                                settings = settings,
+                                bookmarks = bookmarks,
+                                onSearchTap = { urlFocusRequester.requestFocus() },
+                                onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
+                                onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
+                                onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
+                                onOpenSettings = { showSettingsScreen = true },
+                                onOpenUrl = { url -> engineAdapter.loadUrl(url) },
+                            )
+                        } else if (pageState.isCrashed || pageState.loadError != null) {
                             PageErrorOverlay(
                                 isCrashed = pageState.isCrashed,
                                 errorMessage = pageState.loadError,
@@ -458,7 +489,10 @@ fun BrowserApp(
                                 onClearBrowsingData = {
                                     showClearDataConfirm = true
                                 },
-                                onOpenSettings = { activeSheet = ActiveSheet.SETTINGS },
+                                onOpenSettings = {
+                                    activeSheet = null
+                                    showSettingsScreen = true
+                                },
                             )
                         }
 
@@ -490,26 +524,33 @@ fun BrowserApp(
                                 downloadRepository.openDownloadedFile(entry)
                             },
                         )
-
-                        ActiveSheet.SETTINGS -> SettingsSheetContent(
-                            settings = settings,
-                            engineVersion = engineAdapter.engineVersion,
-                            onUpdateSettings = { transform ->
-                                browserStorage.updateSettings(transform)
-                                val updated = browserStorage.settings.value
-                                engineAdapter.applyAdvancedSettings(
-                                    httpsOnly = updated.httpsOnly,
-                                    trackerBlocking = updated.trackerBlocking,
-                                    javaScriptEnabled = updated.javaScriptEnabled,
-                                    desktopMode = updated.desktopMode,
-                                )
-                            },
-                            onClearBrowsingData = {
-                                showClearDataConfirm = true
-                            },
-                        )
                     }
                 }
+            }
+
+            AnimatedVisibility(
+                visible = showSettingsScreen,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                SettingsScreen(
+                    settings = settings,
+                    engineVersion = engineAdapter.engineVersion,
+                    onUpdateSettings = { transform ->
+                        browserStorage.updateSettings(transform)
+                        val updated = browserStorage.settings.value
+                        engineAdapter.applyAdvancedSettings(
+                            httpsOnly = updated.httpsOnly,
+                            trackerBlocking = updated.trackerBlocking,
+                            javaScriptEnabled = updated.javaScriptEnabled,
+                            desktopMode = updated.desktopMode,
+                        )
+                    },
+                    onRequestClearData = {
+                        showClearDataConfirm = true
+                    },
+                    onClose = { showSettingsScreen = false },
+                )
             }
 
             if (showClearDataConfirm) {
@@ -637,6 +678,8 @@ private fun BrowserTopBar(
     compactToolbar: Boolean,
     toolbarAtBottom: Boolean,
     tabCount: Int,
+    urlFocusRequester: FocusRequester,
+    onHomeClick: () -> Unit,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onSubmitAddress: () -> Unit,
@@ -659,6 +702,16 @@ private fun BrowserTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            IconButton(
+                onClick = onHomeClick,
+                modifier = Modifier.size(38.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Home,
+                    contentDescription = "Home",
+                )
+            }
+
             PillAddressBar(
                 addressText = addressText,
                 displayHost = displayHost,
@@ -666,6 +719,7 @@ private fun BrowserTopBar(
                 tabSlideDirection = tabSlideDirection,
                 isSecure = isSecure,
                 toolbarAtBottom = toolbarAtBottom,
+                focusRequester = urlFocusRequester,
                 onAddressChange = onAddressChange,
                 onFocusChange = onFocusChange,
                 onSubmitAddress = onSubmitAddress,
@@ -735,6 +789,7 @@ private fun PillAddressBar(
     tabSlideDirection: Int,
     isSecure: Boolean,
     toolbarAtBottom: Boolean,
+    focusRequester: FocusRequester,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onSubmitAddress: () -> Unit,
@@ -742,7 +797,6 @@ private fun PillAddressBar(
     onSwipeOpenTabs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val focusRequester = remember { FocusRequester() }
     var dragDeltaX by remember { mutableFloatStateOf(0f) }
     var dragDeltaY by remember { mutableFloatStateOf(0f) }
     var pillOffsetX by remember { mutableFloatStateOf(0f) }

@@ -120,6 +120,13 @@ Entry format:
 ## 2026-12-25, Antigravity (subagents + Head Reviewer), ClintGecko Batch B gestures, animations & expressive UI
 - What changed: added `amoledDark` setting & true-black AMOLED theme support; added horizontal URL-pill swipe to switch tabs with directional `AnimatedContent` slide transition, vertical URL-pill swipe to open tabs, long-press tab badge to open a new tab, `"Paste & Go"` chip in omnibar suggestions, swipe-to-close tab cards, Material 3 Expressive wavy progress indicator, and `ModalBottomSheet` link context menu.
 - Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/theme/Theme.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
-- Tested: Head Reviewer approved; pending GitHub Actions CI run on `main`.
+- Tested: Head Reviewer approved; GitHub Actions CI run `51800516894` passed.
 - Decisions made: none.
 - Open problems / next step: verify CI passes and test on phone.
+
+## 2026-12-25, Antigravity, Home Page & Full-Screen Settings Hub UI redesign
+- What changed: added `material-icons-extended` (Apache-2.0); created `HomePage.kt` (app icon badge, time greeting, centered pill search bar, 4 quick-action tiles, Favorites card); rewrote `SettingsSheet.kt` into a full-screen `SettingsScreen` Hub + 7 sub-pages (`Browser`, `Look & Feel`, `Privacy & Security`, `Site Settings`, `Downloads`, `Data Saver`, `About & Credits`) with `24.dp` grouped cards and `12.dp` icon tiles; added Home button and `HomePage`/`SettingsScreen` wiring in `BrowserApp.kt`.
+- Files: gradle/libs.versions.toml, app/build.gradle.kts, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/ARCHITECTURE.md, docs/WORK_LOG.md.
+- Tested: verified zero `org.mozilla.geckoview` imports in `ui/`; pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify CI passes and test the `arm64-v8a` release APK on phone.

@@ -1,20 +1,47 @@
 package com.sekaiorbit.browser.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -28,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.branding.AppBranding
@@ -36,155 +65,254 @@ import com.sekaiorbit.browser.data.SearchEngine
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.security.UrlInputResolver
 
+enum class SettingsPage {
+    HUB,
+    BROWSER,
+    LOOK_AND_FEEL,
+    PRIVACY,
+    SITE_SETTINGS,
+    DOWNLOADS,
+    DATA_SAVER,
+    ABOUT,
+}
+
 /**
- * Full settings and about sheet covering Appearance, Search, Privacy, Advanced engine options,
- * planned feature placeholders, and third-party notices.
+ * Full-screen Material You Settings Hub and sub-pages.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsSheetContent(
+fun SettingsScreen(
     settings: BrowserSettings,
     engineVersion: String,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
-    onClearBrowsingData: () -> Unit,
+    onRequestClearData: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var currentPage by remember { mutableStateOf(SettingsPage.HUB) }
+
+    BackHandler {
+        if (currentPage != SettingsPage.HUB) {
+            currentPage = SettingsPage.HUB
+        } else {
+            onClose()
+        }
+    }
+
+    val pageTitle = when (currentPage) {
+        SettingsPage.HUB -> "Settings"
+        SettingsPage.BROWSER -> "Browser"
+        SettingsPage.LOOK_AND_FEEL -> "Look & Feel"
+        SettingsPage.PRIVACY -> "Privacy & Security"
+        SettingsPage.SITE_SETTINGS -> "Site Settings"
+        SettingsPage.DOWNLOADS -> "Downloads"
+        SettingsPage.DATA_SAVER -> "Data Saver"
+        SettingsPage.ABOUT -> "About & Credits"
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .fillMaxSize()
+            .systemBarsPadding(),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                IconButton(
+                    onClick = {
+                        if (currentPage != SettingsPage.HUB) {
+                            currentPage = SettingsPage.HUB
+                        } else {
+                            onClose()
+                        }
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = pageTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when (currentPage) {
+                    SettingsPage.HUB -> {
+                        item { SettingsSectionHeader("General") }
+                        item {
+                            SettingsCardGroup {
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Explore,
+                                    title = "Browser",
+                                    subtitle = "Search engine, home page, toolbar position",
+                                    onClick = { currentPage = SettingsPage.BROWSER },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Palette,
+                                    title = "Look & Feel",
+                                    subtitle = "Theme, dynamic color, AMOLED black, compact bar",
+                                    onClick = { currentPage = SettingsPage.LOOK_AND_FEEL },
+                                )
+                            }
+                        }
+
+                        item { SettingsSectionHeader("Protection") }
+                        item {
+                            SettingsCardGroup {
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Lock,
+                                    title = "Privacy & Security",
+                                    subtitle = "HTTPS-Only, tracker blocking, clear browsing data",
+                                    onClick = { currentPage = SettingsPage.PRIVACY },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Public,
+                                    title = "Site Settings",
+                                    subtitle = "JavaScript, desktop mode, site permissions",
+                                    onClick = { currentPage = SettingsPage.SITE_SETTINGS },
+                                )
+                            }
+                        }
+
+                        item { SettingsSectionHeader("Downloads & data") }
+                        item {
+                            SettingsCardGroup {
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Download,
+                                    title = "Downloads",
+                                    subtitle = "Download folder and behavior",
+                                    onClick = { currentPage = SettingsPage.DOWNLOADS },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Speed,
+                                    title = "Data Saver",
+                                    subtitle = "Bandwidth and media controls",
+                                    onClick = { currentPage = SettingsPage.DATA_SAVER },
+                                )
+                            }
+                        }
+
+                        item { SettingsSectionHeader("Advanced") }
+                        item {
+                            SettingsCardGroup {
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Info,
+                                    title = "About & Credits",
+                                    subtitle = "${AppBranding.APP_NAME} · GeckoView $engineVersion",
+                                    onClick = { currentPage = SettingsPage.ABOUT },
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsPage.BROWSER -> {
+                        item {
+                            BrowserSettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
+                    }
+
+                    SettingsPage.LOOK_AND_FEEL -> {
+                        item {
+                            LookAndFeelSettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
+                    }
+
+                    SettingsPage.PRIVACY -> {
+                        item {
+                            PrivacySettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                                onRequestClearData = onRequestClearData,
+                            )
+                        }
+                    }
+
+                    SettingsPage.SITE_SETTINGS -> {
+                        item {
+                            SiteSettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
+                    }
+
+                    SettingsPage.DOWNLOADS -> {
+                        item { DownloadsSettingsPage() }
+                    }
+
+                    SettingsPage.DATA_SAVER -> {
+                        item { DataSaverSettingsPage() }
+                    }
+
+                    SettingsPage.ABOUT -> {
+                        item { AboutSettingsPage(engineVersion = engineVersion) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BrowserSettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
 ) {
     var homeInput by remember(settings.homePageUrl) { mutableStateOf(settings.homePageUrl) }
-    var dataCleared by remember { mutableStateOf(false) }
+    var savedFeedback by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            SectionHeader("Appearance & UI")
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Theme Mode",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        ThemeMode.SYSTEM to "System",
-                        ThemeMode.LIGHT to "Light",
-                        ThemeMode.DARK to "Dark",
-                    ).forEach { (mode, label) ->
-                        FilterChip(
-                            selected = settings.themeMode == mode,
-                            onClick = { onUpdateSettings { it.copy(themeMode = mode) } },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            SettingsSwitchRow(
-                title = "Material You Dynamic Color",
-                subtitle = "Use wallpaper-derived colors on Android 12+",
-                checked = settings.dynamicColor,
-                onCheckedChange = { checked ->
-                    onUpdateSettings { it.copy(dynamicColor = checked) }
-                },
-            )
-        }
-
-        item {
-            SettingsSwitchRow(
-                title = "AMOLED Pure Black",
-                subtitle = "Use true black surfaces in dark theme",
-                checked = settings.amoledDark,
-                onCheckedChange = { checked ->
-                    onUpdateSettings { it.copy(amoledDark = checked) }
-                },
-            )
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Address Bar Position",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Default Search Engine")
+        SettingsCardGroup {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SearchEngine.entries.forEach { engine ->
                     FilterChip(
-                        selected = !settings.toolbarAtBottom,
-                        onClick = { onUpdateSettings { it.copy(toolbarAtBottom = false) } },
-                        label = { Text("Top") },
-                    )
-                    FilterChip(
-                        selected = settings.toolbarAtBottom,
-                        onClick = { onUpdateSettings { it.copy(toolbarAtBottom = true) } },
-                        label = { Text("Bottom") },
+                        selected = settings.searchEngine == engine,
+                        onClick = { onUpdateSettings { it.copy(searchEngine = engine) } },
+                        label = { Text(engine.label) },
                     )
                 }
             }
         }
 
-        item {
-            SettingsSwitchRow(
-                title = "Compact Toolbar",
-                subtitle = "Hide Reload/Stop button for a minimal bar",
-                checked = settings.compactToolbar,
-                onCheckedChange = { checked ->
-                    onUpdateSettings { it.copy(compactToolbar = checked) }
-                },
-            )
-        }
-
-        item {
-            PlannedFeatureRow(
-                title = "Reader Mode",
-                subtitle = "Distraction-free article view",
-            )
-        }
-
-        item {
-            PlannedFeatureRow(
-                title = "Custom Accent & Themes",
-                subtitle = "Additional curated color palettes",
-            )
-        }
-
-        item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
-
-        item {
-            SectionHeader("General & Search")
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Default Search Engine",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    SearchEngine.entries.forEach { engine ->
-                        FilterChip(
-                            selected = settings.searchEngine == engine,
-                            onClick = { onUpdateSettings { it.copy(searchEngine = engine) } },
-                            label = { Text(engine.label) },
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Home Page URL",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+        SettingsSectionHeader("Home Page")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -192,7 +320,10 @@ fun SettingsSheetContent(
                 ) {
                     OutlinedTextField(
                         value = homeInput,
-                        onValueChange = { homeInput = it },
+                        onValueChange = {
+                            homeInput = it
+                            savedFeedback = false
+                        },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         placeholder = { Text("https://en.m.wikipedia.org") },
@@ -205,59 +336,15 @@ fun SettingsSheetContent(
                             )
                             homeInput = resolved
                             onUpdateSettings { it.copy(homePageUrl = resolved) }
+                            savedFeedback = true
                         },
                     ) {
                         Text("Save")
                     }
                 }
-            }
-        }
-
-        item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
-
-        item {
-            SectionHeader("Privacy & Security")
-        }
-
-        item {
-            SettingsSwitchRow(
-                title = "HTTPS-Only Mode",
-                subtitle = "Prefer encrypted connections",
-                checked = settings.httpsOnly,
-                onCheckedChange = { checked ->
-                    onUpdateSettings { it.copy(httpsOnly = checked) }
-                },
-            )
-        }
-
-        item {
-            SettingsSwitchRow(
-                title = "Enhanced Tracker Blocking",
-                subtitle = "Block known cross-site trackers",
-                checked = settings.trackerBlocking,
-                onCheckedChange = { checked ->
-                    onUpdateSettings { it.copy(trackerBlocking = checked) }
-                },
-            )
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                FilledTonalButton(
-                    onClick = {
-                        onClearBrowsingData()
-                        dataCleared = true
-                    },
-                ) {
-                    Text("Clear Browsing Data")
-                }
-                if (dataCleared) {
+                if (savedFeedback) {
                     Text(
-                        text = "Browsing data cleared",
+                        text = "Saved",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -265,21 +352,165 @@ fun SettingsSheetContent(
             }
         }
 
-        item {
-            PlannedFeatureRow(
-                title = "Built-in VPN / Proxy List",
-                subtitle = "Per-tab or global proxy routing",
+        SettingsSectionHeader("Address Bar Position")
+        SettingsCardGroup {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = !settings.toolbarAtBottom,
+                    onClick = { onUpdateSettings { it.copy(toolbarAtBottom = false) } },
+                    label = { Text("Top") },
+                )
+                FilterChip(
+                    selected = settings.toolbarAtBottom,
+                    onClick = { onUpdateSettings { it.copy(toolbarAtBottom = true) } },
+                    label = { Text("Bottom") },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LookAndFeelSettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("App Theme")
+        SettingsCardGroup {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    ThemeMode.SYSTEM to "System",
+                    ThemeMode.LIGHT to "Light",
+                    ThemeMode.DARK to "Dark",
+                ).forEach { (mode, label) ->
+                    FilterChip(
+                        selected = settings.themeMode == mode,
+                        onClick = { onUpdateSettings { it.copy(themeMode = mode) } },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
+
+        SettingsSectionHeader("Colors & Toolbar")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Palette,
+                title = "Material You Dynamic Color",
+                subtitle = "Use wallpaper-derived colors on Android 12+",
+                checked = settings.dynamicColor,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(dynamicColor = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Palette,
+                title = "AMOLED Pure Black",
+                subtitle = "Use true black surfaces in dark theme",
+                checked = settings.amoledDark,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(amoledDark = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Home,
+                title = "Compact Toolbar",
+                subtitle = "Hide Reload/Stop button for a minimal bar",
+                checked = settings.compactToolbar,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(compactToolbar = checked) }
+                },
             )
         }
 
-        item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
+        SettingsSectionHeader("Upcoming")
+        SettingsCardGroup {
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Explore,
+                title = "Reader Mode",
+                subtitle = "Distraction-free article view",
+            )
+            SettingsCardDivider()
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Palette,
+                title = "Custom Themes",
+                subtitle = "Additional curated color palettes",
+            )
+        }
+    }
+}
 
-        item {
-            SectionHeader("Advanced & Content")
+@Composable
+private fun PrivacySettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onRequestClearData: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Protection")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Lock,
+                title = "HTTPS-Only Mode",
+                subtitle = "Prefer encrypted connections",
+                checked = settings.httpsOnly,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(httpsOnly = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Public,
+                title = "Enhanced Tracker Blocking",
+                subtitle = "Block known cross-site trackers",
+                checked = settings.trackerBlocking,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(trackerBlocking = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsNavRow(
+                icon = Icons.Filled.DeleteSweep,
+                title = "Clear Browsing Data",
+                subtitle = "Clear cookies, cache, site storage, and history",
+                onClick = onRequestClearData,
+            )
         }
 
-        item {
+        SettingsSectionHeader("Upcoming")
+        SettingsCardGroup {
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Lock,
+                title = "VPN / Proxy List",
+                subtitle = "Per-tab or global proxy routing",
+            )
+        }
+    }
+}
+
+@Composable
+private fun SiteSettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Content")
+        SettingsCardGroup {
             SettingsSwitchRow(
+                icon = Icons.Filled.Code,
                 title = "JavaScript Enabled",
                 subtitle = "Allow pages to run scripts",
                 checked = settings.javaScriptEnabled,
@@ -287,10 +518,9 @@ fun SettingsSheetContent(
                     onUpdateSettings { it.copy(javaScriptEnabled = checked) }
                 },
             )
-        }
-
-        item {
+            SettingsCardDivider()
             SettingsSwitchRow(
+                icon = Icons.Filled.DesktopWindows,
                 title = "Request Desktop Site",
                 subtitle = "Load desktop layout by default",
                 checked = settings.desktopMode,
@@ -300,47 +530,134 @@ fun SettingsSheetContent(
             )
         }
 
-        item {
-            PlannedFeatureRow(
-                title = "Add-ons / Extensions",
-                subtitle = "Signed Mozilla add-on support",
+        SettingsSectionHeader("Permissions")
+        SettingsCardGroup {
+            SettingsInfoRow(
+                icon = Icons.Filled.Videocam,
+                title = "Camera",
+                subtitle = "Ask first",
+            )
+            SettingsCardDivider()
+            SettingsInfoRow(
+                icon = Icons.Filled.Mic,
+                title = "Microphone",
+                subtitle = "Ask first",
+            )
+            SettingsCardDivider()
+            SettingsInfoRow(
+                icon = Icons.Filled.LocationOn,
+                title = "Location",
+                subtitle = "Ask first",
+            )
+            SettingsCardDivider()
+            SettingsInfoRow(
+                icon = Icons.Filled.Notifications,
+                title = "Notifications",
+                subtitle = "Ask first",
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadsSettingsPage() {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Storage")
+        SettingsCardGroup {
+            SettingsInfoRow(
+                icon = Icons.Filled.Download,
+                title = "Download Location",
+                subtitle = "/storage/emulated/0/Download/",
             )
         }
 
-        item {
-            PlannedFeatureRow(
-                title = "Auto-Update Engine",
-                subtitle = "Automated GeckoView release updates",
+        SettingsSectionHeader("Upcoming")
+        SettingsCardGroup {
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Download,
+                title = "Categorize Downloads",
+                subtitle = "Sort files into subfolders by type",
+            )
+            SettingsCardDivider()
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Speed,
+                title = "Quick download",
+                subtitle = "Start downloads without confirmation prompt",
             )
         }
+    }
+}
 
-        item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
-
-        item {
-            SectionHeader("About & Credits")
+@Composable
+private fun DataSaverSettingsPage() {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Upcoming")
+        SettingsCardGroup {
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Speed,
+                title = "Data Saver",
+                subtitle = "Reduce mobile data usage",
+            )
+            SettingsCardDivider()
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Public,
+                title = "Disable Images",
+                subtitle = "Skip loading images on slow networks",
+            )
+            SettingsCardDivider()
+            SettingsPlaceholderRow(
+                icon = Icons.Filled.Videocam,
+                title = "Disable Autoplay",
+                subtitle = "Prevent media from playing automatically",
+            )
         }
+    }
+}
 
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+@Composable
+private fun AboutSettingsPage(engineVersion: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Application")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    text = "${AppBranding.APP_NAME} (${AppBranding.PACKAGE_ID}, Flavor: ${FlavorConfig.FLAVOR_NAME})",
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = AppBranding.APP_NAME,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "${AppBranding.PACKAGE_ID} · Flavor: ${FlavorConfig.FLAVOR_NAME}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = "Engine: GeckoView $engineVersion",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+            }
+        }
+
+        SettingsSectionHeader("Third-Party Notices")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     text = "Mozilla GeckoView (MPL-2.0)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
                     text = "AndroidX, Jetpack Compose & Material 3 (Apache-2.0)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
@@ -348,35 +665,103 @@ fun SettingsSheetContent(
 }
 
 @Composable
-private fun SectionHeader(title: String) {
+private fun SettingsSectionHeader(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 8.dp, top = 4.dp),
     )
 }
 
 @Composable
+private fun SettingsCardGroup(
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun SettingsCardDivider() {
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun SettingsIconBox(icon: ImageVector) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.size(40.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsNavRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsIconBox(icon = icon)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun SettingsSwitchRow(
+    icon: ImageVector,
     title: String,
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        SettingsIconBox(icon = icon)
+        Spacer(modifier = Modifier.width(14.dp))
         Column(
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -391,26 +776,51 @@ private fun SettingsSwitchRow(
 }
 
 @Composable
-private fun PlannedFeatureRow(
+private fun SettingsInfoRow(
+    icon: ImageVector,
     title: String,
     subtitle: String,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(0.6f),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        SettingsIconBox(icon = icon)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsPlaceholderRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(0.6f)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsIconBox(icon = icon)
+        Spacer(modifier = Modifier.width(14.dp))
         Column(
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
