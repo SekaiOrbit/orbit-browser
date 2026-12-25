@@ -32,4 +32,4 @@ UI (Jetpack Compose, Material 3 Expressive)
 - CI: build, unit tests, app check (launch and load a page). Details are finished in M2.
 
 ## Current state
-Nothing built yet. First milestone is M0 (see ROADMAP.md).
+M0 scaffolded: Gradle project (`app` module) with `play` and `full` flavors, `branding/AppBranding.kt`, `engine/EngineAdapter.kt`, `engine/GeckoEngineAdapter.kt` (GeckoView wired to `MainActivity` and Compose `BrowserApp`), `EngineBoundaryTest`, and GitHub Actions CI.
