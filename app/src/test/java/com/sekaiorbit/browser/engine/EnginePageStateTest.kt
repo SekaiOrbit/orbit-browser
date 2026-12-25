@@ -90,6 +90,12 @@ class EnginePageStateTest {
                 MutableStateFlow<EngineContextMenuRequest?>(null).asStateFlow()
             override val findResult: StateFlow<EngineFindResult?> =
                 MutableStateFlow<EngineFindResult?>(null).asStateFlow()
+            override val readerArticle: StateFlow<EngineReaderArticle?> =
+                MutableStateFlow<EngineReaderArticle?>(null).asStateFlow()
+
+            override fun extractReaderArticle() = Unit
+
+            override fun clearReaderArticle() = Unit
 
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")
@@ -190,5 +196,19 @@ class EnginePageStateTest {
 
         fakeAdapter.stop()
         assertFalse(fakeAdapter.pageState.value.isLoading)
+    }
+
+    @Test
+    fun readerArticle_defaultsToNull_andHoldsExtractedParagraphs() {
+        val article = EngineReaderArticle(
+            url = "https://example.com/post",
+            title = "Sample Article",
+            byline = "Jane Doe",
+            siteName = "Example",
+            paragraphs = listOf("First paragraph.", "Second paragraph."),
+        )
+        assertEquals("Sample Article", article.title)
+        assertEquals(2, article.paragraphs.size)
+        assertNull(EngineReaderArticle().paragraphs.firstOrNull())
     }
 }

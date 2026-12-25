@@ -161,6 +161,7 @@ fun BrowserApp(
     val downloadRequest by engineAdapter.downloadRequest.collectAsState()
     val contextMenuRequest by engineAdapter.contextMenuRequest.collectAsState()
     val findResult by engineAdapter.findResult.collectAsState()
+    val readerArticle by engineAdapter.readerArticle.collectAsState()
     val downloads by downloadRepository.downloads.collectAsState()
     val bookmarks by browserStorage.bookmarks.collectAsState()
     val history by browserStorage.history.collectAsState()
@@ -601,6 +602,10 @@ fun BrowserApp(
                                     activeSheet = null
                                     showFindBar = true
                                 },
+                                onOpenReaderMode = {
+                                    activeSheet = null
+                                    engineAdapter.extractReaderArticle()
+                                },
                                 onPrintPage = {
                                     activeSheet = null
                                     engineAdapter.printCurrentPage(context)
@@ -700,6 +705,24 @@ fun BrowserApp(
                             },
                         )
                     }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = readerArticle != null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                val article = readerArticle
+                if (article != null) {
+                    BackHandler {
+                        engineAdapter.clearReaderArticle()
+                    }
+                    ReaderModeOverlay(
+                        article = article,
+                        initialDarkTheme = darkTheme,
+                        onClose = { engineAdapter.clearReaderArticle() },
+                    )
                 }
             }
 

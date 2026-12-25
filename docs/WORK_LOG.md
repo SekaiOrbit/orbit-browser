@@ -155,6 +155,13 @@ Entry format:
 ## 2026-12-25, Antigravity, Private/Incognito tabs & Per-Site Info/Shields sheet
 - What changed: added `isPrivate` to `EnginePageState` / `EngineTab` and `newTab(url, isPrivate)` using `GeckoSessionSettings.Builder().usePrivateMode(isPrivate)` in `engine/`; added Private tab creation on `HomePage` and `TabsGridSheetContent`, suppressed history recording / history omnibar suggestions / undo snackbar and enforced `FLAG_SECURE` for private tabs; added `SiteInfoSheetContent` (tappable from the address bar security/private icon) with HTTPS status, JS, Desktop Mode, Tracker Blocking, and Website Blocker shortcut.
 - Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: GitHub Actions CI run `51809156301` passed.
+- Decisions made: none.
+- Open problems / next step: implement Reader Mode.
+
+## 2026-12-25, Antigravity, Reader Mode
+- What changed: added built-in `reader@orbit.browser` WebExtension (`assets/reader/manifest.json` + `reader.js`) using GeckoView `WebExtensionController.ensureBuiltIn` and `PortDelegate` native messaging to extract article title, byline, site name, and paragraphs; added `EngineReaderArticle`, `readerArticle`, `extractReaderArticle()`, and `clearReaderArticle()` to `EngineAdapter` / `GeckoEngineAdapter`; created `ReaderModeOverlay.kt` (Light/Sepia/Dark themes + A-/A+ font sizing) and wired `"Reader Mode"` in `OverflowMenuSheetContent` and `BrowserApp.kt`; removed the Reader Mode placeholder from `SettingsSheet.kt`.
+- Files: app/src/main/assets/reader/manifest.json, app/src/main/assets/reader/reader.js, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/ReaderModeOverlay.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify CI passes, then implement Reader Mode.
+- Open problems / next step: verify CI passes and test the `arm64-v8a` release APK on phone.

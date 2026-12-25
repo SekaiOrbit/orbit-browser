@@ -17,6 +17,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
@@ -27,6 +28,7 @@ import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.GeckoViewPrintDocumentAdapter
 import org.mozilla.geckoview.StorageController
+import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
@@ -41,7 +43,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         val session: GeckoSession,
         val isPrivate: Boolean = false,
         var state: EnginePageState = EnginePageState(isPrivate = isPrivate),
-        var savedSessionState: GeckoSession.SessionState? = null
+        var savedSessionState: GeckoSession.SessionState? = null,
+        var readerPort: WebExtension.Port? = null
     )
 
     private val appContext: Context = context.applicationContext
@@ -86,12 +89,25 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val _findResult = MutableStateFlow<EngineFindResult?>(null)
     override val findResult: StateFlow<EngineFindResult?> = _findResult.asStateFlow()
 
+    private val _readerArticle = MutableStateFlow<EngineReaderArticle?>(null)
+    override val readerArticle: StateFlow<EngineReaderArticle?> = _readerArticle.asStateFlow()
+
+    private var readerExtension: WebExtension? = null
+
     init {
         val initialTab = createTabRecord()
         tabs.add(initialTab)
         activeTabId = initialTab.id
         updateSessionActiveStates()
         syncStates()
+        runtime.webExtensionController
+            .ensureBuiltIn("resource://android/assets/reader/", "reader@orbit.browser")
+            .accept { ext ->
+                if (ext != null) {
+                    readerExtension = ext
+                    tabs.forEach { attachReaderDelegate(it, ext) }
+                }
+            }
     }
 
     private fun createTabRecord(isPrivate: Boolean = false): TabRecord {
@@ -308,7 +324,49 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         session.permissionDelegate = createPermissionDelegate()
         session.promptDelegate = createPromptDelegate()
 
-        return TabRecord(id = tabId, session = session, isPrivate = isPrivate)
+        val record = TabRecord(id = tabId, session = session, isPrivate = isPrivate)
+        readerExtension?.let { attachReaderDelegate(record, it) }
+        return record
+    }
+
+    private fun attachReaderDelegate(record: TabRecord, extension: WebExtension) {
+        val portDelegate = object : WebExtension.PortDelegate {
+            override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                val obj = message as? JSONObject ?: return
+                val paragraphsArray = obj.optJSONArray("paragraphs")
+                val paragraphs = buildList {
+                    if (paragraphsArray != null) {
+                        for (i in 0 until paragraphsArray.length()) {
+                            val text = paragraphsArray.optString(i).trim()
+                            if (text.isNotEmpty()) add(text)
+                        }
+                    }
+                }
+                _readerArticle.value = EngineReaderArticle(
+                    url = obj.optString("url", record.state.currentUrl),
+                    title = obj.optString("title", record.state.title),
+                    byline = obj.optString("byline", ""),
+                    siteName = obj.optString("siteName", ""),
+                    paragraphs = paragraphs,
+                )
+            }
+
+            override fun onDisconnect(port: WebExtension.Port) {
+                if (record.readerPort == port) {
+                    record.readerPort = null
+                }
+            }
+        }
+        record.session.webExtensionController.setMessageDelegate(
+            extension,
+            object : WebExtension.MessageDelegate {
+                override fun onConnect(port: WebExtension.Port) {
+                    record.readerPort = port
+                    port.setDelegate(portDelegate)
+                }
+            },
+            "orbitReader",
+        )
     }
 
     private fun createPermissionDelegate(): GeckoSession.PermissionDelegate {
@@ -659,6 +717,24 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         activeTabRecord()?.session?.exitFullScreen()
     }
 
+    override fun extractReaderArticle() {
+        val tab = activeTabRecord() ?: return
+        val port = tab.readerPort
+        if (port != null) {
+            port.postMessage(JSONObject().put("action", "extract"))
+        } else {
+            _readerArticle.value = EngineReaderArticle(
+                url = tab.state.currentUrl,
+                title = tab.state.title.ifBlank { tab.state.currentUrl },
+                paragraphs = emptyList(),
+            )
+        }
+    }
+
+    override fun clearReaderArticle() {
+        _readerArticle.value = null
+    }
+
     private fun launchExternalUri(uri: String) {
         val isIntentUri = uri.startsWith("intent:", ignoreCase = true)
         val intent = if (isIntentUri) {
@@ -869,6 +945,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         _filePickerRequest.value = null
         _downloadRequest.value = null
         _contextMenuRequest.value = null
+        _readerArticle.value = null
         syncStates()
     }
 

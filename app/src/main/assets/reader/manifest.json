@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Orbit Reader",
+  "version": "1.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "reader@orbit.browser"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "geckoViewAddons"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["reader.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -701,12 +701,6 @@ private fun LookAndFeelSettingsPage(
         SettingsSectionHeader("Upcoming")
         SettingsCardGroup {
             SettingsPlaceholderRow(
-                icon = Icons.Filled.Explore,
-                title = "Reader Mode",
-                subtitle = "Distraction-free article view",
-            )
-            SettingsCardDivider()
-            SettingsPlaceholderRow(
                 icon = Icons.Filled.Palette,
                 title = "Custom Themes",
                 subtitle = "Additional curated color palettes",

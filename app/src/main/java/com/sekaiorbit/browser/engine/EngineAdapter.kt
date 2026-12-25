@@ -121,6 +121,17 @@ data class EngineFindResult(
 )
 
 /**
+ * Extracted article content for distraction-free Reader Mode.
+ */
+data class EngineReaderArticle(
+    val url: String = "",
+    val title: String = "",
+    val byline: String = "",
+    val siteName: String = "",
+    val paragraphs: List<String> = emptyList(),
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -157,6 +168,15 @@ interface EngineAdapter {
 
     /** Current Find-in-Page match result, if active. */
     val findResult: StateFlow<EngineFindResult?>
+
+    /** Extracted Reader Mode article for the active page, if open. */
+    val readerArticle: StateFlow<EngineReaderArticle?>
+
+    /** Extracts readable article content from the active page into [readerArticle]. */
+    fun extractReaderArticle()
+
+    /** Closes Reader Mode by clearing [readerArticle]. */
+    fun clearReaderArticle()
 
     /** Searches for [query] in the active page. */
     fun findInPage(query: String)
