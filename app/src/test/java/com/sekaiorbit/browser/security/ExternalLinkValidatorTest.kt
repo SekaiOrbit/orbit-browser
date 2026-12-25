@@ -50,4 +50,65 @@ class ExternalLinkValidatorTest {
         assertNull(ExternalLinkValidator.validateExternalUri("http://:8080"))
         assertNull(ExternalLinkValidator.validateExternalUri("https://user@"))
     }
+
+    @Test
+    fun classifyOutgoingUriAllowsHttpHttpsAndAboutInEngine() {
+        assertEquals(
+            OutgoingLinkDecision.ALLOW_IN_ENGINE,
+            ExternalLinkValidator.classifyOutgoingUri("https://example.com/path", hasUserGesture = false)
+        )
+        assertEquals(
+            OutgoingLinkDecision.ALLOW_IN_ENGINE,
+            ExternalLinkValidator.classifyOutgoingUri("http://example.com", hasUserGesture = true)
+        )
+        assertEquals(
+            OutgoingLinkDecision.ALLOW_IN_ENGINE,
+            ExternalLinkValidator.classifyOutgoingUri("about:blank", hasUserGesture = false)
+        )
+    }
+
+    @Test
+    fun classifyOutgoingUriBlocksDangerousAndBlankUris() {
+        val blocked = listOf(
+            null,
+            "",
+            "   ",
+            "file:///sdcard/test.html",
+            "javascript:alert(1)",
+            "content://com.example.provider/file",
+            "data:text/html,<script>alert(1)</script>"
+        )
+        for (uri in blocked) {
+            assertEquals(
+                "Expected BLOCK for $uri",
+                OutgoingLinkDecision.BLOCK,
+                ExternalLinkValidator.classifyOutgoingUri(uri, hasUserGesture = true)
+            )
+            assertEquals(
+                "Expected BLOCK for $uri",
+                OutgoingLinkDecision.BLOCK,
+                ExternalLinkValidator.classifyOutgoingUri(uri, hasUserGesture = false)
+            )
+        }
+    }
+
+    @Test
+    fun classifyOutgoingUriRequiresUserGestureForExternalSchemes() {
+        assertEquals(
+            OutgoingLinkDecision.ASK_EXTERNAL_APP,
+            ExternalLinkValidator.classifyOutgoingUri("mailto:a@b.com", hasUserGesture = true)
+        )
+        assertEquals(
+            OutgoingLinkDecision.BLOCK,
+            ExternalLinkValidator.classifyOutgoingUri("mailto:a@b.com", hasUserGesture = false)
+        )
+        assertEquals(
+            OutgoingLinkDecision.ASK_EXTERNAL_APP,
+            ExternalLinkValidator.classifyOutgoingUri("intent://scan/#Intent;end", hasUserGesture = true)
+        )
+        assertEquals(
+            OutgoingLinkDecision.BLOCK,
+            ExternalLinkValidator.classifyOutgoingUri("intent://scan/#Intent;end", hasUserGesture = false)
+        )
+    }
 }

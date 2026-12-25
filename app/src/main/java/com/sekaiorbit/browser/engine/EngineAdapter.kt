@@ -14,7 +14,8 @@ data class EnginePageState(
     val progress: Int = 0,
     val isLoading: Boolean = false,
     val canGoBack: Boolean = false,
-    val canGoForward: Boolean = false
+    val canGoForward: Boolean = false,
+    val isFullScreen: Boolean = false
 )
 
 /**
@@ -180,6 +181,9 @@ interface EngineAdapter {
 
     /** Stops the current page load. */
     fun stop()
+
+    /** Exits full-screen mode if the active session is currently full-screen. */
+    fun exitFullScreen()
 
     /** Releases session resources when the host is destroyed. */
     fun release()

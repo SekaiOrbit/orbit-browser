@@ -23,6 +23,7 @@ class EnginePageStateTest {
         assertFalse(state.isLoading)
         assertFalse(state.canGoBack)
         assertFalse(state.canGoForward)
+        assertFalse(state.isFullScreen)
     }
 
     @Test
@@ -114,6 +115,10 @@ class EnginePageStateTest {
 
             override fun stop() {
                 _pageState.update { it.copy(isLoading = false) }
+            }
+
+            override fun exitFullScreen() {
+                _pageState.update { it.copy(isFullScreen = false) }
             }
 
             override fun clearDownloadRequest() = Unit

@@ -1,13 +1,55 @@
 package com.sekaiorbit.browser.security
 
 /**
- * Validates external URIs received from other apps via VIEW intents.
+ * Policy decision for an outgoing navigation request from the engine.
+ */
+enum class OutgoingLinkDecision {
+    ALLOW_IN_ENGINE,
+    BLOCK,
+    ASK_EXTERNAL_APP,
+}
+
+/**
+ * Validates external URIs received from other apps via VIEW intents, and classifies outgoing
+ * navigation requests from the engine.
  *
- * Only `http://` and `https://` URIs with a non-empty host are allowed.
+ * Only `http://` and `https://` URIs with a non-empty host are allowed for incoming VIEW intents.
  * Dangerous schemes such as `javascript:`, `file:`, `intent:`, `content:`, and `data:`
  * are rejected by returning `null`.
  */
 object ExternalLinkValidator {
+
+    private val ENGINE_SCHEMES = listOf("http://", "https://", "about:")
+    private val BLOCKED_OUTGOING_SCHEMES = listOf("javascript:", "file:", "content:", "data:")
+
+    /**
+     * Classifies an outgoing URI [uriString] from the engine.
+     *
+     * - `http://`, `https://`, and `about:` are allowed in-engine.
+     * - `javascript:`, `file:`, `content:`, `data:`, and null/blank URIs are blocked.
+     * - Any other scheme (e.g. `intent:`, `mailto:`, `tel:`) prompts for an external app only
+     *   when [hasUserGesture] is `true`, and is blocked otherwise.
+     */
+    fun classifyOutgoingUri(uriString: String?, hasUserGesture: Boolean): OutgoingLinkDecision {
+        val trimmed = uriString?.trim()
+        if (trimmed.isNullOrEmpty()) {
+            return OutgoingLinkDecision.BLOCK
+        }
+
+        val lower = trimmed.lowercase()
+        if (ENGINE_SCHEMES.any { lower.startsWith(it) }) {
+            return OutgoingLinkDecision.ALLOW_IN_ENGINE
+        }
+        if (BLOCKED_OUTGOING_SCHEMES.any { lower.startsWith(it) }) {
+            return OutgoingLinkDecision.BLOCK
+        }
+
+        return if (hasUserGesture) {
+            OutgoingLinkDecision.ASK_EXTERNAL_APP
+        } else {
+            OutgoingLinkDecision.BLOCK
+        }
+    }
 
     /**
      * Returns the trimmed [uriString] if it is a valid `http://` or `https://` URI with a

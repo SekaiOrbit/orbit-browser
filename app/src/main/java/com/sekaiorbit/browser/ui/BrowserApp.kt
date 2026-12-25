@@ -1,5 +1,8 @@
 package com.sekaiorbit.browser.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -62,11 +65,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.sekaiorbit.browser.data.BookmarkItem
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadEntry
@@ -111,6 +118,7 @@ fun BrowserApp(
     val history by browserStorage.history.collectAsState()
     val settings by browserStorage.settings.collectAsState()
     val focusManager = LocalFocusManager.current
+    val view = LocalView.current
 
     var addressText by remember { mutableStateOf(pageState.currentUrl) }
     var isAddressFocused by remember { mutableStateOf(false) }
@@ -128,8 +136,24 @@ fun BrowserApp(
         }
     }
 
-    BackHandler(enabled = pageState.canGoBack) {
-        engineAdapter.goBack()
+    LaunchedEffect(pageState.isFullScreen) {
+        val window = view.context.findActivity()?.window ?: return@LaunchedEffect
+        val controller = WindowCompat.getInsetsController(window, view)
+        if (pageState.isFullScreen) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    BackHandler(enabled = pageState.isFullScreen || pageState.canGoBack) {
+        if (pageState.isFullScreen) {
+            engineAdapter.exitFullScreen()
+        } else {
+            engineAdapter.goBack()
+        }
     }
 
     val darkTheme = when (settings.themeMode) {
@@ -143,9 +167,13 @@ fun BrowserApp(
         dynamicColor = settings.dynamicColor,
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding(),
+            modifier = if (pageState.isFullScreen) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .systemBarsPadding()
+            },
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 val isBookmarked = bookmarks.any { it.url == pageState.currentUrl }
@@ -216,7 +244,7 @@ fun BrowserApp(
                     }
                 }
 
-                if (!settings.toolbarAtBottom) {
+                if (!pageState.isFullScreen && !settings.toolbarAtBottom) {
                     renderToolbar()
                     renderProgress()
                 }
@@ -228,7 +256,7 @@ fun BrowserApp(
                     factory = { context -> engineAdapter.createView(context) },
                 )
 
-                if (settings.toolbarAtBottom) {
+                if (!pageState.isFullScreen && settings.toolbarAtBottom) {
                     renderProgress()
                     renderToolbar()
                 }
@@ -1065,4 +1093,10 @@ private fun ContextMenuDialog(
             }
         },
     )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

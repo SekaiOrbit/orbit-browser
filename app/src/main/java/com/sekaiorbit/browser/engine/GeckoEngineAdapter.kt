@@ -1,13 +1,20 @@
 package com.sekaiorbit.browser.engine
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.view.View
 import android.webkit.URLUtil
+import com.sekaiorbit.browser.security.ExternalLinkValidator
+import com.sekaiorbit.browser.security.OutgoingLinkDecision
 import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
@@ -138,6 +145,16 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     )
                 }
             }
+
+            override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
+                updateTabState(tabId) {
+                    it.copy(isFullScreen = fullScreen)
+                }
+            }
+
+            override fun onCloseRequest(session: GeckoSession) {
+                closeTab(tabId)
+            }
         }
 
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
@@ -162,6 +179,41 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 if (url != null) {
                     updateTabState(tabId) {
                         it.copy(currentUrl = url)
+                    }
+                }
+            }
+
+            override fun onLoadRequest(
+                session: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest
+            ): GeckoResult<AllowOrDeny> {
+                return when (ExternalLinkValidator.classifyOutgoingUri(request.uri, request.hasUserGesture)) {
+                    OutgoingLinkDecision.ALLOW_IN_ENGINE -> {
+                        if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
+                            newTab(request.uri)
+                            GeckoResult.fromValue(AllowOrDeny.DENY)
+                        } else {
+                            GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                        }
+                    }
+
+                    OutgoingLinkDecision.BLOCK -> {
+                        GeckoResult.fromValue(AllowOrDeny.DENY)
+                    }
+
+                    OutgoingLinkDecision.ASK_EXTERNAL_APP -> {
+                        _activePrompt.value = EnginePromptRequest.Confirm(
+                            title = "Open external app?",
+                            message = request.uri,
+                            onConfirm = {
+                                _activePrompt.value = null
+                                launchExternalUri(request.uri)
+                            },
+                            onCancel = {
+                                _activePrompt.value = null
+                            }
+                        )
+                        GeckoResult.fromValue(AllowOrDeny.DENY)
                     }
                 }
             }
@@ -414,6 +466,20 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         activeTabRecord()?.session?.stop()
     }
 
+    override fun exitFullScreen() {
+        activeTabRecord()?.session?.exitFullScreen()
+    }
+
+    private fun launchExternalUri(uri: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+            }
+        }
+        runCatching { appContext.startActivity(intent) }
+    }
+
     override fun clearDownloadRequest() {
         _downloadRequest.value = null
     }
@@ -485,7 +551,18 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
         private fun getOrCreateRuntime(appContext: Context): GeckoRuntime {
             return sharedRuntime ?: synchronized(this) {
-                sharedRuntime ?: GeckoRuntime.create(appContext).also { sharedRuntime = it }
+                sharedRuntime ?: run {
+                    val contentBlockingSettings = ContentBlocking.Settings.Builder()
+                        .antiTracking(ContentBlocking.AntiTracking.DEFAULT or ContentBlocking.AntiTracking.STP)
+                        .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS)
+                        .enhancedTrackingProtectionLevel(ContentBlocking.EtpLevel.STRICT)
+                        .safeBrowsing(ContentBlocking.SafeBrowsing.DEFAULT)
+                        .build()
+                    val runtimeSettings = GeckoRuntimeSettings.Builder()
+                        .contentBlocking(contentBlockingSettings)
+                        .build()
+                    GeckoRuntime.create(appContext, runtimeSettings).also { sharedRuntime = it }
+                }
             }
         }
     }
