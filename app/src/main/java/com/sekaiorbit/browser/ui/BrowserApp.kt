@@ -3,12 +3,30 @@ package com.sekaiorbit.browser.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,12 +52,12 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -57,17 +75,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -81,13 +112,15 @@ import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.engine.EngineAdapter
-import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.security.UrlInputResolver
 import com.sekaiorbit.browser.ui.theme.OrbitTheme
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 private enum class ActiveSheet {
     TABS,
@@ -127,6 +160,9 @@ fun BrowserApp(
 
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -136,6 +172,7 @@ fun BrowserApp(
 
     var addressText by remember { mutableStateOf(displayHost) }
     var isAddressFocused by remember { mutableStateOf(false) }
+    var tabSlideDirection by remember { mutableIntStateOf(1) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
     var showClearDataConfirm by remember { mutableStateOf(false) }
     var showCloseAllTabsConfirm by remember { mutableStateOf(false) }
@@ -210,6 +247,7 @@ fun BrowserApp(
     OrbitTheme(
         darkTheme = darkTheme,
         dynamicColor = settings.dynamicColor,
+        amoledDark = settings.amoledDark,
     ) {
         Surface(
             modifier = if (pageState.isFullScreen) {
@@ -234,9 +272,13 @@ fun BrowserApp(
                     val renderToolbar: @Composable () -> Unit = {
                         BrowserTopBar(
                             addressText = addressText,
+                            displayHost = displayHost,
+                            isFocused = isAddressFocused,
+                            tabSlideDirection = tabSlideDirection,
                             isSecure = pageState.isSecure,
                             isLoading = pageState.isLoading,
                             compactToolbar = settings.compactToolbar,
+                            toolbarAtBottom = settings.toolbarAtBottom,
                             tabCount = tabsState.tabs.size,
                             onAddressChange = { addressText = it },
                             onFocusChange = { isAddressFocused = it },
@@ -249,26 +291,32 @@ fun BrowserApp(
                                 engineAdapter.loadUrl(resolvedUrl)
                                 focusManager.clearFocus()
                             },
-                            onToggleToolbarPosition = {
-                                browserStorage.updateSettings {
-                                    it.copy(toolbarAtBottom = !it.toolbarAtBottom)
+                            onSwipeTab = { direction ->
+                                val tabs = tabsState.tabs
+                                if (tabs.size > 1) {
+                                    val idx = tabs.indexOfFirst { it.id == tabsState.activeTabId }
+                                        .coerceAtLeast(0)
+                                    val nextIdx = (idx + direction + tabs.size) % tabs.size
+                                    tabSlideDirection = direction
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    engineAdapter.selectTab(tabs[nextIdx].id)
                                 }
-                                val movedBottom = browserStorage.settings.value.toolbarAtBottom
-                                coroutineScope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        if (movedBottom) {
-                                            "Address bar moved to bottom"
-                                        } else {
-                                            "Address bar moved to top"
-                                        },
-                                    )
-                                }
+                            },
+                            onSwipeOpenTabs = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                focusManager.clearFocus()
+                                activeSheet = ActiveSheet.TABS
                             },
                             onReload = { engineAdapter.reload() },
                             onStop = { engineAdapter.stop() },
                             onOpenTabs = {
                                 focusManager.clearFocus()
                                 activeSheet = ActiveSheet.TABS
+                            },
+                            onNewTab = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                focusManager.clearFocus()
+                                engineAdapter.newTab(settings.homePageUrl)
                             },
                             onOpenMenu = {
                                 focusManager.clearFocus()
@@ -278,21 +326,31 @@ fun BrowserApp(
                     }
 
                     val renderProgress: @Composable () -> Unit = {
-                        if (pageState.isLoading) {
-                            LinearProgressIndicator(
-                                progress = { (pageState.progress / 100f).coerceIn(0f, 1f) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(2.dp),
-                                trackColor = Color.Transparent,
-                            )
-                        }
+                        WavyProgressBar(
+                            isLoading = pageState.isLoading,
+                            progress = pageState.progress / 100f,
+                        )
+                    }
+
+                    val clipboardText = if (isAddressFocused) {
+                        clipboardManager.getText()?.text?.trim()?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
                     }
 
                     val renderSuggestions: @Composable () -> Unit = {
-                        if (suggestions.isNotEmpty()) {
+                        if (isAddressFocused && (clipboardText != null || suggestions.isNotEmpty())) {
                             OmnibarSuggestionsCard(
+                                clipboardText = clipboardText,
                                 suggestions = suggestions,
+                                onPasteAndGo = { raw ->
+                                    val resolved = UrlInputResolver.resolve(
+                                        raw,
+                                        settings.searchEngine.searchUrlTemplate,
+                                    )
+                                    engineAdapter.loadUrl(resolved)
+                                    focusManager.clearFocus()
+                                },
                                 onSelect = { url ->
                                     engineAdapter.loadUrl(url)
                                     focusManager.clearFocus()
@@ -531,35 +589,63 @@ fun BrowserApp(
             }
 
             contextMenuRequest?.let { req ->
-                ContextMenuDialog(
-                    request = req,
-                    onOpenInNewTab = { url ->
-                        engineAdapter.newTab(url)
-                        engineAdapter.clearContextMenuRequest()
-                    },
-                    onDismiss = {
-                        engineAdapter.clearContextMenuRequest()
-                    },
-                )
+                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = { engineAdapter.clearContextMenuRequest() },
+                    sheetState = sheetState,
+                ) {
+                    ContextMenuSheetContent(
+                        request = req,
+                        onOpenNewTab = { url ->
+                            engineAdapter.newTab(url)
+                            engineAdapter.clearContextMenuRequest()
+                        },
+                        onCopyLink = { url ->
+                            clipboardManager.setText(AnnotatedString(url))
+                            engineAdapter.clearContextMenuRequest()
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Link copied")
+                            }
+                        },
+                        onShareLink = { url ->
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, url)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "Share link"))
+                            engineAdapter.clearContextMenuRequest()
+                        },
+                        onDismiss = {
+                            engineAdapter.clearContextMenuRequest()
+                        },
+                    )
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BrowserTopBar(
     addressText: String,
+    displayHost: String,
+    isFocused: Boolean,
+    tabSlideDirection: Int,
     isSecure: Boolean,
     isLoading: Boolean,
     compactToolbar: Boolean,
+    toolbarAtBottom: Boolean,
     tabCount: Int,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onSubmitAddress: () -> Unit,
-    onToggleToolbarPosition: () -> Unit,
+    onSwipeTab: (Int) -> Unit,
+    onSwipeOpenTabs: () -> Unit,
     onReload: () -> Unit,
     onStop: () -> Unit,
     onOpenTabs: () -> Unit,
+    onNewTab: () -> Unit,
     onOpenMenu: () -> Unit,
 ) {
     Surface(
@@ -575,17 +661,28 @@ private fun BrowserTopBar(
         ) {
             PillAddressBar(
                 addressText = addressText,
+                displayHost = displayHost,
+                isFocused = isFocused,
+                tabSlideDirection = tabSlideDirection,
                 isSecure = isSecure,
+                toolbarAtBottom = toolbarAtBottom,
                 onAddressChange = onAddressChange,
                 onFocusChange = onFocusChange,
                 onSubmitAddress = onSubmitAddress,
-                onLongPress = onToggleToolbarPosition,
+                onSwipeTab = onSwipeTab,
+                onSwipeOpenTabs = onSwipeOpenTabs,
                 modifier = Modifier.weight(1f),
             )
 
-            IconButton(
-                onClick = onOpenTabs,
-                modifier = Modifier.size(38.dp),
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .combinedClickable(
+                        onClick = onOpenTabs,
+                        onLongClick = onNewTab,
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
@@ -630,25 +727,87 @@ private fun BrowserTopBar(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PillAddressBar(
     addressText: String,
+    displayHost: String,
+    isFocused: Boolean,
+    tabSlideDirection: Int,
     isSecure: Boolean,
+    toolbarAtBottom: Boolean,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onSubmitAddress: () -> Unit,
-    onLongPress: () -> Unit,
+    onSwipeTab: (Int) -> Unit,
+    onSwipeOpenTabs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    var dragDeltaX by remember { mutableFloatStateOf(0f) }
+    var dragDeltaY by remember { mutableFloatStateOf(0f) }
+    var pillOffsetX by remember { mutableFloatStateOf(0f) }
+    val animatedPillOffsetX by animateFloatAsState(
+        targetValue = pillOffsetX,
+        label = "pillSwipeOffset",
+    )
+
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .height(42.dp)
-            .combinedClickable(
-                onClick = {},
-                onLongClick = onLongPress,
+            .graphicsLayer { translationX = animatedPillOffsetX }
+            .then(
+                if (!isFocused) {
+                    Modifier
+                        .pointerInput(isFocused) {
+                            detectHorizontalDragGestures(
+                                onHorizontalDrag = { _, dragAmount ->
+                                    dragDeltaX += dragAmount
+                                    pillOffsetX = dragDeltaX.coerceIn(-48f, 48f)
+                                },
+                                onDragEnd = {
+                                    when {
+                                        dragDeltaX < -90f -> onSwipeTab(1)
+                                        dragDeltaX > 90f -> onSwipeTab(-1)
+                                    }
+                                    dragDeltaX = 0f
+                                    pillOffsetX = 0f
+                                },
+                                onDragCancel = {
+                                    dragDeltaX = 0f
+                                    pillOffsetX = 0f
+                                },
+                            )
+                        }
+                        .pointerInput(isFocused, toolbarAtBottom) {
+                            detectVerticalDragGestures(
+                                onVerticalDrag = { _, dragAmount ->
+                                    dragDeltaY += dragAmount
+                                },
+                                onDragEnd = {
+                                    val shouldOpen = if (toolbarAtBottom) {
+                                        dragDeltaY < -90f
+                                    } else {
+                                        dragDeltaY > 90f
+                                    }
+                                    if (shouldOpen) {
+                                        onSwipeOpenTabs()
+                                    }
+                                    dragDeltaY = 0f
+                                },
+                                onDragCancel = { dragDeltaY = 0f },
+                            )
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            focusRequester.requestFocus()
+                        }
+                } else {
+                    Modifier
+                },
             ),
     ) {
         Row(
@@ -669,7 +828,33 @@ private fun PillAddressBar(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (addressText.isEmpty()) {
+                if (!isFocused) {
+                    AnimatedContent(
+                        targetState = displayHost,
+                        transitionSpec = {
+                            (slideInHorizontally { width -> tabSlideDirection * width } + fadeIn())
+                                .togetherWith(
+                                    slideOutHorizontally { width -> -tabSlideDirection * width } +
+                                        fadeOut(),
+                                )
+                        },
+                        label = "urlHostSlide",
+                    ) { host ->
+                        Text(
+                            text = host.ifEmpty { "Search or type URL" },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (host.isEmpty()) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                if (isFocused && addressText.isEmpty()) {
                     Text(
                         text = "Search or type URL",
                         style = MaterialTheme.typography.bodyMedium,
@@ -678,12 +863,17 @@ private fun PillAddressBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+
                 BasicTextField(
-                    value = addressText,
+                    value = if (isFocused) addressText else "",
                     onValueChange = onAddressChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = if (isFocused) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            Color.Transparent
+                        },
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
@@ -692,6 +882,7 @@ private fun PillAddressBar(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusRequester(focusRequester)
                         .onFocusChanged { focusState ->
                             onFocusChange(focusState.isFocused)
                         },
@@ -702,8 +893,64 @@ private fun PillAddressBar(
 }
 
 @Composable
+private fun WavyProgressBar(
+    isLoading: Boolean,
+    progress: Float,
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        label = "wavyProgress",
+    )
+    val infiniteTransition = rememberInfiniteTransition(label = "waveTransition")
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+        ),
+        label = "wavePhase",
+    )
+    val waveColor = MaterialTheme.colorScheme.primary
+
+    AnimatedVisibility(
+        visible = isLoading,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp),
+        ) {
+            val activeWidth = size.width * animatedProgress
+            if (activeWidth <= 0f) return@Canvas
+            val centerY = size.height / 2f
+            val amplitude = size.height * 0.35f
+            val wavelength = 32.dp.toPx()
+            val path = Path().apply {
+                moveTo(0f, centerY)
+                var x = 0f
+                while (x <= activeWidth) {
+                    val angle = (x / wavelength) * (2f * PI).toFloat() + phase
+                    val y = centerY + sin(angle) * amplitude
+                    lineTo(x, y)
+                    x += 4f
+                }
+            }
+            drawPath(
+                path = path,
+                color = waveColor,
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+    }
+}
+
+@Composable
 private fun OmnibarSuggestionsCard(
+    clipboardText: String?,
     suggestions: List<OmnibarSuggestion>,
+    onPasteAndGo: (String) -> Unit,
     onSelect: (String) -> Unit,
 ) {
     Surface(
@@ -714,6 +961,27 @@ private fun OmnibarSuggestionsCard(
             .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            if (clipboardText != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AssistChip(
+                        onClick = { onPasteAndGo(clipboardText) },
+                        label = {
+                            Text(
+                                text = "Paste & Go",
+                                maxLines = 1,
+                            )
+                        },
+                    )
+                }
+                if (suggestions.isNotEmpty()) {
+                    HorizontalDivider()
+                }
+            }
             suggestions.forEachIndexed { index, suggestion ->
                 ListItem(
                     headlineContent = {
@@ -847,60 +1115,6 @@ private fun DownloadConfirmationDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Cancel")
-            }
-        },
-    )
-}
-
-@Composable
-private fun ContextMenuDialog(
-    request: EngineContextMenuRequest,
-    onOpenInNewTab: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val targetUrl = request.linkUrl ?: request.imageUrl
-    val clipboardManager = LocalClipboardManager.current
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = request.title.ifBlank { "Link options" },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        text = {
-            if (targetUrl != null) {
-                Text(
-                    text = targetUrl,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        },
-        confirmButton = {
-            if (targetUrl != null) {
-                TextButton(onClick = { onOpenInNewTab(targetUrl) }) {
-                    Text("Open in new tab")
-                }
-            }
-        },
-        dismissButton = {
-            Row {
-                if (targetUrl != null) {
-                    TextButton(
-                        onClick = {
-                            clipboardManager.setText(AnnotatedString(targetUrl))
-                            onDismiss()
-                        },
-                    ) {
-                        Text("Copy link")
-                    }
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("Cancel")
-                }
             }
         },
     )

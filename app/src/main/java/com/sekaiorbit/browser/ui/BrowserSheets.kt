@@ -2,7 +2,11 @@ package com.sekaiorbit.browser.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,16 +43,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.data.BookmarkItem
 import com.sekaiorbit.browser.data.DownloadEntry
 import com.sekaiorbit.browser.data.HistoryItem
+import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.engine.EngineTabsState
+import kotlin.math.abs
 
 /**
  * 2-column grid tab switcher with "Close all" and "New tab" actions.
@@ -128,6 +142,14 @@ private fun TabGridCard(
     onSelect: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
+    var offsetX by remember(tab.id) { mutableFloatStateOf(0f) }
+    val animatedOffsetX by animateFloatAsState(targetValue = offsetX, label = "tabSwipeOffset")
+    val borderWidth by animateDpAsState(
+        targetValue = if (isActive) 2.dp else 0.dp,
+        label = "tabBorderWidth",
+    )
+
     val containerColor = if (isActive) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -143,7 +165,39 @@ private fun TabGridCard(
         onClick = onSelect,
         shape = RoundedCornerShape(16.dp),
         color = containerColor,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(tab.id) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, dragAmount ->
+                        offsetX += dragAmount
+                    },
+                    onDragEnd = {
+                        if (abs(offsetX) > 160f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onClose()
+                        } else {
+                            offsetX = 0f
+                        }
+                    },
+                    onDragCancel = { offsetX = 0f },
+                )
+            }
+            .graphicsLayer {
+                translationX = animatedOffsetX
+                alpha = (1f - (abs(animatedOffsetX) / 360f)).coerceIn(0.35f, 1f)
+            }
+            .then(
+                if (borderWidth > 0.dp) {
+                    Modifier.border(
+                        width = borderWidth,
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Column(
             modifier = Modifier
@@ -534,5 +588,79 @@ fun DownloadsSheetContent(
                 }
             }
         }
+    }
+}
+
+/**
+ * Bottom-sheet context menu for long-pressed links or media elements.
+ */
+@Composable
+fun ContextMenuSheetContent(
+    request: EngineContextMenuRequest,
+    onOpenNewTab: (String) -> Unit,
+    onCopyLink: (String) -> Unit,
+    onShareLink: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val targetUrl = request.linkUrl ?: request.imageUrl
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = request.title.ifBlank { "Link options" },
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (targetUrl != null) {
+                Text(
+                    text = targetUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+        if (targetUrl != null) {
+            ListItem(
+                headlineContent = { Text("Open in new tab") },
+                leadingContent = {
+                    Icon(imageVector = Icons.Filled.Add, contentDescription = null)
+                },
+                modifier = Modifier.clickable { onOpenNewTab(targetUrl) },
+            )
+            ListItem(
+                headlineContent = { Text("Copy link") },
+                modifier = Modifier.clickable { onCopyLink(targetUrl) },
+            )
+            ListItem(
+                headlineContent = { Text("Share link") },
+                leadingContent = {
+                    Icon(imageVector = Icons.Filled.Share, contentDescription = null)
+                },
+                modifier = Modifier.clickable { onShareLink(targetUrl) },
+            )
+        }
+
+        ListItem(
+            headlineContent = { Text("Cancel") },
+            leadingContent = {
+                Icon(imageVector = Icons.Filled.Close, contentDescription = null)
+            },
+            modifier = Modifier.clickable(onClick = onDismiss),
+        )
     }
 }

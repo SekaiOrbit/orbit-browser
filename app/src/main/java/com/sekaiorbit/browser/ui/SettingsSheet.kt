@@ -96,6 +96,17 @@ fun SettingsSheetContent(
         }
 
         item {
+            SettingsSwitchRow(
+                title = "AMOLED Pure Black",
+                subtitle = "Use true black surfaces in dark theme",
+                checked = settings.amoledDark,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(amoledDark = checked) }
+                },
+            )
+        }
+
+        item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Address Bar Position",

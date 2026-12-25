@@ -15,6 +15,7 @@ class BrowserStorageTest {
         assertTrue(defaults.javaScriptEnabled)
         assertFalse(defaults.desktopMode)
         assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
+        assertFalse(defaults.amoledDark)
         assertTrue(defaults.dynamicColor)
         assertFalse(defaults.toolbarAtBottom)
         assertFalse(defaults.compactToolbar)

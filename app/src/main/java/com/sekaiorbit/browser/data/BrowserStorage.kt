@@ -51,6 +51,7 @@ data class BrowserSettings(
     val javaScriptEnabled: Boolean = true,
     val desktopMode: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val amoledDark: Boolean = false,
     val dynamicColor: Boolean = true,
     val toolbarAtBottom: Boolean = false,
     val compactToolbar: Boolean = false,
@@ -257,6 +258,7 @@ class BrowserStorage(context: Context) {
                     javaScriptEnabled = obj.optBoolean(FIELD_JAVASCRIPT_ENABLED, true),
                     desktopMode = obj.optBoolean(FIELD_DESKTOP_MODE, false),
                     themeMode = themeMode,
+                    amoledDark = obj.optBoolean(FIELD_AMOLED_DARK, false),
                     dynamicColor = obj.optBoolean(FIELD_DYNAMIC_COLOR, true),
                     toolbarAtBottom = obj.optBoolean(FIELD_TOOLBAR_AT_BOTTOM, false),
                     compactToolbar = obj.optBoolean(FIELD_COMPACT_TOOLBAR, false),
@@ -279,6 +281,7 @@ class BrowserStorage(context: Context) {
             put(FIELD_JAVASCRIPT_ENABLED, settings.javaScriptEnabled)
             put(FIELD_DESKTOP_MODE, settings.desktopMode)
             put(FIELD_THEME_MODE, settings.themeMode.name)
+            put(FIELD_AMOLED_DARK, settings.amoledDark)
             put(FIELD_DYNAMIC_COLOR, settings.dynamicColor)
             put(FIELD_TOOLBAR_AT_BOTTOM, settings.toolbarAtBottom)
             put(FIELD_COMPACT_TOOLBAR, settings.compactToolbar)
@@ -306,6 +309,7 @@ class BrowserStorage(context: Context) {
         private const val FIELD_JAVASCRIPT_ENABLED = "javaScriptEnabled"
         private const val FIELD_DESKTOP_MODE = "desktopMode"
         private const val FIELD_THEME_MODE = "themeMode"
+        private const val FIELD_AMOLED_DARK = "amoled_dark"
         private const val FIELD_DYNAMIC_COLOR = "dynamicColor"
         private const val FIELD_TOOLBAR_AT_BOTTOM = "toolbarAtBottom"
         private const val FIELD_COMPACT_TOOLBAR = "compactToolbar"

@@ -113,6 +113,13 @@ Entry format:
 ## 2026-12-25, Antigravity (subagents + Head Reviewer), ClintGecko Batch A engine & correctness fixes
 - What changed: added `viewportMode` for Desktop Mode, `ProgressDelegate.onSecurityChange` (`isSecure`), `onSessionStateChange` + `restoreState` crash recovery, `PermissionDelegate.onMediaPermissionRequest` (WebRTC camera/mic) + silent `PERMISSION_AUTOPLAY_INAUDIBLE`, case-insensitive download headers + `response.body?.close()`, human-readable `WebRequestError` messages, and `onForeground`/`onBackground`/`onTrimMemory` lifecycle hooks.
 - Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; GitHub Actions CI run `51799873375` passed.
+- Decisions made: none.
+- Open problems / next step: proceed to Batch B (gestures, animations, AMOLED, expressive progress).
+
+## 2026-12-25, Antigravity (subagents + Head Reviewer), ClintGecko Batch B gestures, animations & expressive UI
+- What changed: added `amoledDark` setting & true-black AMOLED theme support; added horizontal URL-pill swipe to switch tabs with directional `AnimatedContent` slide transition, vertical URL-pill swipe to open tabs, long-press tab badge to open a new tab, `"Paste & Go"` chip in omnibar suggestions, swipe-to-close tab cards, Material 3 Expressive wavy progress indicator, and `ModalBottomSheet` link context menu.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/theme/Theme.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: Head Reviewer approved; pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify CI passes, then proceed to Batch B (gestures, animations, AMOLED, expressive progress).
+- Open problems / next step: verify CI passes and test on phone.
