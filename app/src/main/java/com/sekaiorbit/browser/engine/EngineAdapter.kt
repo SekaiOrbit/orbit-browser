@@ -17,7 +17,8 @@ data class EnginePageState(
     val canGoForward: Boolean = false,
     val isFullScreen: Boolean = false,
     val isCrashed: Boolean = false,
-    val loadError: String? = null
+    val loadError: String? = null,
+    val isSecure: Boolean = false
 )
 
 /**
@@ -186,6 +187,15 @@ interface EngineAdapter {
 
     /** Exits full-screen mode if the active session is currently full-screen. */
     fun exitFullScreen()
+
+    /** Notifies the engine that the host Activity entered the foreground. */
+    fun onForeground()
+
+    /** Notifies the engine that the host Activity moved to the background. */
+    fun onBackground()
+
+    /** Notifies the engine of system memory pressure to trim non-essential caches. */
+    fun onTrimMemory()
 
     /** Releases session resources when the host is destroyed. */
     fun release()

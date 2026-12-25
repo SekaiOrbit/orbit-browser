@@ -35,7 +35,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private class TabRecord(
         val id: String,
         val session: GeckoSession,
-        var state: EnginePageState = EnginePageState()
+        var state: EnginePageState = EnginePageState(),
+        var savedSessionState: GeckoSession.SessionState? = null
     )
 
     private val appContext: Context = context.applicationContext
@@ -114,6 +115,22 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     )
                 }
             }
+
+            override fun onSecurityChange(
+                session: GeckoSession,
+                securityInfo: GeckoSession.ProgressDelegate.SecurityInformation
+            ) {
+                updateTabState(tabId) {
+                    it.copy(isSecure = securityInfo.isSecure)
+                }
+            }
+
+            override fun onSessionStateChange(
+                session: GeckoSession,
+                sessionState: GeckoSession.SessionState
+            ) {
+                tabs.firstOrNull { it.id == tabId }?.savedSessionState = sessionState
+            }
         }
 
         session.contentDelegate = object : GeckoSession.ContentDelegate {
@@ -124,21 +141,27 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             }
 
             override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
-                val url = response.uri
-                if (url.isBlank() ||
-                    (!url.startsWith("http://", ignoreCase = true) &&
-                        !url.startsWith("https://", ignoreCase = true))
-                ) {
-                    return
+                try {
+                    val url = response.uri
+                    if (url.isBlank() ||
+                        (!url.startsWith("http://", ignoreCase = true) &&
+                            !url.startsWith("https://", ignoreCase = true))
+                    ) {
+                        return
+                    }
+                    val mimeType = response.headers.entries
+                        .firstOrNull { it.key.equals("content-type", ignoreCase = true) }?.value
+                    val contentDisposition = response.headers.entries
+                        .firstOrNull { it.key.equals("content-disposition", ignoreCase = true) }?.value
+                    val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    _downloadRequest.value = EngineDownloadRequest(
+                        url = url,
+                        fileName = fileName,
+                        mimeType = mimeType
+                    )
+                } finally {
+                    runCatching { response.body?.close() }
                 }
-                val mimeType = response.headers["Content-Type"]
-                val contentDisposition = response.headers["Content-Disposition"]
-                val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-                _downloadRequest.value = EngineDownloadRequest(
-                    url = url,
-                    fileName = fileName,
-                    mimeType = mimeType
-                )
             }
 
             override fun onContextMenu(
@@ -249,7 +272,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             ): GeckoResult<String>? {
                 updateTabState(tabId) {
                     it.copy(
-                        loadError = "Unable to load ${uri ?: "page"} (code ${error.code})",
+                        loadError = formatLoadError(uri, error),
                         isLoading = false
                     )
                 }
@@ -288,11 +311,18 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 session: GeckoSession,
                 perm: GeckoSession.PermissionDelegate.ContentPermission
             ): GeckoResult<Int> {
+                if (perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE) {
+                    return GeckoResult.fromValue(
+                        GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                    )
+                }
                 val result = GeckoResult<Int>()
                 val permissionLabel = when (perm.permission) {
                     GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> "Location"
                     GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> "Notifications"
                     GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> "Protected Media"
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE -> "Autoplay audio"
+                    GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE -> "Persistent storage"
                     else -> "Permission"
                 }
                 enqueuePrompt(
@@ -310,6 +340,37 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     )
                 )
                 return result
+            }
+
+            override fun onMediaPermissionRequest(
+                session: GeckoSession,
+                uri: String,
+                video: Array<out GeckoSession.PermissionDelegate.MediaSource>?,
+                audio: Array<out GeckoSession.PermissionDelegate.MediaSource>?,
+                callback: GeckoSession.PermissionDelegate.MediaCallback
+            ) {
+                val hasVideo = !video.isNullOrEmpty()
+                val hasAudio = !audio.isNullOrEmpty()
+                val label = when {
+                    hasVideo && hasAudio -> "Camera & Microphone"
+                    hasVideo -> "Camera"
+                    hasAudio -> "Microphone"
+                    else -> "Media"
+                }
+                enqueuePrompt(
+                    EnginePromptRequest.ContentPermission(
+                        origin = uri,
+                        permissionName = label,
+                        onAllow = {
+                            callback.grant(video?.firstOrNull(), audio?.firstOrNull())
+                            advancePrompt()
+                        },
+                        onDeny = {
+                            callback.reject()
+                            advancePrompt()
+                        }
+                    )
+                )
             }
         }
     }
@@ -527,12 +588,41 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         if (record.state.isCrashed) {
             val urlToReload = record.state.currentUrl
             ensureSessionOpen(record.session)
+            attachActiveSessionToView()
             updateTabState(record.id) { it.copy(isCrashed = false, loadError = null) }
-            if (urlToReload.isNotBlank()) {
+            val savedState = record.savedSessionState
+            if (savedState != null) {
+                record.session.restoreState(savedState)
+            } else if (urlToReload.isNotBlank()) {
                 record.session.loadUri(urlToReload)
             }
         } else {
             record.session.reload()
+        }
+    }
+
+    private fun formatLoadError(uri: String?, error: WebRequestError): String {
+        val target = uri ?: "this page"
+        return when (error.code) {
+            WebRequestError.ERROR_OFFLINE ->
+                "You appear to be offline. Check your connection and try again."
+            WebRequestError.ERROR_UNKNOWN_HOST ->
+                "Couldn't find the server for $target."
+            WebRequestError.ERROR_CONNECTION_REFUSED ->
+                "The server refused the connection to $target."
+            WebRequestError.ERROR_TIMEOUT ->
+                "The connection to $target timed out."
+            WebRequestError.ERROR_HTTPS_ONLY ->
+                "HTTPS-Only Mode blocked an insecure connection to $target."
+            WebRequestError.ERROR_BAD_CERT ->
+                "The security certificate for $target is not trusted."
+            WebRequestError.ERROR_SAFEBROWSING_MALWARE_URI,
+            WebRequestError.ERROR_SAFEBROWSING_PHISHING_URI,
+            WebRequestError.ERROR_SAFEBROWSING_UNWANTED_URI,
+            WebRequestError.ERROR_SAFEBROWSING_HARMFUL_URI ->
+                "Blocked $target for your safety (Safe Browsing warning)."
+            else ->
+                "Unable to load $target (error ${error.code})."
         }
     }
 
@@ -594,6 +684,11 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         } else {
             GeckoSessionSettings.USER_AGENT_MODE_MOBILE
         }
+        session.settings.viewportMode = if (currentDesktopMode) {
+            GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
+        } else {
+            GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+        }
     }
 
     override fun applyPrivacySettings(httpsOnly: Boolean, trackerBlocking: Boolean) {
@@ -624,6 +719,18 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun clearBrowsingData() {
         runtime.storageController.clearData(StorageController.ClearFlags.ALL)
+    }
+
+    override fun onForeground() {
+        activeTabRecord()?.session?.setActive(true)
+    }
+
+    override fun onBackground() {
+        tabs.forEach { it.session.setActive(false) }
+    }
+
+    override fun onTrimMemory() {
+        runtime.storageController.clearData(StorageController.ClearFlags.IMAGE_CACHE)
     }
 
     override fun release() {

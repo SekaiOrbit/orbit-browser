@@ -234,7 +234,7 @@ fun BrowserApp(
                     val renderToolbar: @Composable () -> Unit = {
                         BrowserTopBar(
                             addressText = addressText,
-                            isHttps = pageState.currentUrl.startsWith("https://"),
+                            isSecure = pageState.isSecure,
                             isLoading = pageState.isLoading,
                             compactToolbar = settings.compactToolbar,
                             tabCount = tabsState.tabs.size,
@@ -549,7 +549,7 @@ fun BrowserApp(
 @Composable
 private fun BrowserTopBar(
     addressText: String,
-    isHttps: Boolean,
+    isSecure: Boolean,
     isLoading: Boolean,
     compactToolbar: Boolean,
     tabCount: Int,
@@ -575,7 +575,7 @@ private fun BrowserTopBar(
         ) {
             PillAddressBar(
                 addressText = addressText,
-                isHttps = isHttps,
+                isSecure = isSecure,
                 onAddressChange = onAddressChange,
                 onFocusChange = onFocusChange,
                 onSubmitAddress = onSubmitAddress,
@@ -634,7 +634,7 @@ private fun BrowserTopBar(
 @Composable
 private fun PillAddressBar(
     addressText: String,
-    isHttps: Boolean,
+    isSecure: Boolean,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onSubmitAddress: () -> Unit,
@@ -659,7 +659,7 @@ private fun PillAddressBar(
                 .padding(horizontal = 12.dp),
         ) {
             Icon(
-                imageVector = if (isHttps) Icons.Filled.Lock else Icons.Filled.Search,
+                imageVector = if (isSecure) Icons.Filled.Lock else Icons.Filled.Search,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -27,6 +27,7 @@ class EnginePageStateTest {
         assertFalse(state.isFullScreen)
         assertFalse(state.isCrashed)
         assertNull(state.loadError)
+        assertFalse(state.isSecure)
     }
 
     @Test
@@ -138,6 +139,12 @@ class EnginePageStateTest {
             ) = Unit
 
             override fun clearBrowsingData() = Unit
+
+            override fun onForeground() = Unit
+
+            override fun onBackground() = Unit
+
+            override fun onTrimMemory() = Unit
 
             override fun release() = Unit
         }

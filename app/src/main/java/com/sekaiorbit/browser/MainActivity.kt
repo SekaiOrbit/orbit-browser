@@ -1,5 +1,6 @@
 package com.sekaiorbit.browser
 
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -94,6 +95,27 @@ class MainActivity : ComponentActivity() {
         val safeUrl = extractSafeExternalUrl(intent)
         if (safeUrl != null) {
             engineAdapter.newTab(safeUrl)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::engineAdapter.isInitialized) {
+            engineAdapter.onForeground()
+        }
+    }
+
+    override fun onStop() {
+        if (::engineAdapter.isInitialized) {
+            engineAdapter.onBackground()
+        }
+        super.onStop()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (::engineAdapter.isInitialized && level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            engineAdapter.onTrimMemory()
         }
     }
 
