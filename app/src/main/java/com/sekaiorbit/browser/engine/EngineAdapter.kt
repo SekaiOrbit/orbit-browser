@@ -165,7 +165,7 @@ interface EngineAdapter {
     fun loadUrl(url: String)
 
     /** Opens a new tab, makes it active, loads [url], and returns its tab ID. */
-    fun newTab(url: String = "https://en.m.wikipedia.org"): String
+    fun newTab(url: String = "about:blank"): String
 
     /** Switches the active tab to [tabId]. */
     fun selectTab(tabId: String)

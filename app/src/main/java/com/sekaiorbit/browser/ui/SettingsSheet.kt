@@ -1,6 +1,9 @@
 package com.sekaiorbit.browser.ui
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +31,9 @@ import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
@@ -37,6 +42,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -44,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -68,6 +75,7 @@ import com.sekaiorbit.browser.security.UrlInputResolver
 enum class SettingsPage {
     HUB,
     BROWSER,
+    HOMEPAGE,
     LOOK_AND_FEEL,
     PRIVACY,
     SITE_SETTINGS,
@@ -83,11 +91,22 @@ enum class SettingsPage {
 fun SettingsScreen(
     settings: BrowserSettings,
     engineVersion: String,
+    initialPage: SettingsPage = SettingsPage.HUB,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onSaveWallpaperUri: (Uri) -> Unit,
+    onClearWallpaper: () -> Unit,
     onRequestClearData: () -> Unit,
     onClose: () -> Unit,
 ) {
-    var currentPage by remember { mutableStateOf(SettingsPage.HUB) }
+    var currentPage by remember(initialPage) { mutableStateOf(initialPage) }
+
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            onSaveWallpaperUri(uri)
+        }
+    }
 
     BackHandler {
         if (currentPage != SettingsPage.HUB) {
@@ -100,6 +119,7 @@ fun SettingsScreen(
     val pageTitle = when (currentPage) {
         SettingsPage.HUB -> "Settings"
         SettingsPage.BROWSER -> "Browser"
+        SettingsPage.HOMEPAGE -> "Homepage"
         SettingsPage.LOOK_AND_FEEL -> "Look & Feel"
         SettingsPage.PRIVACY -> "Privacy & Security"
         SettingsPage.SITE_SETTINGS -> "Site Settings"
@@ -160,6 +180,13 @@ fun SettingsScreen(
                                     title = "Browser",
                                     subtitle = "Search engine, home page, toolbar position",
                                     onClick = { currentPage = SettingsPage.BROWSER },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Home,
+                                    title = "Homepage",
+                                    subtitle = "Custom image, blur, dimming, shortcuts",
+                                    onClick = { currentPage = SettingsPage.HOMEPAGE },
                                 )
                                 SettingsCardDivider()
                                 SettingsNavRow(
@@ -231,6 +258,17 @@ fun SettingsScreen(
                         }
                     }
 
+                    SettingsPage.HOMEPAGE -> {
+                        item {
+                            HomepageSettingsPage(
+                                settings = settings,
+                                onPickWallpaper = { wallpaperPicker.launch("image/*") },
+                                onClearWallpaper = onClearWallpaper,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
+                    }
+
                     SettingsPage.LOOK_AND_FEEL -> {
                         item {
                             LookAndFeelSettingsPage(
@@ -272,6 +310,135 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomepageSettingsPage(
+    settings: BrowserSettings,
+    onPickWallpaper: () -> Unit,
+    onClearWallpaper: () -> Unit,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Homepage")
+        SettingsCardGroup {
+            SettingsNavRow(
+                icon = Icons.Filled.Image,
+                title = "Homepage Image",
+                subtitle = if (settings.homepageImagePath != null) {
+                    "Tap to choose a different photo"
+                } else {
+                    "Tap to choose a wallpaper photo"
+                },
+                onClick = onPickWallpaper,
+            )
+            if (settings.homepageImagePath != null) {
+                SettingsCardDivider()
+                SettingsNavRow(
+                    icon = Icons.Filled.DeleteSweep,
+                    title = "Remove Homepage Image",
+                    subtitle = "Revert to clean Material You background",
+                    onClick = onClearWallpaper,
+                )
+            }
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.WbSunny,
+                title = "Full Brightness Image",
+                subtitle = "Show your photo as it is, without the dimming overlay",
+                checked = settings.homepageFullBrightness,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(homepageFullBrightness = checked) }
+                },
+            )
+            SettingsCardDivider()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = "Image Dimming", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "${((settings.homepageDimming / 0.85f) * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Slider(
+                    value = settings.homepageDimming,
+                    onValueChange = { value ->
+                        onUpdateSettings { it.copy(homepageDimming = value) }
+                    },
+                    valueRange = 0f..0.85f,
+                    enabled = !settings.homepageFullBrightness,
+                )
+            }
+            SettingsCardDivider()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = "Image Blur", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "${((settings.homepageBlurDp / 24f) * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Slider(
+                    value = settings.homepageBlurDp,
+                    onValueChange = { value ->
+                        onUpdateSettings { it.copy(homepageBlurDp = value) }
+                    },
+                    valueRange = 0f..24f,
+                )
+            }
+        }
+
+        SettingsSectionHeader("Content")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Layers,
+                title = "Show Speed-Dial Shortcuts",
+                subtitle = "Display shortcut icons on the Orbit homepage",
+                checked = settings.showHomeShortcuts,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(showHomeShortcuts = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Explore,
+                title = "Show Quick Actions",
+                subtitle = "Display Bookmarks, History, Downloads, and Settings tiles",
+                checked = settings.showHomeQuickActions,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(showHomeQuickActions = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Home,
+                title = "Show Greeting & Logo",
+                subtitle = "Display greeting and browser title on the homepage",
+                checked = settings.showHomeGreeting,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(showHomeGreeting = checked) }
+                },
+            )
         }
     }
 }
@@ -326,14 +493,19 @@ private fun BrowserSettingsPage(
                         },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text("https://en.m.wikipedia.org") },
+                        placeholder = { Text("about:blank (Orbit Home)") },
                     )
                     FilledTonalButton(
                         onClick = {
-                            val resolved = UrlInputResolver.resolve(
-                                homeInput,
-                                settings.searchEngine.searchUrlTemplate,
-                            )
+                            val trimmed = homeInput.trim()
+                            val resolved = if (trimmed.isBlank() || trimmed.equals("about:blank", ignoreCase = true)) {
+                                BrowserSettings.DEFAULT_HOME_PAGE
+                            } else {
+                                UrlInputResolver.resolve(
+                                    trimmed,
+                                    settings.searchEngine.searchUrlTemplate,
+                                )
+                            }
                             homeInput = resolved
                             onUpdateSettings { it.copy(homePageUrl = resolved) }
                             savedFeedback = true

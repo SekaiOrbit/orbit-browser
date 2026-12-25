@@ -2,12 +2,15 @@ package com.sekaiorbit.browser.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.util.UUID
 
 /**
  * A user-saved bookmark entry.
@@ -42,6 +45,12 @@ enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
     GOOGLE("Google", "https://www.google.com/search?q="),
 }
 
+data class HomeShortcut(
+    val id: String,
+    val title: String,
+    val url: String
+)
+
 /**
  * Persistent privacy, engine, and UI customization settings.
  */
@@ -57,9 +66,16 @@ data class BrowserSettings(
     val compactToolbar: Boolean = false,
     val searchEngine: SearchEngine = SearchEngine.DUCKDUCKGO,
     val homePageUrl: String = DEFAULT_HOME_PAGE,
+    val homepageImagePath: String? = null,
+    val homepageDimming: Float = 0.35f,
+    val homepageBlurDp: Float = 0f,
+    val homepageFullBrightness: Boolean = false,
+    val showHomeShortcuts: Boolean = true,
+    val showHomeQuickActions: Boolean = true,
+    val showHomeGreeting: Boolean = true,
 ) {
     companion object {
-        const val DEFAULT_HOME_PAGE = "https://en.m.wikipedia.org"
+        const val DEFAULT_HOME_PAGE = "about:blank"
     }
 }
 
@@ -69,7 +85,8 @@ data class BrowserSettings(
  */
 class BrowserStorage(context: Context) {
 
-    private val prefs: SharedPreferences = context.applicationContext
+    private val appContext = context.applicationContext
+    private val prefs: SharedPreferences = appContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _bookmarks = MutableStateFlow(loadBookmarks())
@@ -80,6 +97,9 @@ class BrowserStorage(context: Context) {
 
     private val _settings = MutableStateFlow(loadSettings())
     val settings: StateFlow<BrowserSettings> = _settings.asStateFlow()
+
+    private val _shortcuts = MutableStateFlow(loadShortcuts())
+    val shortcuts: StateFlow<List<HomeShortcut>> = _shortcuts.asStateFlow()
 
     /**
      * Adds [url] to bookmarks if absent, or removes it if already present.
@@ -159,6 +179,62 @@ class BrowserStorage(context: Context) {
                 trackerBlocking = trackerBlocking
             )
         }
+    }
+
+    /**
+     * Adds a custom speed-dial shortcut to the Home page.
+     */
+    fun addShortcut(title: String, url: String) {
+        val cleanUrl = url.trim()
+        if (cleanUrl.isBlank()) return
+        val cleanTitle = title.trim().ifBlank { cleanUrl }
+        val entry = HomeShortcut(
+            id = UUID.randomUUID().toString(),
+            title = cleanTitle,
+            url = cleanUrl
+        )
+        var updatedList: List<HomeShortcut>? = null
+        _shortcuts.update { current ->
+            (current + entry).also { updatedList = it }
+        }
+        updatedList?.let(::saveShortcuts)
+    }
+
+    /**
+     * Removes a speed-dial shortcut by [id].
+     */
+    fun removeShortcut(id: String) {
+        var updatedList: List<HomeShortcut>? = null
+        _shortcuts.update { current ->
+            current.filterNot { it.id == id }.also { updatedList = it }
+        }
+        updatedList?.let(::saveShortcuts)
+    }
+
+    /**
+     * Copies a user-selected gallery image into internal app storage for the Home page wallpaper.
+     */
+    fun saveHomepageWallpaper(uri: Uri): Boolean {
+        return runCatching {
+            val outFile = File(appContext.filesDir, WALLPAPER_FILE_NAME)
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                outFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return false
+            updateSettings { it.copy(homepageImagePath = outFile.absolutePath) }
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Removes any custom Home page wallpaper image.
+     */
+    fun clearHomepageWallpaper() {
+        runCatching {
+            File(appContext.filesDir, WALLPAPER_FILE_NAME).delete()
+        }
+        updateSettings { it.copy(homepageImagePath = null) }
     }
 
     private fun loadBookmarks(): List<BookmarkItem> {
@@ -247,10 +323,16 @@ class BrowserStorage(context: Context) {
                         obj.optString(FIELD_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO.name)
                     )
                 }.getOrDefault(SearchEngine.DUCKDUCKGO)
-                val homePageUrl = obj
+                val rawHomePage = obj
                     .optString(FIELD_HOME_PAGE_URL, BrowserSettings.DEFAULT_HOME_PAGE)
                     .trim()
-                    .ifBlank { BrowserSettings.DEFAULT_HOME_PAGE }
+                val homePageUrl = when {
+                    rawHomePage.isBlank() -> BrowserSettings.DEFAULT_HOME_PAGE
+                    rawHomePage == LEGACY_DEFAULT_HOME_PAGE -> BrowserSettings.DEFAULT_HOME_PAGE
+                    else -> rawHomePage
+                }
+                val wallpaperPath = obj.optString(FIELD_HOMEPAGE_IMAGE_PATH, "")
+                    .takeIf { it.isNotBlank() && File(it).exists() }
 
                 BrowserSettings(
                     httpsOnly = obj.optBoolean(FIELD_HTTPS_ONLY, true),
@@ -264,6 +346,13 @@ class BrowserStorage(context: Context) {
                     compactToolbar = obj.optBoolean(FIELD_COMPACT_TOOLBAR, false),
                     searchEngine = searchEngine,
                     homePageUrl = homePageUrl,
+                    homepageImagePath = wallpaperPath,
+                    homepageDimming = obj.optDouble(FIELD_HOMEPAGE_DIMMING, 0.35).toFloat().coerceIn(0f, 0.85f),
+                    homepageBlurDp = obj.optDouble(FIELD_HOMEPAGE_BLUR_DP, 0.0).toFloat().coerceIn(0f, 24f),
+                    homepageFullBrightness = obj.optBoolean(FIELD_HOMEPAGE_FULL_BRIGHTNESS, false),
+                    showHomeShortcuts = obj.optBoolean(FIELD_SHOW_HOME_SHORTCUTS, true),
+                    showHomeQuickActions = obj.optBoolean(FIELD_SHOW_HOME_QUICK_ACTIONS, true),
+                    showHomeGreeting = obj.optBoolean(FIELD_SHOW_HOME_GREETING, true),
                 )
             }.getOrDefault(BrowserSettings())
         }
@@ -287,18 +376,61 @@ class BrowserStorage(context: Context) {
             put(FIELD_COMPACT_TOOLBAR, settings.compactToolbar)
             put(FIELD_SEARCH_ENGINE, settings.searchEngine.name)
             put(FIELD_HOME_PAGE_URL, settings.homePageUrl)
+            put(FIELD_HOMEPAGE_IMAGE_PATH, settings.homepageImagePath ?: "")
+            put(FIELD_HOMEPAGE_DIMMING, settings.homepageDimming.toDouble())
+            put(FIELD_HOMEPAGE_BLUR_DP, settings.homepageBlurDp.toDouble())
+            put(FIELD_HOMEPAGE_FULL_BRIGHTNESS, settings.homepageFullBrightness)
+            put(FIELD_SHOW_HOME_SHORTCUTS, settings.showHomeShortcuts)
+            put(FIELD_SHOW_HOME_QUICK_ACTIONS, settings.showHomeQuickActions)
+            put(FIELD_SHOW_HOME_GREETING, settings.showHomeGreeting)
         }
         prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
     }
 
+    private fun loadShortcuts(): List<HomeShortcut> {
+        val raw = prefs.getString(KEY_SHORTCUTS, null) ?: return DEFAULT_SHORTCUTS
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList(array.length()) {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString(FIELD_ID, "")
+                    val url = obj.optString(FIELD_URL, "")
+                    val title = obj.optString(FIELD_TITLE, url)
+                    if (id.isNotBlank() && url.isNotBlank()) {
+                        add(HomeShortcut(id = id, title = title, url = url))
+                    }
+                }
+            }
+        }.getOrDefault(DEFAULT_SHORTCUTS)
+    }
+
+    private fun saveShortcuts(items: List<HomeShortcut>) {
+        val array = JSONArray()
+        for (item in items) {
+            array.put(
+                JSONObject().apply {
+                    put(FIELD_ID, item.id)
+                    put(FIELD_TITLE, item.title)
+                    put(FIELD_URL, item.url)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_SHORTCUTS, array.toString()).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "orbit_browser_storage"
+        private const val WALLPAPER_FILE_NAME = "homepage_wallpaper.jpg"
+        private const val LEGACY_DEFAULT_HOME_PAGE = "https://en.m.wikipedia.org"
         private const val KEY_BOOKMARKS = "bookmarks"
         private const val KEY_HISTORY = "history"
         private const val KEY_SETTINGS = "settings"
+        private const val KEY_SHORTCUTS = "home_shortcuts"
         private const val KEY_HTTPS_ONLY = "https_only"
         private const val KEY_TRACKER_BLOCKING = "tracker_blocking"
 
+        private const val FIELD_ID = "id"
         private const val FIELD_URL = "url"
         private const val FIELD_TITLE = "title"
         private const val FIELD_CREATED_AT = "createdAt"
@@ -315,6 +447,20 @@ class BrowserStorage(context: Context) {
         private const val FIELD_COMPACT_TOOLBAR = "compactToolbar"
         private const val FIELD_SEARCH_ENGINE = "searchEngine"
         private const val FIELD_HOME_PAGE_URL = "homePageUrl"
+        private const val FIELD_HOMEPAGE_IMAGE_PATH = "homepageImagePath"
+        private const val FIELD_HOMEPAGE_DIMMING = "homepageDimming"
+        private const val FIELD_HOMEPAGE_BLUR_DP = "homepageBlurDp"
+        private const val FIELD_HOMEPAGE_FULL_BRIGHTNESS = "homepageFullBrightness"
+        private const val FIELD_SHOW_HOME_SHORTCUTS = "showHomeShortcuts"
+        private const val FIELD_SHOW_HOME_QUICK_ACTIONS = "showHomeQuickActions"
+        private const val FIELD_SHOW_HOME_GREETING = "showHomeGreeting"
+
+        private val DEFAULT_SHORTCUTS = listOf(
+            HomeShortcut("default-ddg", "DuckDuckGo", "https://duckduckgo.com"),
+            HomeShortcut("default-github", "GitHub", "https://github.com"),
+            HomeShortcut("default-yt", "YouTube", "https://m.youtube.com"),
+            HomeShortcut("default-wiki", "Wikipedia", "https://en.m.wikipedia.org"),
+        )
 
         const val MAX_HISTORY_ITEMS = 200
 

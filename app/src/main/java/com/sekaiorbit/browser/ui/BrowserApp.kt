@@ -157,6 +157,7 @@ fun BrowserApp(
     val bookmarks by browserStorage.bookmarks.collectAsState()
     val history by browserStorage.history.collectAsState()
     val settings by browserStorage.settings.collectAsState()
+    val shortcuts by browserStorage.shortcuts.collectAsState()
 
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
@@ -180,6 +181,7 @@ fun BrowserApp(
     var tabSlideDirection by remember { mutableIntStateOf(1) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
     var showSettingsScreen by remember { mutableStateOf(false) }
+    var initialSettingsPage by remember { mutableStateOf(SettingsPage.HUB) }
     var showClearDataConfirm by remember { mutableStateOf(false) }
     var showCloseAllTabsConfirm by remember { mutableStateOf(false) }
 
@@ -398,12 +400,26 @@ fun BrowserApp(
                         if (isHomePage) {
                             HomePage(
                                 settings = settings,
+                                shortcuts = shortcuts,
                                 bookmarks = bookmarks,
                                 onSearchTap = { urlFocusRequester.requestFocus() },
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
-                                onOpenSettings = { showSettingsScreen = true },
+                                onOpenSettings = {
+                                    initialSettingsPage = SettingsPage.HUB
+                                    showSettingsScreen = true
+                                },
+                                onOpenHomepageSettings = {
+                                    initialSettingsPage = SettingsPage.HOMEPAGE
+                                    showSettingsScreen = true
+                                },
+                                onAddShortcut = { title, url ->
+                                    browserStorage.addShortcut(title, url)
+                                },
+                                onRemoveShortcut = { id ->
+                                    browserStorage.removeShortcut(id)
+                                },
                                 onOpenUrl = { url -> engineAdapter.loadUrl(url) },
                             )
                         } else if (pageState.isCrashed || pageState.loadError != null) {
@@ -491,6 +507,7 @@ fun BrowserApp(
                                 },
                                 onOpenSettings = {
                                     activeSheet = null
+                                    initialSettingsPage = SettingsPage.HUB
                                     showSettingsScreen = true
                                 },
                             )
@@ -536,6 +553,7 @@ fun BrowserApp(
                 SettingsScreen(
                     settings = settings,
                     engineVersion = engineAdapter.engineVersion,
+                    initialPage = initialSettingsPage,
                     onUpdateSettings = { transform ->
                         browserStorage.updateSettings(transform)
                         val updated = browserStorage.settings.value
@@ -545,6 +563,17 @@ fun BrowserApp(
                             javaScriptEnabled = updated.javaScriptEnabled,
                             desktopMode = updated.desktopMode,
                         )
+                    },
+                    onSaveWallpaperUri = { uri ->
+                        val saved = browserStorage.saveHomepageWallpaper(uri)
+                        if (!saved) {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Couldn't load selected image")
+                            }
+                        }
+                    },
+                    onClearWallpaper = {
+                        browserStorage.clearHomepageWallpaper()
                     },
                     onRequestClearData = {
                         showClearDataConfirm = true

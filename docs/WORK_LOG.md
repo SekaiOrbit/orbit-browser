@@ -127,6 +127,13 @@ Entry format:
 ## 2026-12-25, Antigravity, Home Page & Full-Screen Settings Hub UI redesign
 - What changed: added `material-icons-extended` (Apache-2.0); created `HomePage.kt` (app icon badge, time greeting, centered pill search bar, 4 quick-action tiles, Favorites card); rewrote `SettingsSheet.kt` into a full-screen `SettingsScreen` Hub + 7 sub-pages (`Browser`, `Look & Feel`, `Privacy & Security`, `Site Settings`, `Downloads`, `Data Saver`, `About & Credits`) with `24.dp` grouped cards and `12.dp` icon tiles; added Home button and `HomePage`/`SettingsScreen` wiring in `BrowserApp.kt`.
 - Files: gradle/libs.versions.toml, app/build.gradle.kts, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/ARCHITECTURE.md, docs/WORK_LOG.md.
-- Tested: verified zero `org.mozilla.geckoview` imports in `ui/`; pending GitHub Actions CI run on `main`.
+- Tested: verified zero `org.mozilla.geckoview` imports in `ui/`; GitHub Actions CI run `51802224004` passed.
+- Decisions made: none.
+- Open problems / next step: verify CI passes and test the `arm64-v8a` release APK on phone.
+
+## 2026-12-25, Antigravity, Home screen default, speed-dial shortcuts & wallpaper customization
+- What changed: replaced Wikipedia default URL with `about:blank` (native Home screen) across `BrowserSettings`, `EngineAdapter`, and `SettingsScreen`; added custom gallery wallpaper (`saveHomepageWallpaper`, `clearHomepageWallpaper`), image dimming & blur sliders, full-brightness toggle, and speed-dial shortcuts (`HomeShortcut`, `addShortcut`, `removeShortcut`, 5-column grid with `+` and long-press remove) in `HomePage.kt` and `SettingsPage.HOMEPAGE`.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify CI passes and test the `arm64-v8a` release APK on phone.

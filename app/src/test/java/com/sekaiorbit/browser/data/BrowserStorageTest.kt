@@ -2,6 +2,7 @@ package com.sekaiorbit.browser.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,7 +21,13 @@ class BrowserStorageTest {
         assertFalse(defaults.toolbarAtBottom)
         assertFalse(defaults.compactToolbar)
         assertEquals(SearchEngine.DUCKDUCKGO, defaults.searchEngine)
+        assertEquals("about:blank", BrowserSettings.DEFAULT_HOME_PAGE)
         assertEquals(BrowserSettings.DEFAULT_HOME_PAGE, defaults.homePageUrl)
+        assertNull(defaults.homepageImagePath)
+        assertFalse(defaults.homepageFullBrightness)
+        assertTrue(defaults.showHomeShortcuts)
+        assertTrue(defaults.showHomeQuickActions)
+        assertTrue(defaults.showHomeGreeting)
     }
 
     @Test

@@ -1,7 +1,12 @@
 package com.sekaiorbit.browser.ui
 
+import android.graphics.BitmapFactory
+import android.os.Build
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,41 +30,76 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sekaiorbit.browser.branding.AppBranding
 import com.sekaiorbit.browser.data.BookmarkItem
 import com.sekaiorbit.browser.data.BrowserSettings
+import com.sekaiorbit.browser.data.HomeShortcut
+import com.sekaiorbit.browser.security.UrlInputResolver
+import java.io.File
 import java.util.Calendar
 
 /**
- * Clean Material You home / new-tab surface shown when no page or `about:blank` is loaded.
+ * Customizable Material You home / new-tab surface shown when no page or `about:blank` is loaded.
+ * Supports custom gallery wallpaper with blur/dimming, speed-dial shortcuts, quick actions, and favorites.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomePage(
     settings: BrowserSettings,
+    shortcuts: List<HomeShortcut>,
     bookmarks: List<BookmarkItem>,
     onSearchTap: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHomepageSettings: () -> Unit,
+    onAddShortcut: (title: String, url: String) -> Unit,
+    onRemoveShortcut: (id: String) -> Unit,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptic = LocalHapticFeedback.current
+    var showAddShortcutDialog by remember { mutableStateOf(false) }
+    var shortcutToDelete by remember { mutableStateOf<HomeShortcut?>(null) }
+
+    val wallpaperBitmap = remember(settings.homepageImagePath) {
+        settings.homepageImagePath
+            ?.takeIf { it.isNotBlank() && File(it).exists() }
+            ?.let { path -> runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
+    }
+    val hasWallpaper = wallpaperBitmap != null
+
     val greeting = remember {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
@@ -68,202 +109,400 @@ fun HomePage(
         }
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(MaterialTheme.colorScheme.background),
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.size(56.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Filled.Public,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp),
-                )
+        if (wallpaperBitmap != null) {
+            val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && settings.homepageBlurDp > 0f) {
+                Modifier.blur(settings.homepageBlurDp.dp)
+            } else {
+                Modifier
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = greeting,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = AppBranding.APP_NAME,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .clickable(onClick = onSearchTap),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Image(
+                bitmap = wallpaperBitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 18.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Search ${settings.searchEngine.label} or type URL",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    .then(blurModifier),
+            )
+            if (!settings.homepageFullBrightness && settings.homepageDimming > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = settings.homepageDimming.coerceIn(0f, 0.85f))),
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            QuickActionTile(
-                icon = Icons.Filled.Bookmark,
-                label = "Bookmarks",
-                onClick = onOpenBookmarks,
-            )
-            QuickActionTile(
-                icon = Icons.Filled.History,
-                label = "History",
-                onClick = onOpenHistory,
-            )
-            QuickActionTile(
-                icon = Icons.Filled.Download,
-                label = "Downloads",
-                onClick = onOpenDownloads,
-            )
-            QuickActionTile(
-                icon = Icons.Filled.Settings,
-                label = "Settings",
-                onClick = onOpenSettings,
-            )
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(
-            text = "FAVORITES",
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-            color = MaterialTheme.colorScheme.primary,
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, bottom = 8.dp),
-        )
-
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth(),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (bookmarks.isEmpty()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onOpenBookmarks)
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (hasWallpaper) {
+                        Color.Black.copy(alpha = 0.35f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                    IconButton(onClick = onOpenHomepageSettings) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = "Customize home page",
+                            tint = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
                     }
-                    Spacer(modifier = Modifier.width(14.dp))
+                }
+            }
+
+            if (settings.showHomeShortcuts) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ShortcutsGrid(
+                    shortcuts = shortcuts,
+                    hasWallpaper = hasWallpaper,
+                    onShortcutClick = { shortcut -> onOpenUrl(shortcut.url) },
+                    onShortcutLongClick = { shortcut ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        shortcutToDelete = shortcut
+                    },
+                    onAddClick = { showAddShortcutDialog = true },
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            if (settings.showHomeGreeting) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (hasWallpaper) {
+                        Color.Black.copy(alpha = 0.45f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.Public,
+                            contentDescription = null,
+                            tint = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = greeting,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (hasWallpaper) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = AppBranding.APP_NAME,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onBackground,
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+            } else if (hasWallpaper) {
+                Spacer(modifier = Modifier.height(140.dp))
+            }
+
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = if (hasWallpaper) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .clickable(onClick = onSearchTap),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Pin your favorite sites. Tap Bookmarks or search to get started.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "Search ${settings.searchEngine.label} or type URL",
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            } else {
-                val recentBookmarks = bookmarks.take(4)
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    recentBookmarks.forEachIndexed { index, item ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenUrl(item.url) }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.size(40.dp),
+            }
+
+            if (settings.showHomeQuickActions) {
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    HomeQuickActionTile(
+                        icon = Icons.Filled.Bookmark,
+                        label = "Bookmarks",
+                        hasWallpaper = hasWallpaper,
+                        onClick = onOpenBookmarks,
+                    )
+                    HomeQuickActionTile(
+                        icon = Icons.Filled.History,
+                        label = "History",
+                        hasWallpaper = hasWallpaper,
+                        onClick = onOpenHistory,
+                    )
+                    HomeQuickActionTile(
+                        icon = Icons.Filled.Download,
+                        label = "Downloads",
+                        hasWallpaper = hasWallpaper,
+                        onClick = onOpenDownloads,
+                    )
+                    HomeQuickActionTile(
+                        icon = Icons.Filled.Settings,
+                        label = "Settings",
+                        hasWallpaper = hasWallpaper,
+                        onClick = onOpenSettings,
+                    )
+                }
+            }
+
+            if (bookmarks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "FAVORITES",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.primary,
+                    letterSpacing = 1.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                )
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (hasWallpaper) {
+                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    val featured = bookmarks.take(4)
+                    Column {
+                        featured.forEachIndexed { index, item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenUrl(item.url) }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Bookmark,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp),
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Bookmark,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = item.url,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.title.ifBlank { item.url },
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = item.url,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            if (index < featured.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                                 )
                             }
                         }
-                        if (index < recentBookmarks.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddShortcutDialog) {
+        AddShortcutDialog(
+            searchBaseUrl = settings.searchEngine.searchUrlTemplate,
+            onAdd = { title, url ->
+                onAddShortcut(title, url)
+                showAddShortcutDialog = false
+            },
+            onDismiss = { showAddShortcutDialog = false },
+        )
+    }
+
+    shortcutToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { shortcutToDelete = null },
+            title = { Text("Remove shortcut?") },
+            text = { Text("Remove \"${target.title}\" from your Home screen?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRemoveShortcut(target.id)
+                        shortcutToDelete = null
+                    },
+                ) {
+                    Text("Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { shortcutToDelete = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShortcutsGrid(
+    shortcuts: List<HomeShortcut>,
+    hasWallpaper: Boolean,
+    onShortcutClick: (HomeShortcut) -> Unit,
+    onShortcutLongClick: (HomeShortcut) -> Unit,
+    onAddClick: () -> Unit,
+) {
+    val totalItems = shortcuts.map<HomeShortcut, HomeShortcut?> { it } + listOf(null)
+    val rows = totalItems.chunked(5)
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        rows.forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowItems.forEach { shortcut ->
+                    if (shortcut != null) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .combinedClickable(
+                                    onClick = { onShortcutClick(shortcut) },
+                                    onLongClick = { onShortcutLongClick(shortcut) },
+                                )
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (hasWallpaper) {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                modifier = Modifier.size(50.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = shortcut.title.trim().firstOrNull()?.uppercase() ?: "?",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = shortcut.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(onClick = onAddClick)
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (hasWallpaper) {
+                                    Color.Black.copy(alpha = 0.45f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                modifier = Modifier.size(50.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Add,
+                                        contentDescription = "Add shortcut",
+                                        tint = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Add",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
+                }
+                repeat(5 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -271,9 +510,10 @@ fun HomePage(
 }
 
 @Composable
-private fun QuickActionTile(
+private fun HomeQuickActionTile(
     icon: ImageVector,
     label: String,
+    hasWallpaper: Boolean,
     onClick: () -> Unit,
 ) {
     Column(
@@ -281,27 +521,83 @@ private fun QuickActionTile(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(4.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.size(56.dp),
+            color = if (hasWallpaper) {
+                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            modifier = Modifier.size(52.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
     }
+}
+
+@Composable
+private fun AddShortcutDialog(
+    searchBaseUrl: String,
+    onAdd: (title: String, url: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var urlInput by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add shortcut") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Name") },
+                    placeholder = { Text("GitHub") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = urlInput,
+                    onValueChange = { urlInput = it },
+                    label = { Text("URL") },
+                    placeholder = { Text("https://github.com") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val resolved = UrlInputResolver.resolve(urlInput, searchBaseUrl)
+                    onAdd(title.ifBlank { resolved }, resolved)
+                },
+                enabled = urlInput.isNotBlank(),
+            ) {
+                Text("Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
 }
