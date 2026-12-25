@@ -174,6 +174,12 @@ class EnginePageStateTest {
                 forceZoom: Boolean
             ) = Unit
 
+            override fun applyDataSaverSettings(
+                dataSaver: Boolean,
+                disableImages: Boolean,
+                disableAutoplay: Boolean
+            ) = Unit
+
             override fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>) = Unit
 
             override fun printCurrentPage(activityContext: Context) = Unit

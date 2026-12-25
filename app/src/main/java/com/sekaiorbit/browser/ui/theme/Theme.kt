@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.sekaiorbit.browser.data.ColorPalette
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF475D92),
@@ -49,20 +50,85 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHigh = Color(0xFF282A30),
 )
 
+private fun paletteColors(palette: ColorPalette, darkTheme: Boolean) = when (palette) {
+    ColorPalette.DEFAULT -> if (darkTheme) DarkColors else LightColors
+    ColorPalette.OCEAN -> if (darkTheme) {
+        darkColorScheme(
+            primary = Color(0xFF7AD5DF),
+            onPrimary = Color(0xFF00363C),
+            primaryContainer = Color(0xFF004F57),
+            onPrimaryContainer = Color(0xFF9DF0FA),
+        )
+    } else {
+        lightColorScheme(
+            primary = Color(0xFF006873),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFF9DF0FA),
+            onPrimaryContainer = Color(0xFF001F24),
+        )
+    }
+    ColorPalette.FOREST -> if (darkTheme) {
+        darkColorScheme(
+            primary = Color(0xFF8CD89E),
+            onPrimary = Color(0xFF003919),
+            primaryContainer = Color(0xFF08522B),
+            onPrimaryContainer = Color(0xFFA7F5B9),
+        )
+    } else {
+        lightColorScheme(
+            primary = Color(0xFF226B3F),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFA7F5B9),
+            onPrimaryContainer = Color(0xFF00210D),
+        )
+    }
+    ColorPalette.SUNSET -> if (darkTheme) {
+        darkColorScheme(
+            primary = Color(0xFFFFB77C),
+            onPrimary = Color(0xFF4D2700),
+            primaryContainer = Color(0xFF6D3900),
+            onPrimaryContainer = Color(0xFFFFDCC2),
+        )
+    } else {
+        lightColorScheme(
+            primary = Color(0xFF8F4E00),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFFFDCC2),
+            onPrimaryContainer = Color(0xFF2E1500),
+        )
+    }
+    ColorPalette.ROSE -> if (darkTheme) {
+        darkColorScheme(
+            primary = Color(0xFFFFB0C8),
+            onPrimary = Color(0xFF5E1133),
+            primaryContainer = Color(0xFF7B294A),
+            onPrimaryContainer = Color(0xFFFFD9E2),
+        )
+    } else {
+        lightColorScheme(
+            primary = Color(0xFF984061),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFFFD9E2),
+            onPrimaryContainer = Color(0xFF3E001D),
+        )
+    }
+}
+
 @Composable
 fun OrbitTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     amoledDark: Boolean = false,
+    colorPalette: ColorPalette = ColorPalette.DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val baseScheme = when {
+        colorPalette != ColorPalette.DEFAULT -> paletteColors(colorPalette, darkTheme)
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColors
-        else -> LightColors
+        else -> paletteColors(ColorPalette.DEFAULT, darkTheme)
     }
     val colorScheme = if (darkTheme && amoledDark) {
         baseScheme.copy(

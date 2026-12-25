@@ -79,6 +79,7 @@ import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.branding.AppBranding
 import com.sekaiorbit.browser.data.BlockerCategory
 import com.sekaiorbit.browser.data.BrowserSettings
+import com.sekaiorbit.browser.data.ColorPalette
 import com.sekaiorbit.browser.data.SearchEngine
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.engine.EngineExtension
@@ -412,7 +413,12 @@ fun SettingsScreen(
                     }
 
                     SettingsPage.DATA_SAVER -> {
-                        item { DataSaverSettingsPage() }
+                        item {
+                            DataSaverSettingsPage(
+                                settings = settings,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
                     }
 
                     SettingsPage.ABOUT -> {
@@ -746,13 +752,23 @@ private fun LookAndFeelSettingsPage(
             )
         }
 
-        SettingsSectionHeader("Upcoming")
+        SettingsSectionHeader("Color Palette")
         SettingsCardGroup {
-            SettingsPlaceholderRow(
-                icon = Icons.Filled.Palette,
-                title = "Custom Themes",
-                subtitle = "Additional curated color palettes",
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ColorPalette.entries.forEach { palette ->
+                    FilterChip(
+                        selected = settings.colorPalette == palette,
+                        onClick = { onUpdateSettings { it.copy(colorPalette = palette) } },
+                        label = { Text(palette.label) },
+                    )
+                }
+            }
         }
     }
 }
@@ -1030,38 +1046,57 @@ private fun DownloadsSettingsPage(
             )
         }
 
-        SettingsSectionHeader("Upcoming")
+        SettingsSectionHeader("Organization")
         SettingsCardGroup {
-            SettingsPlaceholderRow(
+            SettingsSwitchRow(
                 icon = Icons.Filled.Download,
                 title = "Categorize Downloads",
-                subtitle = "Sort files into subfolders by type",
+                subtitle = "Sort downloaded files into Orbit/<Type> subfolders",
+                checked = settings.categorizeDownloads,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(categorizeDownloads = checked) }
+                },
             )
         }
     }
 }
 
 @Composable
-private fun DataSaverSettingsPage() {
+private fun DataSaverSettingsPage(
+    settings: BrowserSettings,
+    onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsSectionHeader("Upcoming")
+        SettingsSectionHeader("Bandwidth & Media")
         SettingsCardGroup {
-            SettingsPlaceholderRow(
+            SettingsSwitchRow(
                 icon = Icons.Filled.Speed,
                 title = "Data Saver",
-                subtitle = "Reduce mobile data usage",
+                subtitle = "Automatically block images and autoplay to save mobile data",
+                checked = settings.dataSaver,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(dataSaver = checked) }
+                },
             )
             SettingsCardDivider()
-            SettingsPlaceholderRow(
+            SettingsSwitchRow(
                 icon = Icons.Filled.Public,
                 title = "Disable Images",
-                subtitle = "Skip loading images on slow networks",
+                subtitle = "Block image loading on pages",
+                checked = settings.disableImages || settings.dataSaver,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(disableImages = checked) }
+                },
             )
             SettingsCardDivider()
-            SettingsPlaceholderRow(
+            SettingsSwitchRow(
                 icon = Icons.Filled.Videocam,
                 title = "Disable Autoplay",
-                subtitle = "Prevent media from playing automatically",
+                subtitle = "Prevent audio and video from playing automatically",
+                checked = settings.disableAutoplay || settings.dataSaver,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(disableAutoplay = checked) }
+                },
             )
         }
     }

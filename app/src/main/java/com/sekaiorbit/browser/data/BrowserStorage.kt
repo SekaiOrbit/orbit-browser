@@ -36,6 +36,17 @@ data class HistoryItem(
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
+ * Curated color palettes for Orbit Browser when Dynamic Color is off or overridden.
+ */
+enum class ColorPalette(val label: String) {
+    DEFAULT("Orbit Blue"),
+    OCEAN("Ocean Teal"),
+    FOREST("Forest Green"),
+    SUNSET("Sunset Amber"),
+    ROSE("Roseberry"),
+}
+
+/**
  * Supported default search engines and their query URL prefixes.
  */
 enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
@@ -60,6 +71,7 @@ data class BrowserSettings(
     val javaScriptEnabled: Boolean = true,
     val desktopMode: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val colorPalette: ColorPalette = ColorPalette.DEFAULT,
     val amoledDark: Boolean = false,
     val dynamicColor: Boolean = true,
     val toolbarAtBottom: Boolean = false,
@@ -82,6 +94,10 @@ data class BrowserSettings(
     val quickDownload: Boolean = false,
     val downloadWifiOnly: Boolean = false,
     val keepScreenOnDownloads: Boolean = false,
+    val categorizeDownloads: Boolean = false,
+    val dataSaver: Boolean = false,
+    val disableImages: Boolean = false,
+    val disableAutoplay: Boolean = false,
     val developerModeExtensions: Boolean = false,
 ) {
     companion object {
@@ -328,6 +344,11 @@ class BrowserStorage(context: Context) {
                 val themeMode = runCatching {
                     ThemeMode.valueOf(obj.optString(FIELD_THEME_MODE, ThemeMode.SYSTEM.name))
                 }.getOrDefault(ThemeMode.SYSTEM)
+                val colorPalette = runCatching {
+                    ColorPalette.valueOf(
+                        obj.optString(FIELD_COLOR_PALETTE, ColorPalette.DEFAULT.name)
+                    )
+                }.getOrDefault(ColorPalette.DEFAULT)
                 val searchEngine = runCatching {
                     SearchEngine.valueOf(
                         obj.optString(FIELD_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO.name)
@@ -350,6 +371,7 @@ class BrowserStorage(context: Context) {
                     javaScriptEnabled = obj.optBoolean(FIELD_JAVASCRIPT_ENABLED, true),
                     desktopMode = obj.optBoolean(FIELD_DESKTOP_MODE, false),
                     themeMode = themeMode,
+                    colorPalette = colorPalette,
                     amoledDark = obj.optBoolean(FIELD_AMOLED_DARK, false),
                     dynamicColor = obj.optBoolean(FIELD_DYNAMIC_COLOR, true),
                     toolbarAtBottom = obj.optBoolean(FIELD_TOOLBAR_AT_BOTTOM, false),
@@ -372,6 +394,10 @@ class BrowserStorage(context: Context) {
                     quickDownload = obj.optBoolean(FIELD_QUICK_DOWNLOAD, false),
                     downloadWifiOnly = obj.optBoolean(FIELD_DOWNLOAD_WIFI_ONLY, false),
                     keepScreenOnDownloads = obj.optBoolean(FIELD_KEEP_SCREEN_ON_DOWNLOADS, false),
+                    categorizeDownloads = obj.optBoolean(FIELD_CATEGORIZE_DOWNLOADS, false),
+                    dataSaver = obj.optBoolean(FIELD_DATA_SAVER, false),
+                    disableImages = obj.optBoolean(FIELD_DISABLE_IMAGES, false),
+                    disableAutoplay = obj.optBoolean(FIELD_DISABLE_AUTOPLAY, false),
                     developerModeExtensions = obj.optBoolean(FIELD_DEVELOPER_MODE_EXTENSIONS, false),
                 )
             }.getOrDefault(BrowserSettings())
@@ -390,6 +416,7 @@ class BrowserStorage(context: Context) {
             put(FIELD_JAVASCRIPT_ENABLED, settings.javaScriptEnabled)
             put(FIELD_DESKTOP_MODE, settings.desktopMode)
             put(FIELD_THEME_MODE, settings.themeMode.name)
+            put(FIELD_COLOR_PALETTE, settings.colorPalette.name)
             put(FIELD_AMOLED_DARK, settings.amoledDark)
             put(FIELD_DYNAMIC_COLOR, settings.dynamicColor)
             put(FIELD_TOOLBAR_AT_BOTTOM, settings.toolbarAtBottom)
@@ -412,6 +439,10 @@ class BrowserStorage(context: Context) {
             put(FIELD_QUICK_DOWNLOAD, settings.quickDownload)
             put(FIELD_DOWNLOAD_WIFI_ONLY, settings.downloadWifiOnly)
             put(FIELD_KEEP_SCREEN_ON_DOWNLOADS, settings.keepScreenOnDownloads)
+            put(FIELD_CATEGORIZE_DOWNLOADS, settings.categorizeDownloads)
+            put(FIELD_DATA_SAVER, settings.dataSaver)
+            put(FIELD_DISABLE_IMAGES, settings.disableImages)
+            put(FIELD_DISABLE_AUTOPLAY, settings.disableAutoplay)
             put(FIELD_DEVELOPER_MODE_EXTENSIONS, settings.developerModeExtensions)
         }
         prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
@@ -467,6 +498,11 @@ class BrowserStorage(context: Context) {
         private const val FIELD_VISITED_AT = "visitedAt"
 
         private const val FIELD_HTTPS_ONLY = "httpsOnly"
+        private const val FIELD_COLOR_PALETTE = "colorPalette"
+        private const val FIELD_CATEGORIZE_DOWNLOADS = "categorizeDownloads"
+        private const val FIELD_DATA_SAVER = "dataSaver"
+        private const val FIELD_DISABLE_IMAGES = "disableImages"
+        private const val FIELD_DISABLE_AUTOPLAY = "disableAutoplay"
         private const val FIELD_DEVELOPER_MODE_EXTENSIONS = "developerModeExtensions"
         private const val FIELD_TRACKER_BLOCKING = "trackerBlocking"
         private const val FIELD_JAVASCRIPT_ENABLED = "javaScriptEnabled"

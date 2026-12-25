@@ -9,8 +9,14 @@
   },
   "permissions": [
     "nativeMessaging",
-    "geckoViewAddons"
+    "geckoViewAddons",
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>"
   ],
+  "background": {
+    "scripts": ["background.js"]
+  },
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

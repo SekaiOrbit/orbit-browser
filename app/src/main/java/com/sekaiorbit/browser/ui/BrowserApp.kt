@@ -255,7 +255,12 @@ fun BrowserApp(
         }
     }
 
-    LaunchedEffect(downloadRequest, settings.quickDownload, settings.downloadWifiOnly) {
+    LaunchedEffect(
+        downloadRequest,
+        settings.quickDownload,
+        settings.downloadWifiOnly,
+        settings.categorizeDownloads,
+    ) {
         val req = downloadRequest
         if (req != null && settings.quickDownload) {
             downloadRepository.enqueueDownload(
@@ -263,6 +268,7 @@ fun BrowserApp(
                 fileName = req.fileName,
                 mimeType = req.mimeType,
                 wifiOnly = settings.downloadWifiOnly,
+                categorize = settings.categorizeDownloads,
             )
             engineAdapter.clearDownloadRequest()
             snackbarHostState.showSnackbar("Downloading ${req.fileName}")
@@ -321,6 +327,7 @@ fun BrowserApp(
         darkTheme = darkTheme,
         dynamicColor = settings.dynamicColor,
         amoledDark = settings.amoledDark,
+        colorPalette = settings.colorPalette,
     ) {
         Surface(
             modifier = if (pageState.isFullScreen) {
@@ -759,6 +766,11 @@ fun BrowserApp(
                             fontSizePercent = updated.fontSizePercent,
                             forceZoom = updated.forceZoom,
                         )
+                        engineAdapter.applyDataSaverSettings(
+                            dataSaver = updated.dataSaver,
+                            disableImages = updated.disableImages,
+                            disableAutoplay = updated.disableAutoplay,
+                        )
                     },
                     onToggleBlockerMaster = { enabled ->
                         websiteBlockerRepository.setMasterEnabled(enabled)
@@ -933,6 +945,7 @@ fun BrowserApp(
                                 fileName = req.fileName,
                                 mimeType = req.mimeType,
                                 wifiOnly = settings.downloadWifiOnly,
+                                categorize = settings.categorizeDownloads,
                             )
                             engineAdapter.clearDownloadRequest()
                         },

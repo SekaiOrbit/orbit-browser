@@ -104,6 +104,11 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private val loadedExtensions = mutableMapOf<String, WebExtension>()
     private var readerExtension: WebExtension? = null
+    private var saverPort: WebExtension.Port? = null
+    @Volatile
+    private var currentDisableImages: Boolean = false
+    @Volatile
+    private var currentDisableAutoplay: Boolean = false
 
     init {
         val initialTab = createTabRecord()
@@ -155,6 +160,31 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 if (ext != null) {
                     readerExtension = ext
                     tabs.forEach { attachReaderDelegate(it, ext) }
+                    ext.setMessageDelegate(
+                        object : WebExtension.MessageDelegate {
+                            override fun onConnect(port: WebExtension.Port) {
+                                saverPort = port
+                                port.setDelegate(
+                                    object : WebExtension.PortDelegate {
+                                        override fun onPortMessage(
+                                            message: Any,
+                                            port: WebExtension.Port,
+                                        ) = Unit
+
+                                        override fun onDisconnect(port: WebExtension.Port) {
+                                            if (saverPort == port) {
+                                                saverPort = null
+                                            }
+                                        }
+                                    },
+                                )
+                                port.postMessage(
+                                    JSONObject().put("disableImages", currentDisableImages),
+                                )
+                            }
+                        },
+                        "orbitSaver",
+                    )
                 }
             }
         refreshExtensions()
@@ -444,10 +474,19 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 session: GeckoSession,
                 perm: GeckoSession.PermissionDelegate.ContentPermission
             ): GeckoResult<Int> {
-                if (perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE) {
-                    return GeckoResult.fromValue(
-                        GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
-                    )
+                if (perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE ||
+                    perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE
+                ) {
+                    val decision = when {
+                        currentDisableAutoplay ->
+                            GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
+                        perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE ->
+                            GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                        else -> null
+                    }
+                    if (decision != null) {
+                        return GeckoResult.fromValue(decision)
+                    }
                 }
                 val result = GeckoResult<Int>()
                 val permissionLabel = when (perm.permission) {
@@ -783,6 +822,16 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun clearReaderArticle() {
         _readerArticle.value = null
+    }
+
+    override fun applyDataSaverSettings(
+        dataSaver: Boolean,
+        disableImages: Boolean,
+        disableAutoplay: Boolean,
+    ) {
+        currentDisableImages = dataSaver || disableImages
+        currentDisableAutoplay = dataSaver || disableAutoplay
+        saverPort?.postMessage(JSONObject().put("disableImages", currentDisableImages))
     }
 
     override fun refreshExtensions() {

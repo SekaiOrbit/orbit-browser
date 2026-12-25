@@ -36,4 +36,15 @@ class DownloadSanitizerTest {
         assertEquals("download", DownloadRepository.sanitizeFileName("."))
         assertEquals("download", DownloadRepository.sanitizeFileName(".."))
     }
+
+    @Test
+    fun resolveSubfolder_categorizesByMimeAndExtension() {
+        assertEquals("Orbit/Images", DownloadRepository.resolveSubfolder("photo.png", "image/png"))
+        assertEquals("Orbit/Videos", DownloadRepository.resolveSubfolder("clip.mp4", null))
+        assertEquals("Orbit/Audio", DownloadRepository.resolveSubfolder("track.mp3", "audio/mpeg"))
+        assertEquals("Orbit/Documents", DownloadRepository.resolveSubfolder("doc.pdf", "application/pdf"))
+        assertEquals("Orbit/Archives", DownloadRepository.resolveSubfolder("bundle.zip", null))
+        assertEquals("Orbit/Apps", DownloadRepository.resolveSubfolder("app.apk", null))
+        assertEquals("Orbit/Other", DownloadRepository.resolveSubfolder("data.bin", null))
+    }
 }

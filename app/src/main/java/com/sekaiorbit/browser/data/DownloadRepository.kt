@@ -42,12 +42,18 @@ class DownloadRepository(context: Context) {
         fileName: String,
         mimeType: String?,
         wifiOnly: Boolean = false,
+        categorize: Boolean = false,
     ): Long {
         val safeName = sanitizeFileName(fileName)
+        val destinationSubPath = if (categorize) {
+            "${resolveSubfolder(safeName, mimeType)}/$safeName"
+        } else {
+            safeName
+        }
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             setTitle(safeName)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
+            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, destinationSubPath)
             setAllowedOverMetered(!wifiOnly)
             if (!mimeType.isNullOrBlank()) {
                 setMimeType(mimeType)
@@ -100,6 +106,30 @@ class DownloadRepository(context: Context) {
                 "download"
             } else {
                 sanitized
+            }
+        }
+
+        /**
+         * Maps a filename and optional MIME type to an organized `Orbit/<Category>` subfolder.
+         */
+        fun resolveSubfolder(fileName: String, mimeType: String?): String {
+            val ext = fileName.substringAfterLast('.', "").lowercase()
+            val mime = mimeType?.lowercase().orEmpty()
+            return when {
+                mime.startsWith("image/") || ext in setOf("jpg", "jpeg", "png", "webp", "gif", "svg") ->
+                    "Orbit/Images"
+                mime.startsWith("video/") || ext in setOf("mp4", "mkv", "webm", "mov", "avi") ->
+                    "Orbit/Videos"
+                mime.startsWith("audio/") || ext in setOf("mp3", "wav", "flac", "ogg", "m4a") ->
+                    "Orbit/Audio"
+                mime == "application/pdf" || mime.startsWith("text/") ||
+                    ext in setOf("pdf", "doc", "docx", "txt", "epub", "csv") ->
+                    "Orbit/Documents"
+                ext in setOf("zip", "rar", "7z", "tar", "gz") ->
+                    "Orbit/Archives"
+                mime == "application/vnd.android.package-archive" || ext == "apk" ->
+                    "Orbit/Apps"
+                else -> "Orbit/Other"
             }
         }
     }

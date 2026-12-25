@@ -80,6 +80,11 @@ class MainActivity : ComponentActivity() {
             fontSizePercent = initialSettings.fontSizePercent,
             forceZoom = initialSettings.forceZoom,
         )
+        engineAdapter.applyDataSaverSettings(
+            dataSaver = initialSettings.dataSaver,
+            disableImages = initialSettings.disableImages,
+            disableAutoplay = initialSettings.disableAutoplay,
+        )
 
         val initialBlocker = websiteBlockerRepository.state.value
         engineAdapter.setDomainBlocklist(

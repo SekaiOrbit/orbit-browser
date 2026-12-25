@@ -253,6 +253,13 @@ interface EngineAdapter {
         forceZoom: Boolean,
     )
 
+    /** Applies Data Saver, image blocking, and autoplay blocking settings. */
+    fun applyDataSaverSettings(
+        dataSaver: Boolean,
+        disableImages: Boolean,
+        disableAutoplay: Boolean,
+    )
+
     /** Updates the Website Blocker domain list and enabled flag. */
     fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>)
 
