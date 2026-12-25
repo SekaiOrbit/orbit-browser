@@ -68,6 +68,9 @@ class EnginePageStateTest {
             private val _pageState = MutableStateFlow(EnginePageState())
             override val pageState: StateFlow<EnginePageState> = _pageState.asStateFlow()
 
+            private val _tabsState = MutableStateFlow(EngineTabsState())
+            override val tabsState: StateFlow<EngineTabsState> = _tabsState.asStateFlow()
+
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")
             }
@@ -77,6 +80,12 @@ class EnginePageStateTest {
                     it.copy(currentUrl = url, progress = 10, isLoading = true)
                 }
             }
+
+            override fun newTab(url: String): String = "tab-1"
+
+            override fun selectTab(tabId: String) = Unit
+
+            override fun closeTab(tabId: String) = Unit
 
             override fun goBack() {
                 _pageState.update { it.copy(canGoBack = false, canGoForward = true) }

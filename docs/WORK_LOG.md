@@ -50,6 +50,13 @@ Entry format:
 ## 2026-12-25, Antigravity (subagents + Head Reviewer), M1b navigation & arm64-v8a release APK
 - What changed: configured `arm64-v8a` ABI filter and signed `release` APK output in CI; added `canGoBack`, `canGoForward`, `goBack()`, `goForward()`, `reload()`, `stop()`, and `NavigationDelegate` to `engine/`; added `UrlInputResolver` in `security/`; added Material 3 address bar, search, back/forward/reload/stop buttons, and `BackHandler` in `BrowserApp.kt`.
 - Files: app/build.gradle.kts, gradle/libs.versions.toml, .github/workflows/android-ci.yml, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/security/UrlInputResolver.kt, app/src/test/java/com/sekaiorbit/browser/security/UrlInputResolverTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; GitHub Actions CI run `51789564070` passed (103 MB `arm64-v8a` release APKs, verified on phone).
+- Decisions made: none.
+- Open problems / next step: proceed to M1c (tabs) + Material You UI refresh.
+
+## 2026-12-25, Antigravity (subagents + Head Reviewer), M1c multi-tab support & Material You UI
+- What changed: added multi-tab session management (`EngineTab`, `EngineTabsState`, `newTab`, `selectTab`, `closeTab`) in `engine/`; upgraded `Theme.kt` to Material You dynamic color (with calm non-neon fallback); redesigned `BrowserApp.kt` with a pill address bar, tab count badge, and `ModalBottomSheet` tab switcher.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/test/java/com/sekaiorbit/browser/engine/EngineTabsStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/theme/Theme.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: Head Reviewer approved; pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify `arm64-v8a` release APK installs and M1b works on phone, then proceed to M1c (tabs).
+- Open problems / next step: verify CI passes, then proceed to M3 (permissions & safe external links).

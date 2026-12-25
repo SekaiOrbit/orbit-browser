@@ -17,6 +17,25 @@ data class EnginePageState(
 )
 
 /**
+ * Represents a single browser tab managed by [EngineAdapter].
+ */
+data class EngineTab(
+    val id: String,
+    val state: EnginePageState = EnginePageState(),
+)
+
+/**
+ * Snapshot of all open tabs and the currently active tab ID.
+ */
+data class EngineTabsState(
+    val tabs: List<EngineTab> = emptyList(),
+    val activeTabId: String? = null,
+) {
+    val activeTab: EngineTab?
+        get() = tabs.firstOrNull { it.id == activeTabId }
+}
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -24,11 +43,23 @@ interface EngineAdapter {
     /** Observable state of the active page (URL, title, progress, loading status). */
     val pageState: StateFlow<EnginePageState>
 
+    /** Observable state of all open tabs and the active tab selection. */
+    val tabsState: StateFlow<EngineTabsState>
+
     /** Creates and returns the Android View that renders the active web session. */
     fun createView(context: Context): View
 
     /** Loads the given URL in the active session. */
     fun loadUrl(url: String)
+
+    /** Opens a new tab, makes it active, loads [url], and returns its tab ID. */
+    fun newTab(url: String = "https://en.m.wikipedia.org"): String
+
+    /** Switches the active tab to [tabId]. */
+    fun selectTab(tabId: String)
+
+    /** Closes [tabId]; if it was the last tab, opens a fresh default tab. */
+    fun closeTab(tabId: String)
 
     /** Navigates back in session history if possible. */
     fun goBack()
