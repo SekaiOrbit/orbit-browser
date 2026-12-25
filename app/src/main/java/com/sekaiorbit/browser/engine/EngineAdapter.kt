@@ -18,7 +18,8 @@ data class EnginePageState(
     val isFullScreen: Boolean = false,
     val isCrashed: Boolean = false,
     val loadError: String? = null,
-    val isSecure: Boolean = false
+    val isSecure: Boolean = false,
+    val isPrivate: Boolean = false,
 )
 
 /**
@@ -27,6 +28,7 @@ data class EnginePageState(
 data class EngineTab(
     val id: String,
     val state: EnginePageState = EnginePageState(),
+    val isPrivate: Boolean = false,
 )
 
 /**
@@ -202,7 +204,7 @@ interface EngineAdapter {
     fun loadUrl(url: String)
 
     /** Opens a new tab, makes it active, loads [url], and returns its tab ID. */
-    fun newTab(url: String = "about:blank"): String
+    fun newTab(url: String = "about:blank", isPrivate: Boolean = false): String
 
     /** Switches the active tab to [tabId]. */
     fun selectTab(tabId: String)

@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -133,6 +134,7 @@ private enum class ActiveSheet {
     BOOKMARKS,
     HISTORY,
     DOWNLOADS,
+    SITE_INFO,
 }
 
 private data class OmnibarSuggestion(
@@ -202,8 +204,9 @@ fun BrowserApp(
         }
     }
 
-    LaunchedEffect(pageState.isLoading, pageState.currentUrl) {
+    LaunchedEffect(pageState.isLoading, pageState.currentUrl, pageState.isPrivate) {
         if (!pageState.isLoading &&
+            !pageState.isPrivate &&
             pageState.currentUrl.isNotBlank() &&
             pageState.currentUrl != "about:blank"
         ) {
@@ -230,9 +233,9 @@ fun BrowserApp(
         }
     }
 
-    LaunchedEffect(settings.blockScreenshots) {
+    LaunchedEffect(settings.blockScreenshots, pageState.isPrivate) {
         val window = view.context.findActivity()?.window ?: return@LaunchedEffect
-        if (settings.blockScreenshots) {
+        if (settings.blockScreenshots || pageState.isPrivate) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -276,13 +279,14 @@ fun BrowserApp(
         ThemeMode.DARK -> true
     }
 
-    val suggestions = remember(isAddressFocused, addressText, bookmarks, history) {
+    val suggestions = remember(isAddressFocused, addressText, bookmarks, history, pageState.isPrivate) {
         if (!isAddressFocused || addressText.isBlank()) {
             emptyList()
         } else {
             val query = addressText.trim()
+            val historyEntries = if (pageState.isPrivate) emptyList() else history
             (bookmarks.map { OmnibarSuggestion(it.url, it.title) } +
-                history.map { OmnibarSuggestion(it.url, it.title) })
+                historyEntries.map { OmnibarSuggestion(it.url, it.title) })
                 .distinctBy { it.url }
                 .filter {
                     it.url.contains(query, ignoreCase = true) ||
@@ -295,14 +299,16 @@ fun BrowserApp(
     val closeTabWithUndo: (EngineTab) -> Unit = { tab ->
         val closedUrl = tab.state.currentUrl
         engineAdapter.closeTab(tab.id)
-        coroutineScope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = "Tab closed",
-                actionLabel = if (closedUrl.isNotBlank()) "Undo" else null,
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed && closedUrl.isNotBlank()) {
-                engineAdapter.newTab(closedUrl)
+        if (!tab.isPrivate) {
+            coroutineScope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = "Tab closed",
+                    actionLabel = if (closedUrl.isNotBlank()) "Undo" else null,
+                    duration = SnackbarDuration.Short,
+                )
+                if (result == SnackbarResult.ActionPerformed && closedUrl.isNotBlank()) {
+                    engineAdapter.newTab(closedUrl)
+                }
             }
         }
     }
@@ -339,6 +345,7 @@ fun BrowserApp(
                             isFocused = isAddressFocused,
                             tabSlideDirection = tabSlideDirection,
                             isSecure = pageState.isSecure,
+                            isPrivate = pageState.isPrivate,
                             isLoading = pageState.isLoading,
                             compactToolbar = settings.compactToolbar,
                             toolbarAtBottom = settings.toolbarAtBottom,
@@ -386,6 +393,7 @@ fun BrowserApp(
                                 focusManager.clearFocus()
                                 engineAdapter.newTab(settings.homePageUrl)
                             },
+                            onOpenSiteInfo = { activeSheet = ActiveSheet.SITE_INFO },
                             onOpenMenu = {
                                 focusManager.clearFocus()
                                 activeSheet = ActiveSheet.MENU
@@ -471,6 +479,9 @@ fun BrowserApp(
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
+                                onOpenPrivateTab = {
+                                    engineAdapter.newTab("about:blank", isPrivate = true)
+                                },
                                 onOpenSettings = {
                                     initialSettingsPage = SettingsPage.HUB
                                     showSettingsScreen = true
@@ -535,6 +546,10 @@ fun BrowserApp(
                             tabsState = tabsState,
                             onNewTab = {
                                 engineAdapter.newTab(settings.homePageUrl)
+                                activeSheet = null
+                            },
+                            onNewPrivateTab = {
+                                engineAdapter.newTab("about:blank", isPrivate = true)
                                 activeSheet = null
                             },
                             onSelectTab = { tabId ->
@@ -638,6 +653,50 @@ fun BrowserApp(
                             downloads = downloads,
                             onOpenDownload = { entry ->
                                 downloadRepository.openDownloadedFile(entry)
+                            },
+                        )
+
+                        ActiveSheet.SITE_INFO -> SiteInfoSheetContent(
+                            currentUrl = pageState.currentUrl,
+                            isSecure = pageState.isSecure,
+                            isPrivate = pageState.isPrivate,
+                            javaScriptEnabled = settings.javaScriptEnabled,
+                            desktopMode = settings.desktopMode,
+                            trackerBlocking = settings.trackerBlocking,
+                            onToggleJavaScript = { enabled ->
+                                browserStorage.updateSettings { it.copy(javaScriptEnabled = enabled) }
+                                val updated = browserStorage.settings.value
+                                engineAdapter.applyAdvancedSettings(
+                                    httpsOnly = updated.httpsOnly,
+                                    trackerBlocking = updated.trackerBlocking,
+                                    javaScriptEnabled = updated.javaScriptEnabled,
+                                    desktopMode = updated.desktopMode,
+                                )
+                            },
+                            onToggleDesktopMode = { enabled ->
+                                browserStorage.updateSettings { it.copy(desktopMode = enabled) }
+                                val updated = browserStorage.settings.value
+                                engineAdapter.applyAdvancedSettings(
+                                    httpsOnly = updated.httpsOnly,
+                                    trackerBlocking = updated.trackerBlocking,
+                                    javaScriptEnabled = updated.javaScriptEnabled,
+                                    desktopMode = updated.desktopMode,
+                                )
+                            },
+                            onToggleTrackerBlocking = { enabled ->
+                                browserStorage.updateSettings { it.copy(trackerBlocking = enabled) }
+                                val updated = browserStorage.settings.value
+                                engineAdapter.applyAdvancedSettings(
+                                    httpsOnly = updated.httpsOnly,
+                                    trackerBlocking = updated.trackerBlocking,
+                                    javaScriptEnabled = updated.javaScriptEnabled,
+                                    desktopMode = updated.desktopMode,
+                                )
+                            },
+                            onOpenWebsiteBlocker = {
+                                activeSheet = null
+                                initialSettingsPage = SettingsPage.WEBSITE_BLOCKER
+                                showSettingsScreen = true
                             },
                         )
                     }
@@ -840,6 +899,7 @@ private fun BrowserTopBar(
     isFocused: Boolean,
     tabSlideDirection: Int,
     isSecure: Boolean,
+    isPrivate: Boolean,
     isLoading: Boolean,
     compactToolbar: Boolean,
     toolbarAtBottom: Boolean,
@@ -855,6 +915,7 @@ private fun BrowserTopBar(
     onStop: () -> Unit,
     onOpenTabs: () -> Unit,
     onNewTab: () -> Unit,
+    onOpenSiteInfo: () -> Unit,
     onOpenMenu: () -> Unit,
 ) {
     Surface(
@@ -884,6 +945,7 @@ private fun BrowserTopBar(
                 isFocused = isFocused,
                 tabSlideDirection = tabSlideDirection,
                 isSecure = isSecure,
+                isPrivate = isPrivate,
                 toolbarAtBottom = toolbarAtBottom,
                 focusRequester = urlFocusRequester,
                 onAddressChange = onAddressChange,
@@ -891,6 +953,7 @@ private fun BrowserTopBar(
                 onSubmitAddress = onSubmitAddress,
                 onSwipeTab = onSwipeTab,
                 onSwipeOpenTabs = onSwipeOpenTabs,
+                onOpenSiteInfo = onOpenSiteInfo,
                 modifier = Modifier.weight(1f),
             )
 
@@ -954,6 +1017,7 @@ private fun PillAddressBar(
     isFocused: Boolean,
     tabSlideDirection: Int,
     isSecure: Boolean,
+    isPrivate: Boolean,
     toolbarAtBottom: Boolean,
     focusRequester: FocusRequester,
     onAddressChange: (String) -> Unit,
@@ -961,6 +1025,7 @@ private fun PillAddressBar(
     onSubmitAddress: () -> Unit,
     onSwipeTab: (Int) -> Unit,
     onSwipeOpenTabs: () -> Unit,
+    onOpenSiteInfo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dragDeltaX by remember { mutableFloatStateOf(0f) }
@@ -1038,10 +1103,26 @@ private fun PillAddressBar(
                 .padding(horizontal = 12.dp),
         ) {
             Icon(
-                imageVector = if (isSecure) Icons.Filled.Lock else Icons.Filled.Search,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                imageVector = when {
+                    isPrivate -> Icons.Filled.VisibilityOff
+                    isSecure -> Icons.Filled.Lock
+                    else -> Icons.Filled.Search
+                },
+                contentDescription = if (displayHost.isNotEmpty() || isPrivate) "Site info" else null,
+                modifier = Modifier
+                    .size(16.dp)
+                    .then(
+                        if (displayHost.isNotEmpty() || isPrivate) {
+                            Modifier.clickable(onClick = onOpenSiteInfo)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                tint = if (isPrivate) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
 
             Box(

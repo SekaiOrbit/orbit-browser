@@ -29,9 +29,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,6 +44,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,6 +77,7 @@ import kotlin.math.abs
 fun TabsGridSheetContent(
     tabsState: EngineTabsState,
     onNewTab: () -> Unit,
+    onNewPrivateTab: () -> Unit,
     onSelectTab: (String) -> Unit,
     onCloseTab: (EngineTab) -> Unit,
     onCloseAllTabs: () -> Unit,
@@ -96,10 +102,17 @@ fun TabsGridSheetContent(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 TextButton(onClick = onCloseAllTabs) {
                     Text("Close all")
+                }
+
+                IconButton(onClick = onNewPrivateTab) {
+                    Icon(
+                        imageVector = Icons.Filled.VisibilityOff,
+                        contentDescription = "New private tab",
+                    )
                 }
 
                 FilledTonalButton(onClick = onNewTab) {
@@ -209,8 +222,18 @@ private fun TabGridCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (tab.isPrivate) {
+                    Icon(
+                        imageVector = Icons.Filled.VisibilityOff,
+                        contentDescription = "Private tab",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(14.dp)
+                            .padding(end = 4.dp),
+                    )
+                }
                 Text(
-                    text = hostOrUrl.ifBlank { "New Tab" },
+                    text = hostOrUrl.ifBlank { if (tab.isPrivate) "Private Tab" else "New Tab" },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -683,6 +706,105 @@ fun ContextMenuSheetContent(
                 Icon(imageVector = Icons.Filled.Close, contentDescription = null)
             },
             modifier = Modifier.clickable(onClick = onDismiss),
+        )
+    }
+}
+
+/**
+ * Per-site connection security & quick protection sheet opened by tapping the URL bar lock icon.
+ */
+@Composable
+fun SiteInfoSheetContent(
+    currentUrl: String,
+    isSecure: Boolean,
+    isPrivate: Boolean,
+    javaScriptEnabled: Boolean,
+    desktopMode: Boolean,
+    trackerBlocking: Boolean,
+    onToggleJavaScript: (Boolean) -> Unit,
+    onToggleDesktopMode: (Boolean) -> Unit,
+    onToggleTrackerBlocking: (Boolean) -> Unit,
+    onOpenWebsiteBlocker: () -> Unit,
+) {
+    val host = remember(currentUrl) {
+        if (currentUrl.isBlank() || currentUrl == "about:blank") {
+            "Orbit Home"
+        } else {
+            Uri.parse(currentUrl).host?.takeIf { it.isNotBlank() } ?: currentUrl
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 24.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = when {
+                    isPrivate -> Icons.Filled.VisibilityOff
+                    isSecure -> Icons.Filled.Lock
+                    else -> Icons.Filled.Warning
+                },
+                contentDescription = null,
+                tint = if (isSecure || isPrivate) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = host,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = when {
+                        isPrivate -> "Private tab • No history saved"
+                        isSecure -> "Connection is secure (HTTPS)"
+                        currentUrl == "about:blank" || currentUrl.isBlank() -> "Local Orbit page"
+                        else -> "Connection is not encrypted"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+        ListItem(
+            headlineContent = { Text("Enhanced Tracker Blocking") },
+            trailingContent = {
+                Switch(checked = trackerBlocking, onCheckedChange = onToggleTrackerBlocking)
+            },
+        )
+        ListItem(
+            headlineContent = { Text("JavaScript") },
+            trailingContent = {
+                Switch(checked = javaScriptEnabled, onCheckedChange = onToggleJavaScript)
+            },
+        )
+        ListItem(
+            headlineContent = { Text("Desktop site") },
+            trailingContent = {
+                Switch(checked = desktopMode, onCheckedChange = onToggleDesktopMode)
+            },
+        )
+        ListItem(
+            headlineContent = { Text("Website Blocker") },
+            leadingContent = {
+                Icon(imageVector = Icons.Filled.Security, contentDescription = null)
+            },
+            modifier = Modifier.clickable(onClick = onOpenWebsiteBlocker),
         )
     }
 }

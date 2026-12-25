@@ -148,6 +148,13 @@ Entry format:
 ## 2026-12-25, Antigravity, Website Blocker & Print/PDF + Copy Clean Link
 - What changed: added `DomainBlocker` (with unit tests in `DomainBlockerTest.kt`) and `WebsiteBlockerRepository` (MIT-licensed StevenBlack category lists + custom domains); wired `setDomainBlocklist` in `GeckoEngineAdapter.onLoadRequest` and `printCurrentPage` via `GeckoSession.saveAsPdf()` + `GeckoViewPrintDocumentAdapter` + `PrintManager`; added `WebsiteBlockerScreen.kt` (`WebsiteBlockerContent`) and wired `SettingsPage.WEBSITE_BLOCKER`, `"Copy clean link"`, and `"Print / Save as PDF"` in `OverflowMenuSheetContent`; updated `CREDITS.md`.
 - Files: CREDITS.md, app/src/main/java/com/sekaiorbit/browser/security/DomainBlocker.kt, app/src/test/java/com/sekaiorbit/browser/security/DomainBlockerTest.kt, app/src/main/java/com/sekaiorbit/browser/data/WebsiteBlockerRepository.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/WebsiteBlockerScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
+- Tested: GitHub Actions CI run `51808208262` passed.
+- Decisions made: none.
+- Open problems / next step: add Private/Incognito tabs, Per-Site Info/Shields sheet, and Reader Mode.
+
+## 2026-12-25, Antigravity, Private/Incognito tabs & Per-Site Info/Shields sheet
+- What changed: added `isPrivate` to `EnginePageState` / `EngineTab` and `newTab(url, isPrivate)` using `GeckoSessionSettings.Builder().usePrivateMode(isPrivate)` in `engine/`; added Private tab creation on `HomePage` and `TabsGridSheetContent`, suppressed history recording / history omnibar suggestions / undo snackbar and enforced `FLAG_SECURE` for private tabs; added `SiteInfoSheetContent` (tappable from the address bar security/private icon) with HTTPS status, JS, Desktop Mode, Tracker Blocking, and Website Blocker shortcut.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify CI passes, then continue with Private Tabs & Reader Mode if desired.
+- Open problems / next step: verify CI passes, then implement Reader Mode.

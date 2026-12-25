@@ -101,7 +101,7 @@ class EnginePageStateTest {
                 }
             }
 
-            override fun newTab(url: String): String = "tab-1"
+            override fun newTab(url: String, isPrivate: Boolean): String = "tab-1"
 
             override fun selectTab(tabId: String) = Unit
 

@@ -39,7 +39,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private class TabRecord(
         val id: String,
         val session: GeckoSession,
-        var state: EnginePageState = EnginePageState(),
+        val isPrivate: Boolean = false,
+        var state: EnginePageState = EnginePageState(isPrivate = isPrivate),
         var savedSessionState: GeckoSession.SessionState? = null
     )
 
@@ -93,9 +94,12 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         syncStates()
     }
 
-    private fun createTabRecord(): TabRecord {
+    private fun createTabRecord(isPrivate: Boolean = false): TabRecord {
         val tabId = UUID.randomUUID().toString()
-        val session = GeckoSession().apply {
+        val sessionSettings = GeckoSessionSettings.Builder()
+            .usePrivateMode(isPrivate)
+            .build()
+        val session = GeckoSession(sessionSettings).apply {
             applySessionSettings(this)
         }
 
@@ -255,7 +259,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                             return GeckoResult.fromValue(AllowOrDeny.DENY)
                         }
                         if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
-                            newTab(request.uri)
+                            val parentPrivate = tabs.firstOrNull { it.id == tabId }?.isPrivate == true
+                            newTab(request.uri, isPrivate = parentPrivate)
                             GeckoResult.fromValue(AllowOrDeny.DENY)
                         } else {
                             GeckoResult.fromValue(AllowOrDeny.ALLOW)
@@ -303,7 +308,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         session.permissionDelegate = createPermissionDelegate()
         session.promptDelegate = createPromptDelegate()
 
-        return TabRecord(id = tabId, session = session)
+        return TabRecord(id = tabId, session = session, isPrivate = isPrivate)
     }
 
     private fun createPermissionDelegate(): GeckoSession.PermissionDelegate {
@@ -512,7 +517,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private fun syncStates() {
         val activeRecord = activeTabRecord()
         _tabsState.value = EngineTabsState(
-            tabs = tabs.map { EngineTab(id = it.id, state = it.state) },
+            tabs = tabs.map { EngineTab(id = it.id, state = it.state, isPrivate = it.isPrivate) },
             activeTabId = activeTabId
         )
         _pageState.value = activeRecord?.state ?: EnginePageState()
@@ -548,8 +553,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         activeSession.loadUri(url)
     }
 
-    override fun newTab(url: String): String {
-        val record = createTabRecord()
+    override fun newTab(url: String, isPrivate: Boolean): String {
+        val record = createTabRecord(isPrivate = isPrivate)
         tabs.add(record)
         activeTabId = record.id
         updateSessionActiveStates()

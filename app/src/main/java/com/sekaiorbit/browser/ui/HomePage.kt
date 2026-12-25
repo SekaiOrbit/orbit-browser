@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -82,6 +83,7 @@ fun HomePage(
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenPrivateTab: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHomepageSettings: () -> Unit,
     onAddShortcut: (title: String, url: String) -> Unit,
@@ -282,6 +284,12 @@ fun HomePage(
                         label = "Downloads",
                         hasWallpaper = hasWallpaper,
                         onClick = onOpenDownloads,
+                    )
+                    HomeQuickActionTile(
+                        icon = Icons.Filled.VisibilityOff,
+                        label = "Private",
+                        hasWallpaper = hasWallpaper,
+                        onClick = onOpenPrivateTab,
                     )
                     HomeQuickActionTile(
                         icon = Icons.Filled.Settings,
