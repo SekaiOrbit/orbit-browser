@@ -25,8 +25,8 @@ You are working on Orbit Browser, an Android-only browser. The owner is not a de
 - The owner's paid assets (themes, icons) live in a separate assets repository. Never put paid assets in this repository.
 
 ## Git and release rules
-- Never push to `main`. Work on a branch and open a pull request.
-- The `beta` branch is the auto-merge target for engine update pull requests only. The owner merges `beta` into `main` by hand after testing. Stable releases are built from `main`.
+- For now, all our own changes go directly on the `main` branch (no extra branches).
+- Branch/PR rules (`beta` branch as auto-merge target for engine update pull requests) will apply only when the M2 auto-update engine pipeline is set up, and only for that pipeline unless the owner says otherwise.
 - Security releases from Mozilla: the owner tests the beta the same day and merges to `main` within 24 to 48 hours.
 - Small commits. Every commit must build.
 - Never put keys, tokens or passwords in the repository. Never read or print secrets. Do not change workflow permissions or branch protection without approval.

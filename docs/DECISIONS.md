@@ -25,6 +25,7 @@ Status: LOCKED = decided by the owner. OPEN = still to decide. VERIFY = decided,
 | D18 | Design for Google Play from the start (play and full flavors), publish later | Owner's choice. |
 | D19 | AI working rules: all agents read the docs first and log their work | See AGENTS.md. |
 | D20 | Milestones are M0 to M6 (see ROADMAP.md) | Owner approved, with first page, navigation and tabs combined. |
+| D21 | Work directly on `main` for now (no other branches). Branch/PR rules apply only to the M2 auto-update engine pipeline when set up | Owner's workflow preference for fast iteration until M2. |
 
 ## Open
 | # | Item | Notes |

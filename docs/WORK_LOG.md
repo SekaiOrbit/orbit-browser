@@ -29,6 +29,13 @@ Entry format:
 ## 2026-12-25, Antigravity, M0 foundation and engine connection
 - What changed: scaffolded the Gradle Android project (`app` module) with `play` and `full` flavors, added `EngineAdapter` and `GeckoEngineAdapter` in `engine/` (only package importing `org.mozilla.geckoview.*`), connected it to `MainActivity` and Compose `BrowserApp`, added `EngineBoundaryTest`, and added `.github/workflows/android-ci.yml`.
 - Files: gradle/libs.versions.toml, settings.gradle.kts, build.gradle.kts, gradle.properties, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/res/values/strings.xml, app/src/play/java/com/sekaiorbit/browser/FlavorConfig.kt, app/src/full/java/com/sekaiorbit/browser/FlavorConfig.kt, app/src/main/java/com/sekaiorbit/browser/branding/AppBranding.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/ui/theme/Theme.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/test/java/com/sekaiorbit/browser/EngineBoundaryTest.kt, .github/workflows/android-ci.yml, docs/ARCHITECTURE.md, docs/WORK_LOG.md.
-- Tested: pending GitHub Actions CI run (`gradle testPlayDebugUnitTest testFullDebugUnitTest assemblePlayDebug assembleFullDebug`).
+- Tested: GitHub Actions CI run `51786684435` passed (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayDebug`, `assembleFullDebug`).
 - Decisions made: none.
-- Open problems / next step: verify CI passes, install the debug APK on a phone to confirm a blank screen opens, then start M1a (load a test page).
+- Open problems / next step: install debug APK on a phone to confirm a blank screen opens, then start M1a (load a test page).
+
+## 2026-12-25, Antigravity, switch workflow to main branch
+- What changed: merged `feat/m0-engine-foundation` (including `docs/initial-planning`) into `main`, updated `AGENTS.md` and `docs/DECISIONS.md` (D21) so all work goes directly on `main` until M2 auto-update pipeline is set up, and updated `.github/workflows/android-ci.yml` to run on pushes to `main`.
+- Files: AGENTS.md, docs/DECISIONS.md, .github/workflows/android-ci.yml, docs/WORK_LOG.md.
+- Tested: pending CI run on `main`.
+- Decisions made: D21 in `docs/DECISIONS.md`.
+- Open problems / next step: clean up temporary branches and verify CI on `main`.
