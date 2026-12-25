@@ -88,6 +88,15 @@ data class FilePickerRequest(
 )
 
 /**
+ * Request to download a file intercepted by the engine.
+ */
+data class EngineDownloadRequest(
+    val url: String,
+    val fileName: String,
+    val mimeType: String?,
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -106,6 +115,12 @@ interface EngineAdapter {
 
     /** Currently pending file-picker request, if any. */
     val filePickerRequest: StateFlow<FilePickerRequest?>
+
+    /** Currently pending file download request, if any. */
+    val downloadRequest: StateFlow<EngineDownloadRequest?>
+
+    /** Clears the pending download request once handled or dismissed. */
+    fun clearDownloadRequest()
 
     /** Creates and returns the Android View that renders the active web session. */
     fun createView(context: Context): View

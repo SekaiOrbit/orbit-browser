@@ -64,6 +64,13 @@ Entry format:
 ## 2026-12-25, Antigravity (subagents + Head Reviewer), M3 permissions & safe external links
 - What changed: added `ExternalLinkValidator` (blocking `javascript:`, `file:`, `intent:`, `content:`, `data:` from external intents) and `AndroidManifest.xml` runtime permissions (`CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) + `http`/`https` `VIEW` intent filter; added `PermissionDelegate` and `PromptDelegate` in `engine/` (`EnginePromptRequest`, `AndroidPermissionRequest`, `FilePickerRequest`); wired Material 3 prompt/permission dialogs, `ActivityResultContracts`, and `onNewIntent` validation in `BrowserApp.kt` and `MainActivity.kt`.
 - Files: app/src/main/AndroidManifest.xml, app/src/main/java/com/sekaiorbit/browser/security/ExternalLinkValidator.kt, app/src/test/java/com/sekaiorbit/browser/security/ExternalLinkValidatorTest.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
-- Tested: Head Reviewer approved after nullability fix; pending GitHub Actions CI run on `main`.
+- Tested: Head Reviewer approved after nullability fix; GitHub Actions CI run `51791741997` passed.
 - Decisions made: none.
-- Open problems / next step: verify CI passes, then proceed to M4 (downloads).
+- Open problems / next step: proceed to M4 (downloads).
+
+## 2026-12-25, Antigravity (subagents + Head Reviewer), M4 downloads
+- What changed: added `EngineDownloadRequest` and `ContentDelegate.onExternalResponse` in `engine/`; added `DownloadRepository` in `data/` using Android `DownloadManager` with filename sanitization, completion notifications, and tap-only opening (never auto-opened); added download confirmation dialog, overflow menu, and Downloads sheet in `BrowserApp.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/data/DownloadRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/DownloadSanitizerTest.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify CI passes, then proceed to M5 (menus, settings, history, bookmarks).

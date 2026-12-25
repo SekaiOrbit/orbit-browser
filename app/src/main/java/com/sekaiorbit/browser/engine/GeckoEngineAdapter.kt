@@ -2,6 +2,7 @@ package com.sekaiorbit.browser.engine
 
 import android.content.Context
 import android.view.View
+import android.webkit.URLUtil
 import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,7 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.WebResponse
 
 /**
  * GeckoView implementation of [EngineAdapter].
@@ -45,6 +47,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private val _filePickerRequest = MutableStateFlow<FilePickerRequest?>(null)
     override val filePickerRequest: StateFlow<FilePickerRequest?> = _filePickerRequest.asStateFlow()
+
+    private val _downloadRequest = MutableStateFlow<EngineDownloadRequest?>(null)
+    override val downloadRequest: StateFlow<EngineDownloadRequest?> = _downloadRequest.asStateFlow()
 
     init {
         val initialTab = createTabRecord()
@@ -85,6 +90,24 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 updateTabState(tabId) {
                     it.copy(title = title.orEmpty())
                 }
+            }
+
+            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+                val url = response.uri
+                if (url.isBlank() ||
+                    (!url.startsWith("http://", ignoreCase = true) &&
+                        !url.startsWith("https://", ignoreCase = true))
+                ) {
+                    return
+                }
+                val mimeType = response.headers["Content-Type"]
+                val contentDisposition = response.headers["Content-Disposition"]
+                val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                _downloadRequest.value = EngineDownloadRequest(
+                    url = url,
+                    fileName = fileName,
+                    mimeType = mimeType
+                )
             }
         }
 
@@ -362,6 +385,10 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         activeTabRecord()?.session?.stop()
     }
 
+    override fun clearDownloadRequest() {
+        _downloadRequest.value = null
+    }
+
     override fun release() {
         tabs.forEach { record ->
             if (record.session.isOpen) {
@@ -374,6 +401,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         _activePrompt.value = null
         _androidPermissionRequest.value = null
         _filePickerRequest.value = null
+        _downloadRequest.value = null
         syncStates()
     }
 

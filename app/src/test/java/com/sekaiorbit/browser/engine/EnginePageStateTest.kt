@@ -77,6 +77,8 @@ class EnginePageStateTest {
                 MutableStateFlow<AndroidPermissionRequest?>(null).asStateFlow()
             override val filePickerRequest: StateFlow<FilePickerRequest?> =
                 MutableStateFlow<FilePickerRequest?>(null).asStateFlow()
+            override val downloadRequest: StateFlow<EngineDownloadRequest?> =
+                MutableStateFlow<EngineDownloadRequest?>(null).asStateFlow()
 
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")
@@ -109,6 +111,8 @@ class EnginePageStateTest {
             override fun stop() {
                 _pageState.update { it.copy(isLoading = false) }
             }
+
+            override fun clearDownloadRequest() = Unit
 
             override fun release() = Unit
         }

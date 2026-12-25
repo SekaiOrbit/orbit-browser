@@ -27,9 +27,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -59,7 +62,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.sekaiorbit.browser.data.DownloadEntry
+import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.engine.EngineTabsState
@@ -73,15 +79,21 @@ import com.sekaiorbit.browser.ui.theme.OrbitTheme
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BrowserApp(engineAdapter: EngineAdapter) {
+fun BrowserApp(
+    engineAdapter: EngineAdapter,
+    downloadRepository: DownloadRepository,
+) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
     val activePrompt by engineAdapter.activePrompt.collectAsState()
+    val downloadRequest by engineAdapter.downloadRequest.collectAsState()
+    val downloads by downloadRepository.downloads.collectAsState()
     val focusManager = LocalFocusManager.current
 
     var addressText by remember { mutableStateOf(pageState.currentUrl) }
     var isAddressFocused by remember { mutableStateOf(false) }
     var showTabSwitcher by remember { mutableStateOf(false) }
+    var showDownloadsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pageState.currentUrl, isAddressFocused) {
         if (!isAddressFocused) {
@@ -107,6 +119,7 @@ fun BrowserApp(engineAdapter: EngineAdapter) {
                     canGoForward = pageState.canGoForward,
                     isLoading = pageState.isLoading,
                     tabCount = tabsState.tabs.size,
+                    downloadCount = downloads.size,
                     onAddressChange = { addressText = it },
                     onFocusChange = { isAddressFocused = it },
                     onSubmitAddress = {
@@ -122,6 +135,10 @@ fun BrowserApp(engineAdapter: EngineAdapter) {
                     onOpenTabs = {
                         focusManager.clearFocus()
                         showTabSwitcher = true
+                    },
+                    onOpenDownloads = {
+                        focusManager.clearFocus()
+                        showDownloadsSheet = true
                     },
                 )
 
@@ -166,8 +183,36 @@ fun BrowserApp(engineAdapter: EngineAdapter) {
                 }
             }
 
+            if (showDownloadsSheet) {
+                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = { showDownloadsSheet = false },
+                    sheetState = sheetState,
+                ) {
+                    DownloadsSheetContent(
+                        downloads = downloads,
+                        onOpenDownload = { entry ->
+                            downloadRepository.openDownloadedFile(entry)
+                        },
+                    )
+                }
+            }
+
             activePrompt?.let { prompt ->
                 EnginePromptDialog(prompt = prompt)
+            }
+
+            downloadRequest?.let { req ->
+                DownloadConfirmationDialog(
+                    request = req,
+                    onConfirm = {
+                        downloadRepository.enqueueDownload(req.url, req.fileName, req.mimeType)
+                        engineAdapter.clearDownloadRequest()
+                    },
+                    onDismiss = {
+                        engineAdapter.clearDownloadRequest()
+                    },
+                )
             }
         }
     }
@@ -268,6 +313,7 @@ private fun BrowserTopBar(
     canGoForward: Boolean,
     isLoading: Boolean,
     tabCount: Int,
+    downloadCount: Int,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onSubmitAddress: () -> Unit,
@@ -276,7 +322,9 @@ private fun BrowserTopBar(
     onReload: () -> Unit,
     onStop: () -> Unit,
     onOpenTabs: () -> Unit,
+    onOpenDownloads: () -> Unit,
 ) {
+    var showMenu by remember { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
@@ -349,6 +397,31 @@ private fun BrowserTopBar(
                     imageVector = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
                     contentDescription = if (isLoading) "Stop" else "Reload",
                 )
+            }
+
+            Box {
+                IconButton(
+                    onClick = { showMenu = true },
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = "More options",
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Downloads ($downloadCount)") },
+                        onClick = {
+                            showMenu = false
+                            onOpenDownloads()
+                        },
+                    )
+                }
             }
         }
     }
@@ -526,6 +599,94 @@ private fun TabCard(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Close tab",
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadConfirmationDialog(
+    request: EngineDownloadRequest,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Download file?") },
+        text = { Text("${request.fileName}\n${request.url}") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Download")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
+}
+
+@Composable
+private fun DownloadsSheetContent(
+    downloads: List<DownloadEntry>,
+    onOpenDownload: (DownloadEntry) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+    ) {
+        Text(
+            text = "Downloads (${downloads.size})",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+
+        if (downloads.isEmpty()) {
+            Text(
+                text = "No downloads yet",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+            ) {
+                items(
+                    items = downloads,
+                    key = { it.id },
+                ) { entry ->
+                    Surface(
+                        onClick = { onOpenDownload(entry) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        ) {
+                            Text(
+                                text = entry.fileName,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = entry.url,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
