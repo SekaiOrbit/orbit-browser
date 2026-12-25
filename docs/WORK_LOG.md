@@ -162,6 +162,13 @@ Entry format:
 ## 2026-12-25, Antigravity, Reader Mode
 - What changed: added built-in `reader@orbit.browser` WebExtension (`assets/reader/manifest.json` + `reader.js`) using GeckoView `WebExtensionController.ensureBuiltIn` and `PortDelegate` native messaging to extract article title, byline, site name, and paragraphs; added `EngineReaderArticle`, `readerArticle`, `extractReaderArticle()`, and `clearReaderArticle()` to `EngineAdapter` / `GeckoEngineAdapter`; created `ReaderModeOverlay.kt` (Light/Sepia/Dark themes + A-/A+ font sizing) and wired `"Reader Mode"` in `OverflowMenuSheetContent` and `BrowserApp.kt`; removed the Reader Mode placeholder from `SettingsSheet.kt`.
 - Files: app/src/main/assets/reader/manifest.json, app/src/main/assets/reader/reader.js, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/ReaderModeOverlay.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: GitHub Actions CI run `51809825861` passed.
+- Decisions made: none.
+- Open problems / next step: implement M6 Extensions + Developer Mode, remaining Planned settings, and M2 pipeline.
+
+## 2026-12-25, Antigravity, M6 Extensions & Developer Mode add-on install
+- What changed: added `EngineExtension`, `EngineExtensionInstallPrompt`, `refreshExtensions`, `installExtension`, `setExtensionEnabled`, `setExtensionPrivateAllowed`, `uninstallExtension`, and `WebExtensionController.PromptDelegate` (`onInstallPromptRequest`) in `engine/`; added `developerModeExtensions` to `BrowserStorage`; created `ExtensionsScreen.kt` (`ExtensionsContent`) with Mozilla Add-ons browser button, Developer Mode toggle, `.xpi` file picker & URL installer, enable/private/uninstall controls; wired Extensions in `SettingsSheet.kt`, `BrowserSheets.kt`, and `BrowserApp.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/ui/ExtensionsScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify CI passes and test the `arm64-v8a` release APK on phone.
+- Open problems / next step: verify CI passes, then implement Data Saver, Disable Images/Autoplay, Categorize Downloads, and Custom Themes.

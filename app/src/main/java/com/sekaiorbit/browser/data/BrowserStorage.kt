@@ -82,6 +82,7 @@ data class BrowserSettings(
     val quickDownload: Boolean = false,
     val downloadWifiOnly: Boolean = false,
     val keepScreenOnDownloads: Boolean = false,
+    val developerModeExtensions: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_HOME_PAGE = "about:blank"
@@ -371,6 +372,7 @@ class BrowserStorage(context: Context) {
                     quickDownload = obj.optBoolean(FIELD_QUICK_DOWNLOAD, false),
                     downloadWifiOnly = obj.optBoolean(FIELD_DOWNLOAD_WIFI_ONLY, false),
                     keepScreenOnDownloads = obj.optBoolean(FIELD_KEEP_SCREEN_ON_DOWNLOADS, false),
+                    developerModeExtensions = obj.optBoolean(FIELD_DEVELOPER_MODE_EXTENSIONS, false),
                 )
             }.getOrDefault(BrowserSettings())
         }
@@ -410,6 +412,7 @@ class BrowserStorage(context: Context) {
             put(FIELD_QUICK_DOWNLOAD, settings.quickDownload)
             put(FIELD_DOWNLOAD_WIFI_ONLY, settings.downloadWifiOnly)
             put(FIELD_KEEP_SCREEN_ON_DOWNLOADS, settings.keepScreenOnDownloads)
+            put(FIELD_DEVELOPER_MODE_EXTENSIONS, settings.developerModeExtensions)
         }
         prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
     }
@@ -464,6 +467,7 @@ class BrowserStorage(context: Context) {
         private const val FIELD_VISITED_AT = "visitedAt"
 
         private const val FIELD_HTTPS_ONLY = "httpsOnly"
+        private const val FIELD_DEVELOPER_MODE_EXTENSIONS = "developerModeExtensions"
         private const val FIELD_TRACKER_BLOCKING = "trackerBlocking"
         private const val FIELD_JAVASCRIPT_ENABLED = "javaScriptEnabled"
         private const val FIELD_DESKTOP_MODE = "desktopMode"

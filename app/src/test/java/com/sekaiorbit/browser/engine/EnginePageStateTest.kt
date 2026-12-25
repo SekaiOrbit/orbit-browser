@@ -92,10 +92,24 @@ class EnginePageStateTest {
                 MutableStateFlow<EngineFindResult?>(null).asStateFlow()
             override val readerArticle: StateFlow<EngineReaderArticle?> =
                 MutableStateFlow<EngineReaderArticle?>(null).asStateFlow()
+            override val installedExtensions: StateFlow<List<EngineExtension>> =
+                MutableStateFlow<List<EngineExtension>>(emptyList()).asStateFlow()
+            override val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?> =
+                MutableStateFlow<EngineExtensionInstallPrompt?>(null).asStateFlow()
 
             override fun extractReaderArticle() = Unit
 
             override fun clearReaderArticle() = Unit
+
+            override fun refreshExtensions() = Unit
+
+            override fun installExtension(uriOrUrl: String) = Unit
+
+            override fun setExtensionEnabled(id: String, enabled: Boolean) = Unit
+
+            override fun setExtensionPrivateAllowed(id: String, allowed: Boolean) = Unit
+
+            override fun uninstallExtension(id: String) = Unit
 
             override fun createView(context: Context): View {
                 throw UnsupportedOperationException("Not needed for state test")

@@ -73,6 +73,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -162,6 +163,8 @@ fun BrowserApp(
     val contextMenuRequest by engineAdapter.contextMenuRequest.collectAsState()
     val findResult by engineAdapter.findResult.collectAsState()
     val readerArticle by engineAdapter.readerArticle.collectAsState()
+    val installedExtensions by engineAdapter.installedExtensions.collectAsState()
+    val extensionInstallPrompt by engineAdapter.extensionInstallPrompt.collectAsState()
     val downloads by downloadRepository.downloads.collectAsState()
     val bookmarks by browserStorage.bookmarks.collectAsState()
     val history by browserStorage.history.collectAsState()
@@ -621,6 +624,11 @@ fun BrowserApp(
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
+                                onOpenExtensions = {
+                                    activeSheet = null
+                                    initialSettingsPage = SettingsPage.EXTENSIONS
+                                    showSettingsScreen = true
+                                },
                                 onClearBrowsingData = {
                                     showClearDataConfirm = true
                                 },
@@ -734,6 +742,7 @@ fun BrowserApp(
                 SettingsScreen(
                     settings = settings,
                     blockerState = blockerState,
+                    extensions = installedExtensions,
                     engineVersion = engineAdapter.engineVersion,
                     initialPage = initialSettingsPage,
                     onUpdateSettings = { transform ->
@@ -766,6 +775,25 @@ fun BrowserApp(
                     onRemoveBlockedDomain = { domain ->
                         websiteBlockerRepository.removeCustomDomain(domain)
                     },
+                    onBrowseAddons = {
+                        showSettingsScreen = false
+                        engineAdapter.loadUrl("https://addons.mozilla.org/android/")
+                    },
+                    onInstallExtension = { uriOrUrl ->
+                        engineAdapter.installExtension(uriOrUrl)
+                    },
+                    onRefreshExtensions = {
+                        engineAdapter.refreshExtensions()
+                    },
+                    onSetExtensionEnabled = { id, enabled ->
+                        engineAdapter.setExtensionEnabled(id, enabled)
+                    },
+                    onSetExtensionPrivateAllowed = { id, allowed ->
+                        engineAdapter.setExtensionPrivateAllowed(id, allowed)
+                    },
+                    onUninstallExtension = { id ->
+                        engineAdapter.uninstallExtension(id)
+                    },
                     onSaveWallpaperUri = { uri ->
                         val saved = browserStorage.saveHomepageWallpaper(uri)
                         if (!saved) {
@@ -781,6 +809,54 @@ fun BrowserApp(
                         showClearDataConfirm = true
                     },
                     onClose = { showSettingsScreen = false },
+                )
+            }
+
+            extensionInstallPrompt?.let { extPrompt ->
+                var allowPrivate by remember(extPrompt.id) { mutableStateOf(false) }
+                AlertDialog(
+                    onDismissRequest = extPrompt.onCancel,
+                    title = { Text("Add ${extPrompt.name}?") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (extPrompt.permissions.isNotEmpty() || extPrompt.origins.isNotEmpty()) {
+                                val summary = (extPrompt.permissions + extPrompt.origins)
+                                    .distinct()
+                                    .take(6)
+                                    .joinToString("\n• ", prefix = "Permissions:\n• ")
+                                Text(
+                                    text = summary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            } else {
+                                Text("This extension does not request special permissions.")
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Allow in Private tabs",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Switch(
+                                    checked = allowPrivate,
+                                    onCheckedChange = { allowPrivate = it },
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { extPrompt.onConfirm(allowPrivate) }) {
+                            Text("Add")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = extPrompt.onCancel) {
+                            Text("Cancel")
+                        }
+                    },
                 )
             }
 

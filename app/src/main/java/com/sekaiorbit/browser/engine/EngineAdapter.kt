@@ -132,6 +132,30 @@ data class EngineReaderArticle(
 )
 
 /**
+ * Installed browser extension metadata.
+ */
+data class EngineExtension(
+    val id: String,
+    val name: String,
+    val version: String,
+    val description: String = "",
+    val enabled: Boolean = true,
+    val allowedInPrivateBrowsing: Boolean = false,
+)
+
+/**
+ * Permission prompt emitted when installing a WebExtension.
+ */
+data class EngineExtensionInstallPrompt(
+    val id: String,
+    val name: String,
+    val permissions: List<String>,
+    val origins: List<String>,
+    val onConfirm: (allowPrivate: Boolean) -> Unit,
+    val onCancel: () -> Unit,
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -177,6 +201,27 @@ interface EngineAdapter {
 
     /** Closes Reader Mode by clearing [readerArticle]. */
     fun clearReaderArticle()
+
+    /** Installed user WebExtensions. */
+    val installedExtensions: StateFlow<List<EngineExtension>>
+
+    /** Active extension install permission prompt, if any. */
+    val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?>
+
+    /** Refreshes [installedExtensions] from the engine. */
+    fun refreshExtensions()
+
+    /** Installs a WebExtension from an `.xpi` URL or `content://` URI. */
+    fun installExtension(uriOrUrl: String)
+
+    /** Enables or disables an installed extension by [id]. */
+    fun setExtensionEnabled(id: String, enabled: Boolean)
+
+    /** Allows or disallows an installed extension in Private tabs. */
+    fun setExtensionPrivateAllowed(id: String, allowed: Boolean)
+
+    /** Uninstalls an extension by [id]. */
+    fun uninstallExtension(id: String)
 
     /** Searches for [query] in the active page. */
     fun findInPage(query: String)

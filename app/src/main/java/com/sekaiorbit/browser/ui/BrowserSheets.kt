@@ -289,6 +289,7 @@ fun OverflowMenuSheetContent(
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenExtensions: () -> Unit,
     onClearBrowsingData: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -401,6 +402,10 @@ fun OverflowMenuSheetContent(
         ListItem(
             headlineContent = { Text("Downloads ($downloadsCount)") },
             modifier = Modifier.clickable(onClick = onOpenDownloads),
+        )
+        ListItem(
+            headlineContent = { Text("Extensions") },
+            modifier = Modifier.clickable(onClick = onOpenExtensions),
         )
         ListItem(
             headlineContent = { Text("Clear browsing data") },

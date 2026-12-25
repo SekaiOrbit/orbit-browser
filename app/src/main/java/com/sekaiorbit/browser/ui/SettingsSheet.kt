@@ -81,6 +81,7 @@ import com.sekaiorbit.browser.data.BlockerCategory
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.SearchEngine
 import com.sekaiorbit.browser.data.ThemeMode
+import com.sekaiorbit.browser.engine.EngineExtension
 import com.sekaiorbit.browser.data.WebsiteBlockerState
 import com.sekaiorbit.browser.security.UrlInputResolver
 
@@ -95,6 +96,7 @@ enum class SettingsPage {
     SITE_SETTINGS,
     DOWNLOADS,
     DATA_SAVER,
+    EXTENSIONS,
     ABOUT,
 }
 
@@ -105,6 +107,7 @@ enum class SettingsPage {
 fun SettingsScreen(
     settings: BrowserSettings,
     blockerState: WebsiteBlockerState,
+    extensions: List<EngineExtension>,
     engineVersion: String,
     initialPage: SettingsPage = SettingsPage.HUB,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
@@ -113,6 +116,12 @@ fun SettingsScreen(
     onDownloadBlockerCategory: (BlockerCategory) -> Unit,
     onAddBlockedDomain: (String) -> Boolean,
     onRemoveBlockedDomain: (String) -> Unit,
+    onBrowseAddons: () -> Unit,
+    onInstallExtension: (String) -> Unit,
+    onRefreshExtensions: () -> Unit,
+    onSetExtensionEnabled: (String, Boolean) -> Unit,
+    onSetExtensionPrivateAllowed: (String, Boolean) -> Unit,
+    onUninstallExtension: (String) -> Unit,
     onSaveWallpaperUri: (Uri) -> Unit,
     onClearWallpaper: () -> Unit,
     onRequestClearData: () -> Unit,
@@ -147,6 +156,7 @@ fun SettingsScreen(
         SettingsPage.SITE_SETTINGS -> "Site Settings"
         SettingsPage.DOWNLOADS -> "Downloads"
         SettingsPage.DATA_SAVER -> "Data Saver"
+        SettingsPage.EXTENSIONS -> "Extensions"
         SettingsPage.ABOUT -> "About & Credits"
     }
 
@@ -224,6 +234,17 @@ fun SettingsScreen(
                                     subtitle = "Text size, automatic font sizing, zoom",
                                     onClick = { currentPage = SettingsPage.ACCESSIBILITY },
                                 )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Extension,
+                                    title = "Extensions",
+                                    subtitle = if (extensions.isEmpty()) {
+                                        "Install signed Firefox add-ons"
+                                    } else {
+                                        "${extensions.size} installed"
+                                    },
+                                    onClick = { currentPage = SettingsPage.EXTENSIONS },
+                                )
                             }
                         }
 
@@ -293,7 +314,9 @@ fun SettingsScreen(
                         item {
                             BrowserSettingsPage(
                                 settings = settings,
+                                extensionsCount = extensions.size,
                                 onUpdateSettings = onUpdateSettings,
+                                onOpenExtensions = { currentPage = SettingsPage.EXTENSIONS },
                             )
                         }
                     }
@@ -357,6 +380,24 @@ fun SettingsScreen(
                             SiteSettingsPage(
                                 settings = settings,
                                 onUpdateSettings = onUpdateSettings,
+                            )
+                        }
+                    }
+
+                    SettingsPage.EXTENSIONS -> {
+                        item {
+                            ExtensionsContent(
+                                extensions = extensions,
+                                developerMode = settings.developerModeExtensions,
+                                onToggleDeveloperMode = { enabled ->
+                                    onUpdateSettings { it.copy(developerModeExtensions = enabled) }
+                                },
+                                onBrowseAddons = onBrowseAddons,
+                                onInstallFromUri = onInstallExtension,
+                                onRefresh = onRefreshExtensions,
+                                onSetEnabled = onSetExtensionEnabled,
+                                onSetPrivateAllowed = onSetExtensionPrivateAllowed,
+                                onUninstall = onUninstallExtension,
                             )
                         }
                     }
@@ -516,7 +557,9 @@ private fun HomepageSettingsPage(
 @Composable
 private fun BrowserSettingsPage(
     settings: BrowserSettings,
+    extensionsCount: Int,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onOpenExtensions: () -> Unit,
 ) {
     var homeInput by remember(settings.homePageUrl) { mutableStateOf(settings.homePageUrl) }
     var savedFeedback by remember { mutableStateOf(false) }
@@ -628,10 +671,15 @@ private fun BrowserSettingsPage(
                 subtitle = "Translate web pages on your device",
             )
             SettingsCardDivider()
-            SettingsPlaceholderRow(
+            SettingsNavRow(
                 icon = Icons.Filled.Extension,
                 title = "Extensions",
-                subtitle = "Signed Firefox add-ons (planned for M6)",
+                subtitle = if (extensionsCount == 0) {
+                    "Signed Firefox add-ons & Developer Mode"
+                } else {
+                    "$extensionsCount installed"
+                },
+                onClick = onOpenExtensions,
             )
         }
     }

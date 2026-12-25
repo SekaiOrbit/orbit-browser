@@ -12,6 +12,7 @@ import android.webkit.URLUtil
 import com.sekaiorbit.browser.security.DomainBlocker
 import com.sekaiorbit.browser.security.ExternalLinkValidator
 import com.sekaiorbit.browser.security.OutgoingLinkDecision
+import java.io.File
 import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.GeckoViewPrintDocumentAdapter
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebExtensionController
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
@@ -92,6 +94,15 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val _readerArticle = MutableStateFlow<EngineReaderArticle?>(null)
     override val readerArticle: StateFlow<EngineReaderArticle?> = _readerArticle.asStateFlow()
 
+    private val _installedExtensions = MutableStateFlow<List<EngineExtension>>(emptyList())
+    override val installedExtensions: StateFlow<List<EngineExtension>> =
+        _installedExtensions.asStateFlow()
+
+    private val _extensionInstallPrompt = MutableStateFlow<EngineExtensionInstallPrompt?>(null)
+    override val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?> =
+        _extensionInstallPrompt.asStateFlow()
+
+    private val loadedExtensions = mutableMapOf<String, WebExtension>()
     private var readerExtension: WebExtension? = null
 
     init {
@@ -100,6 +111,44 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         activeTabId = initialTab.id
         updateSessionActiveStates()
         syncStates()
+        runtime.webExtensionController.promptDelegate =
+            object : WebExtensionController.PromptDelegate {
+                override fun onInstallPromptRequest(
+                    extension: WebExtension,
+                    permissions: Array<out String>,
+                    origins: Array<out String>,
+                    dataCollectionPermissions: Array<out String>,
+                ): GeckoResult<WebExtension.PermissionPromptResponse> {
+                    val result = GeckoResult<WebExtension.PermissionPromptResponse>()
+                    _extensionInstallPrompt.value = EngineExtensionInstallPrompt(
+                        id = extension.id,
+                        name = extension.metaData?.name ?: extension.id,
+                        permissions = permissions.toList(),
+                        origins = origins.toList(),
+                        onConfirm = { allowPrivate ->
+                            _extensionInstallPrompt.value = null
+                            result.complete(
+                                WebExtension.PermissionPromptResponse(
+                                    true,
+                                    allowPrivate,
+                                    false,
+                                ),
+                            )
+                        },
+                        onCancel = {
+                            _extensionInstallPrompt.value = null
+                            result.complete(
+                                WebExtension.PermissionPromptResponse(
+                                    false,
+                                    false,
+                                    false,
+                                ),
+                            )
+                        },
+                    )
+                    return result
+                }
+            }
         runtime.webExtensionController
             .ensureBuiltIn("resource://android/assets/reader/", "reader@orbit.browser")
             .accept { ext ->
@@ -108,6 +157,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     tabs.forEach { attachReaderDelegate(it, ext) }
                 }
             }
+        refreshExtensions()
     }
 
     private fun createTabRecord(isPrivate: Boolean = false): TabRecord {
@@ -733,6 +783,69 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun clearReaderArticle() {
         _readerArticle.value = null
+    }
+
+    override fun refreshExtensions() {
+        runtime.webExtensionController.list().accept(
+            { list ->
+                val items = list.orEmpty().filter { it.id != "reader@orbit.browser" }
+                loadedExtensions.clear()
+                items.forEach { loadedExtensions[it.id] = it }
+                _installedExtensions.value = items.map { ext ->
+                    val meta = ext.metaData
+                    EngineExtension(
+                        id = ext.id,
+                        name = meta?.name ?: ext.id,
+                        version = meta?.version ?: "",
+                        description = meta?.description ?: "",
+                        enabled = meta?.enabled ?: true,
+                        allowedInPrivateBrowsing = meta?.allowedInPrivateBrowsing ?: false,
+                    )
+                }
+            },
+            { /* ignore list errors */ },
+        )
+    }
+
+    override fun installExtension(uriOrUrl: String) {
+        val targetUri = if (uriOrUrl.startsWith("content://", ignoreCase = true)) {
+            runCatching {
+                val parsed = Uri.parse(uriOrUrl)
+                val tempFile = File(appContext.cacheDir, "orbit-ext-${System.currentTimeMillis()}.xpi")
+                appContext.contentResolver.openInputStream(parsed)?.use { input ->
+                    tempFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                Uri.fromFile(tempFile).toString()
+            }.getOrNull() ?: return
+        } else {
+            uriOrUrl
+        }
+        runtime.webExtensionController.install(targetUri).accept(
+            { refreshExtensions() },
+            { /* user cancelled or install failed */ },
+        )
+    }
+
+    override fun setExtensionEnabled(id: String, enabled: Boolean) {
+        val ext = loadedExtensions[id] ?: return
+        val result = if (enabled) {
+            runtime.webExtensionController.enable(ext, WebExtensionController.EnableSource.USER)
+        } else {
+            runtime.webExtensionController.disable(ext, WebExtensionController.EnableSource.USER)
+        }
+        result.accept({ refreshExtensions() }, { refreshExtensions() })
+    }
+
+    override fun setExtensionPrivateAllowed(id: String, allowed: Boolean) {
+        val ext = loadedExtensions[id] ?: return
+        runtime.webExtensionController.setAllowedInPrivateBrowsing(ext, allowed)
+            .accept({ refreshExtensions() }, { refreshExtensions() })
+    }
+
+    override fun uninstallExtension(id: String) {
+        val ext = loadedExtensions[id] ?: return
+        runtime.webExtensionController.uninstall(ext)
+            .accept({ refreshExtensions() }, { refreshExtensions() })
     }
 
     private fun launchExternalUri(uri: String) {
