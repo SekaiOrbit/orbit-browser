@@ -67,8 +67,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun createView(context: Context): View {
         ensureSessionOpen()
+        val activeSession = session
         return GeckoView(context).apply {
-            setSession(session)
+            setSession(activeSession)
         }
     }
 
