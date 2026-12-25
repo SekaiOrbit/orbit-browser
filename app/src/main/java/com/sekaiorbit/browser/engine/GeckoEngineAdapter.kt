@@ -125,11 +125,16 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         return object : GeckoSession.PermissionDelegate {
             override fun onAndroidPermissionsRequest(
                 session: GeckoSession,
-                permissions: Array<out String>,
+                permissions: Array<out String>?,
                 callback: GeckoSession.PermissionDelegate.Callback
             ) {
+                val requested = permissions?.toList().orEmpty()
+                if (requested.isEmpty()) {
+                    callback.grant()
+                    return
+                }
                 _androidPermissionRequest.value = AndroidPermissionRequest(
-                    permissions = permissions.toList(),
+                    permissions = requested,
                     onResult = { granted ->
                         if (granted) callback.grant() else callback.reject()
                         _androidPermissionRequest.value = null
