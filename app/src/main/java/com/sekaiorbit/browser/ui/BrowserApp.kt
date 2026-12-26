@@ -76,6 +76,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -116,6 +118,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.sekaiorbit.browser.data.AdmDownloadManager
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DohProvider
@@ -144,6 +147,11 @@ private enum class ActiveSheet {
     SITE_INFO,
 }
 
+private enum class DownloadsSheetTab {
+    ADM,
+    SYSTEM,
+}
+
 private data class OmnibarSuggestion(
     val url: String,
     val title: String,
@@ -159,6 +167,7 @@ private data class OmnibarSuggestion(
 fun BrowserApp(
     engineAdapter: EngineAdapter,
     downloadRepository: DownloadRepository,
+    admDownloadManager: AdmDownloadManager,
     browserStorage: BrowserStorage,
     websiteBlockerRepository: WebsiteBlockerRepository,
     backupRepository: BackupRepository,
@@ -179,6 +188,8 @@ fun BrowserApp(
     val installedExtensions by engineAdapter.installedExtensions.collectAsState()
     val extensionInstallPrompt by engineAdapter.extensionInstallPrompt.collectAsState()
     val downloads by downloadRepository.downloads.collectAsState()
+    val admTasks by admDownloadManager.tasks.collectAsState()
+    val admConfig by admDownloadManager.config.collectAsState()
     val bookmarks by browserStorage.bookmarks.collectAsState()
     val history by browserStorage.history.collectAsState()
     val settings by browserStorage.settings.collectAsState()
@@ -209,6 +220,7 @@ fun BrowserApp(
     var focusSearchRequested by remember { mutableStateOf(false) }
     var tabSlideDirection by remember { mutableIntStateOf(1) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
+    var downloadsSheetTab by remember { mutableStateOf(DownloadsSheetTab.ADM) }
     var showTabsScreen by remember { mutableStateOf(false) }
     var showSettingsScreen by remember { mutableStateOf(false) }
     var initialSettingsPage by remember { mutableStateOf(SettingsPage.HUB) }
@@ -841,12 +853,67 @@ fun BrowserApp(
                             },
                         )
 
-                        ActiveSheet.DOWNLOADS -> DownloadsSheetContent(
-                            downloads = downloads,
-                            onOpenDownload = { entry ->
-                                downloadRepository.openDownloadedFile(entry)
-                            },
-                        )
+                        ActiveSheet.DOWNLOADS -> Column(modifier = Modifier.fillMaxWidth()) {
+                            TabRow(
+                                selectedTabIndex = downloadsSheetTab.ordinal,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                            ) {
+                                Tab(
+                                    selected = downloadsSheetTab == DownloadsSheetTab.ADM,
+                                    onClick = { downloadsSheetTab = DownloadsSheetTab.ADM },
+                                    text = { Text("ADM Queue (${admTasks.size})") },
+                                )
+                                Tab(
+                                    selected = downloadsSheetTab == DownloadsSheetTab.SYSTEM,
+                                    onClick = { downloadsSheetTab = DownloadsSheetTab.SYSTEM },
+                                    text = { Text("System Downloads (${downloads.size})") },
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            when (downloadsSheetTab) {
+                                DownloadsSheetTab.ADM -> AdmSheetContent(
+                                    tasks = admTasks,
+                                    config = admConfig,
+                                    onUpdateConfig = { transform ->
+                                        admDownloadManager.updateConfig(transform)
+                                    },
+                                    onAddUrl = { url, threads, startPaused, delayMinutes ->
+                                        admDownloadManager.enqueue(
+                                            url = url,
+                                            threads = threads,
+                                            startPaused = startPaused,
+                                            scheduledDelayMinutes = delayMinutes,
+                                        )
+                                    },
+                                    onPause = { id -> admDownloadManager.pause(id) },
+                                    onResume = { id -> admDownloadManager.resume(id) },
+                                    onCancel = { id -> admDownloadManager.cancel(id) },
+                                    onRemove = { id -> admDownloadManager.remove(id) },
+                                    onOpen = { id -> admDownloadManager.openTask(id) },
+                                    onPickFolder = { uri ->
+                                        runCatching {
+                                            context.contentResolver.takePersistableUriPermission(
+                                                uri,
+                                                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                                            )
+                                        }
+                                        admDownloadManager.updateConfig {
+                                            it.copy(customFolderUri = uri.toString())
+                                        }
+                                    },
+                                )
+
+                                DownloadsSheetTab.SYSTEM -> DownloadsSheetContent(
+                                    downloads = downloads,
+                                    onOpenDownload = { entry ->
+                                        downloadRepository.openDownloadedFile(entry)
+                                    },
+                                )
+                            }
+                        }
 
                         ActiveSheet.SITE_INFO -> SiteInfoSheetContent(
                             currentUrl = pageState.currentUrl,
@@ -963,6 +1030,12 @@ fun BrowserApp(
                     bookmarksCount = bookmarks.size,
                     historyCount = history.size,
                     downloadsCount = downloads.size,
+                    admConfig = admConfig,
+                    onOpenAdm = {
+                        showSettingsScreen = false
+                        downloadsSheetTab = DownloadsSheetTab.ADM
+                        activeSheet = ActiveSheet.DOWNLOADS
+                    },
                     blockerState = blockerState,
                     extensions = installedExtensions,
                     engineVersion = engineAdapter.engineVersion,
@@ -1230,6 +1303,17 @@ fun BrowserApp(
                                 categorize = settings.categorizeDownloads,
                             )
                             engineAdapter.clearDownloadRequest()
+                        },
+                        onConfirmAdm = {
+                            admDownloadManager.enqueue(
+                                url = req.url,
+                                fileName = req.fileName,
+                                mimeType = req.mimeType,
+                            )
+                            engineAdapter.clearDownloadRequest()
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Added ${req.fileName} to ADM")
+                            }
                         },
                         onDismiss = {
                             engineAdapter.clearDownloadRequest()
@@ -1817,12 +1901,23 @@ private fun EnginePromptDialog(prompt: EnginePromptRequest) {
 private fun DownloadConfirmationDialog(
     request: EngineDownloadRequest,
     onConfirm: () -> Unit,
+    onConfirmAdm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Download file?") },
-        text = { Text("${request.fileName}\n${request.url}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("${request.fileName}\n${request.url}")
+                FilledTonalButton(
+                    onClick = onConfirmAdm,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Download with ADM (Multi-Part)")
+                }
+            }
+        },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text("Download")

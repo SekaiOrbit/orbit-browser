@@ -334,3 +334,11 @@ Entry format:
 - Tested: Head Reviewer verified + `USE_BIOMETRIC` fix applied; CI skipped for intermediate step per owner workflow.
 - Decisions made: none.
 - Open problems / next step: proceed to Step 2 (ADM — Advanced Download Manager).
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 2: ADM (Advanced Download Manager)
+- What changed: added multi-threaded/multi-part download engine `AdmDownloadManager.kt` (up to 8 parallel HTTP `Range` parts, single-stream resume, speed limiter, scheduled start, custom SAF folder + `MediaStore.Downloads` output) with unit tests in `AdmDownloadTest.kt`; created `AdmScreen.kt` (`AdmSheetContent`, `AddAdmUrlDialog`, `AdmConfigCard`, `AdmTaskCard`) and wired ADM Queue + System Downloads tabs in `BrowserApp.kt`, `MainActivity.kt`, and `SettingsSheet.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/AdmDownloadManager.kt, app/src/test/java/com/sekaiorbit/browser/data/AdmDownloadTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/AdmScreen.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved after fixing `coroutineScope`, `ensureActive()`, SAF stream null-check, `release()`, and `stateLock`; CI skipped for intermediate step per owner workflow.
+- Decisions made: none.
+- Open problems / next step: proceed to Step 3 (Media Capture: video, audio, HLS/M3U8, DASH, subtitle stream detector).

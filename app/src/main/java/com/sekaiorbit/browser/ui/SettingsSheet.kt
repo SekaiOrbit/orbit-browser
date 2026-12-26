@@ -89,6 +89,7 @@ import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.branding.AppBranding
 import com.sekaiorbit.browser.data.BlockerCategory
 import androidx.compose.material.icons.filled.Shield
+import com.sekaiorbit.browser.data.AdmConfig
 import com.sekaiorbit.browser.data.BackupSettings
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.ColorPalette
@@ -133,6 +134,8 @@ fun SettingsScreen(
     bookmarksCount: Int,
     historyCount: Int,
     downloadsCount: Int,
+    admConfig: AdmConfig = AdmConfig(),
+    onOpenAdm: () -> Unit = {},
     blockerState: WebsiteBlockerState,
     extensions: List<EngineExtension>,
     engineVersion: String,
@@ -655,7 +658,9 @@ fun SettingsScreen(
                         item {
                             DownloadsSettingsPage(
                                 settings = settings,
+                                admConfig = admConfig,
                                 onUpdateSettings = onUpdateSettings,
+                                onOpenAdm = onOpenAdm,
                             )
                         }
                     }
@@ -1663,9 +1668,56 @@ private fun SiteSettingsPage(
 @Composable
 private fun DownloadsSettingsPage(
     settings: BrowserSettings,
+    admConfig: AdmConfig,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onOpenAdm: () -> Unit,
 ) {
+    val speedLabel = when {
+        admConfig.speedLimitKbps <= 0 -> "Unlimited"
+        admConfig.speedLimitKbps < 1024 -> "${admConfig.speedLimitKbps} KB/s"
+        else -> "${admConfig.speedLimitKbps / 1024} MB/s"
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Advanced Download Manager (ADM)")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Speed,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Multi-part & Scheduled Downloads",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = "Default: ${admConfig.defaultThreads} threads • Speed limit: $speedLabel",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                FilledTonalButton(
+                    onClick = onOpenAdm,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Open ADM")
+                }
+            }
+        }
+
         SettingsSectionHeader("Storage")
         SettingsCardGroup {
             SettingsInfoRow(

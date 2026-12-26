@@ -15,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.sekaiorbit.browser.data.AdmDownloadManager
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DohProvider
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var engineAdapter: EngineAdapter
     private lateinit var downloadRepository: DownloadRepository
+    private lateinit var admDownloadManager: AdmDownloadManager
     private lateinit var browserStorage: BrowserStorage
     private lateinit var websiteBlockerRepository: WebsiteBlockerRepository
     private lateinit var backupRepository: BackupRepository
@@ -80,6 +82,7 @@ class MainActivity : ComponentActivity() {
         OrbitLogger.startLogcatCapture()
         engineAdapter = GeckoEngineAdapter(this)
         downloadRepository = DownloadRepository(this)
+        admDownloadManager = AdmDownloadManager(this)
         browserStorage = BrowserStorage(this)
         websiteBlockerRepository = WebsiteBlockerRepository(this)
         backupRepository = BackupRepository(this, browserStorage, websiteBlockerRepository)
@@ -168,6 +171,7 @@ class MainActivity : ComponentActivity() {
             BrowserApp(
                 engineAdapter = engineAdapter,
                 downloadRepository = downloadRepository,
+                admDownloadManager = admDownloadManager,
                 browserStorage = browserStorage,
                 websiteBlockerRepository = websiteBlockerRepository,
                 backupRepository = backupRepository,
@@ -292,6 +296,9 @@ class MainActivity : ComponentActivity() {
         }
         if (::engineAdapter.isInitialized) {
             engineAdapter.release()
+        }
+        if (::admDownloadManager.isInitialized) {
+            admDownloadManager.release()
         }
         super.onDestroy()
     }
