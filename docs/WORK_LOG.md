@@ -326,3 +326,11 @@ Entry format:
 - Tested: Head Reviewer approved; CI skipped for intermediate step per owner workflow.
 - Decisions made: none.
 - Open problems / next step: proceed to Step 1 (Privacy & Security parity: DoH, GPC, WebRTC leak protection, Fingerprinting protection, App Lock, Incognito keyboard, Auto-clear clipboard).
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 1: Privacy & Security parity
+- What changed: added `DohProvider` (Off/Cloudflare/Google/Quad9/Custom), Global Privacy Control (`globalPrivacyControl`), `fingerprintingProtection`, `webrtcLeakProtection`, Biometric/Screen-Lock `appLockEnabled` (`USE_BIOMETRIC` + `BiometricPrompt` + lock screen overlay), `incognitoKeyboard`, and `autoClearClipboard` across `BrowserStorage.kt`, `EngineAdapter.kt`, `GeckoEngineAdapter.kt`, `MainActivity.kt`, `BrowserApp.kt`, `SettingsSheet.kt`, and `AndroidManifest.xml`.
+- Files: app/src/main/AndroidManifest.xml, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer verified + `USE_BIOMETRIC` fix applied; CI skipped for intermediate step per owner workflow.
+- Decisions made: none.
+- Open problems / next step: proceed to Step 2 (ADM — Advanced Download Manager).

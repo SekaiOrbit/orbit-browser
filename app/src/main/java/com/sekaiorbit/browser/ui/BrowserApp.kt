@@ -118,6 +118,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
+import com.sekaiorbit.browser.data.DohProvider
+import com.sekaiorbit.browser.engine.EnginePrivacyPolicy
 import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.ThemeMode
@@ -161,6 +163,9 @@ fun BrowserApp(
     websiteBlockerRepository: WebsiteBlockerRepository,
     backupRepository: BackupRepository,
     onEnterPip: () -> Unit = {},
+    onRequestAppUnlock: (onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit = { onSuccess, _ ->
+        onSuccess()
+    },
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
@@ -211,6 +216,22 @@ fun BrowserApp(
     var showCloseAllTabsConfirm by remember { mutableStateOf(false) }
     var showFindBar by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
+    var isUnlocked by remember { mutableStateOf(!browserStorage.settings.value.appLockEnabled) }
+    var appLockError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        if (settings.appLockEnabled && !isUnlocked) {
+            onRequestAppUnlock(
+                {
+                    isUnlocked = true
+                    appLockError = null
+                },
+                { error ->
+                    appLockError = error
+                },
+            )
+        }
+    }
 
     LaunchedEffect(pageState.currentUrl, isAddressFocused) {
         addressText = if (isAddressFocused) {
@@ -358,6 +379,55 @@ fun BrowserApp(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxSize(),
         ) {
+            if (settings.appLockEnabled && !isUnlocked) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(48.dp),
+                        )
+                        Text(
+                            text = "Orbit Browser Locked",
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        Text(
+                            text = appLockError ?: "Authenticate to unlock your browsing session.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (appLockError != null) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        FilledTonalButton(
+                            onClick = {
+                                appLockError = null
+                                onRequestAppUnlock(
+                                    {
+                                        isUnlocked = true
+                                        appLockError = null
+                                    },
+                                    { error ->
+                                        appLockError = error
+                                    },
+                                )
+                            },
+                        ) {
+                            Text("Unlock with Biometrics / PIN")
+                        }
+                    }
+                }
+            } else {
             Scaffold(
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 containerColor = Color.Transparent,
@@ -405,6 +475,7 @@ fun BrowserApp(
                             showPipButton = mediaState.isActive || pageState.isFullScreen,
                             compactToolbar = settings.compactToolbar,
                             toolbarAtBottom = settings.toolbarAtBottom,
+                            incognitoKeyboard = settings.incognitoKeyboard,
                             tabCount = tabsState.tabs.size,
                             urlFocusRequester = urlFocusRequester,
                             onHomeClick = {
@@ -928,6 +999,20 @@ fun BrowserApp(
                                 allowPopupsAndRedirects = updated.allowPopupsAndRedirects,
                             ),
                         )
+                        engineAdapter.applyEnginePrivacyPolicy(
+                            EnginePrivacyPolicy(
+                                trackerBlocking = updated.trackerBlocking,
+                                fingerprintingProtection = updated.fingerprintingProtection,
+                                globalPrivacyControl = updated.globalPrivacyControl,
+                                webrtcLeakProtection = updated.webrtcLeakProtection,
+                                dohMode = if (updated.dohProvider == DohProvider.OFF) 0 else 2,
+                                dohUri = if (updated.dohProvider == DohProvider.CUSTOM) {
+                                    updated.dohCustomUrl
+                                } else {
+                                    updated.dohProvider.url
+                                },
+                            ),
+                        )
                     },
                     onUpdateProfileName = { name ->
                         browserStorage.updateProfile { it.copy(name = name) }
@@ -1196,6 +1281,7 @@ fun BrowserApp(
                     )
                 }
             }
+            }
         }
     }
 }
@@ -1213,6 +1299,7 @@ private fun BrowserTopBar(
     showPipButton: Boolean,
     compactToolbar: Boolean,
     toolbarAtBottom: Boolean,
+    incognitoKeyboard: Boolean,
     tabCount: Int,
     urlFocusRequester: FocusRequester,
     onHomeClick: () -> Unit,
@@ -1258,6 +1345,7 @@ private fun BrowserTopBar(
                 isSecure = isSecure,
                 isPrivate = isPrivate,
                 toolbarAtBottom = toolbarAtBottom,
+                incognitoKeyboard = incognitoKeyboard,
                 focusRequester = urlFocusRequester,
                 onAddressChange = onAddressChange,
                 onFocusChange = onFocusChange,
@@ -1342,6 +1430,7 @@ private fun PillAddressBar(
     isSecure: Boolean,
     isPrivate: Boolean,
     toolbarAtBottom: Boolean,
+    incognitoKeyboard: Boolean,
     focusRequester: FocusRequester,
     onAddressChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
@@ -1500,7 +1589,10 @@ private fun PillAddressBar(
                         },
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardOptions = KeyboardOptions(
+                        autoCorrectEnabled = !(isPrivate && incognitoKeyboard),
+                        imeAction = ImeAction.Go,
+                    ),
                     keyboardActions = KeyboardActions(
                         onGo = { onSubmitAddress() },
                     ),

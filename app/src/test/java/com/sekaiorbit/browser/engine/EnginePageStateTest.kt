@@ -205,6 +205,8 @@ class EnginePageStateTest {
 
             override fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy) = Unit
 
+            override fun applyEnginePrivacyPolicy(policy: EnginePrivacyPolicy) = Unit
+
             override fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>) = Unit
 
             override fun printCurrentPage(activityContext: Context) = Unit
@@ -255,5 +257,31 @@ class EnginePageStateTest {
         assertEquals("Sample Article", article.title)
         assertEquals(2, article.paragraphs.size)
         assertNull(EngineReaderArticle().paragraphs.firstOrNull())
+    }
+
+    @Test
+    fun enginePrivacyPolicy_defaultsAndOverrides() {
+        val defaultPolicy = EnginePrivacyPolicy()
+        assertTrue(defaultPolicy.trackerBlocking)
+        assertTrue(defaultPolicy.fingerprintingProtection)
+        assertTrue(defaultPolicy.globalPrivacyControl)
+        assertTrue(defaultPolicy.webrtcLeakProtection)
+        assertEquals(0, defaultPolicy.dohMode)
+        assertEquals("", defaultPolicy.dohUri)
+
+        val customPolicy = EnginePrivacyPolicy(
+            trackerBlocking = false,
+            fingerprintingProtection = false,
+            globalPrivacyControl = false,
+            webrtcLeakProtection = false,
+            dohMode = 3,
+            dohUri = "https://dns.example/dns-query",
+        )
+        assertFalse(customPolicy.trackerBlocking)
+        assertFalse(customPolicy.fingerprintingProtection)
+        assertFalse(customPolicy.globalPrivacyControl)
+        assertFalse(customPolicy.webrtcLeakProtection)
+        assertEquals(3, customPolicy.dohMode)
+        assertEquals("https://dns.example/dns-query", customPolicy.dohUri)
     }
 }

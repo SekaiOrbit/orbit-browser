@@ -172,6 +172,19 @@ data class EngineSitePermissionPolicy(
 )
 
 /**
+ * Engine-level privacy policy covering tracker blocking, fingerprinting protection,
+ * Global Privacy Control (GPC), WebRTC leak protection, and DNS-over-HTTPS (TRR).
+ */
+data class EnginePrivacyPolicy(
+    val trackerBlocking: Boolean = true,
+    val fingerprintingProtection: Boolean = true,
+    val globalPrivacyControl: Boolean = true,
+    val webrtcLeakProtection: Boolean = true,
+    val dohMode: Int = 0,
+    val dohUri: String = "",
+)
+
+/**
  * Active HTML5/Web MediaSession state exposed by the engine.
  */
 data class EngineMediaState(
@@ -321,6 +334,9 @@ interface EngineAdapter {
 
     /** Applies default site permission and content policies to the engine. */
     fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy)
+
+    /** Applies engine-level privacy policy (ETP, fingerprinting, GPC, WebRTC, DoH/TRR). */
+    fun applyEnginePrivacyPolicy(policy: EnginePrivacyPolicy)
 
     /** Updates the Website Blocker domain list and enabled flag. */
     fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>)

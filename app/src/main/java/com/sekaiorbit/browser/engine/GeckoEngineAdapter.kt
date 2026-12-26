@@ -124,6 +124,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private var currentDisableAutoplay: Boolean = false
     @Volatile
     private var currentSitePolicy: EngineSitePermissionPolicy = EngineSitePermissionPolicy()
+    @Volatile
+    private var currentWebrtcProtection: Boolean = true
 
     init {
         val initialTab = createTabRecord()
@@ -977,6 +979,53 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy) {
         currentSitePolicy = policy
+    }
+
+    override fun applyEnginePrivacyPolicy(policy: EnginePrivacyPolicy) {
+        currentTrackerBlocking = policy.trackerBlocking
+        currentWebrtcProtection = policy.webrtcLeakProtection
+        tabs.forEach { applySessionSettings(it.session) }
+
+        runCatching {
+            val etpLevel = if (policy.trackerBlocking) {
+                ContentBlocking.EtpLevel.STRICT
+            } else {
+                ContentBlocking.EtpLevel.NONE
+            }
+            runtime.settings.contentBlocking.setEnhancedTrackingProtectionLevel(etpLevel)
+            val antiTracking = if (policy.fingerprintingProtection) {
+                ContentBlocking.AntiTracking.DEFAULT or
+                    ContentBlocking.AntiTracking.STP or
+                    ContentBlocking.AntiTracking.FINGERPRINTING
+            } else {
+                ContentBlocking.AntiTracking.DEFAULT or
+                    ContentBlocking.AntiTracking.STP
+            }
+            runtime.settings.contentBlocking.setAntiTracking(antiTracking)
+        }
+
+        runCatching {
+            runtime.settings.globalPrivacyControlEnabled = policy.globalPrivacyControl
+        }
+
+        runCatching {
+            val trrMode = when (policy.dohMode) {
+                2 -> GeckoRuntimeSettings.TRR_MODE_FIRST
+                3 -> GeckoRuntimeSettings.TRR_MODE_ONLY
+                else -> GeckoRuntimeSettings.TRR_MODE_OFF
+            }
+            runtime.settings.trustedRecursiveResolverMode = trrMode
+            runtime.settings.trustedRecursiveResolverUri = policy.dohUri
+        }
+
+        OrbitLogger.i(
+            "Privacy",
+            "Applied engine privacy policy: trackerBlocking=${policy.trackerBlocking}, " +
+                "fingerprinting=${policy.fingerprintingProtection}, " +
+                "gpc=${policy.globalPrivacyControl}, " +
+                "webrtc=$currentWebrtcProtection, " +
+                "dohMode=${policy.dohMode}"
+        )
     }
 
     override fun refreshExtensions() {

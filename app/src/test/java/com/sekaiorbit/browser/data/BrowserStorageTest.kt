@@ -39,6 +39,28 @@ class BrowserStorageTest {
         assertFalse(defaults.keepScreenOnDownloads)
         assertTrue(defaults.autoUpdateExtensions)
         assertTrue(defaults.wifiOnlyExtensionUpdates)
+        assertEquals(DohProvider.OFF, defaults.dohProvider)
+        assertEquals("", defaults.dohCustomUrl)
+        assertTrue(defaults.globalPrivacyControl)
+        assertTrue(defaults.fingerprintingProtection)
+        assertTrue(defaults.webrtcLeakProtection)
+        assertFalse(defaults.appLockEnabled)
+        assertTrue(defaults.incognitoKeyboard)
+        assertFalse(defaults.autoClearClipboard)
+    }
+
+    @Test
+    fun dohProviderPresetsAreValid() {
+        assertEquals("Off", DohProvider.OFF.label)
+        assertEquals("", DohProvider.OFF.url)
+        assertEquals("Cloudflare", DohProvider.CLOUDFLARE.label)
+        assertEquals("https://cloudflare-dns.com/dns-query", DohProvider.CLOUDFLARE.url)
+        assertEquals("Google", DohProvider.GOOGLE.label)
+        assertEquals("https://dns.google/dns-query", DohProvider.GOOGLE.url)
+        assertEquals("Quad9", DohProvider.QUAD9.label)
+        assertEquals("https://dns.quad9.net/dns-query", DohProvider.QUAD9.url)
+        assertEquals("Custom", DohProvider.CUSTOM.label)
+        assertEquals("", DohProvider.CUSTOM.url)
     }
 
     @Test

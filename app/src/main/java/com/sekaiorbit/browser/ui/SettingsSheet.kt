@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.ZoomIn
@@ -91,6 +92,7 @@ import androidx.compose.material.icons.filled.Shield
 import com.sekaiorbit.browser.data.BackupSettings
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.ColorPalette
+import com.sekaiorbit.browser.data.DohProvider
 import com.sekaiorbit.browser.data.OrbitProfile
 import com.sekaiorbit.browser.data.SearchEngine
 import com.sekaiorbit.browser.data.SitePermissionMode
@@ -996,6 +998,7 @@ private fun LookAndFeelSettingsPage(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PrivacySettingsPage(
     settings: BrowserSettings,
@@ -1025,6 +1028,66 @@ private fun PrivacySettingsPage(
                 checked = settings.trackerBlocking,
                 onCheckedChange = { checked ->
                     onUpdateSettings { it.copy(trackerBlocking = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Shield,
+                title = "Global Privacy Control (GPC)",
+                subtitle = "Send Sec-GPC: 1 header asking sites not to sell or share data",
+                checked = settings.globalPrivacyControl,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(globalPrivacyControl = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Security,
+                title = "Fingerprinting Protection",
+                subtitle = "Resist canvas, font, and device fingerprinting",
+                checked = settings.fingerprintingProtection,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(fingerprintingProtection = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Wifi,
+                title = "WebRTC Leak Protection",
+                subtitle = "Prevent local IP address leaks via WebRTC",
+                checked = settings.webrtcLeakProtection,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(webrtcLeakProtection = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Lock,
+                title = "App Lock (Biometric / Screen Lock)",
+                subtitle = "Require biometrics or device PIN to open Orbit Browser",
+                checked = settings.appLockEnabled,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(appLockEnabled = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.VisibilityOff,
+                title = "Incognito Keyboard",
+                subtitle = "Disable autocorrect and keyboard learning in private tabs",
+                checked = settings.incognitoKeyboard,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(incognitoKeyboard = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.DeleteSweep,
+                title = "Auto-clear Clipboard",
+                subtitle = "Clear clipboard when leaving Orbit Browser",
+                checked = settings.autoClearClipboard,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(autoClearClipboard = checked) }
                 },
             )
             SettingsCardDivider()
@@ -1075,6 +1138,42 @@ private fun PrivacySettingsPage(
                 subtitle = "Clear cookies, cache, site storage, and history",
                 onClick = onRequestClearData,
             )
+        }
+
+        SettingsSectionHeader("DNS over HTTPS (DoH)")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    DohProvider.entries.forEach { provider ->
+                        FilterChip(
+                            selected = settings.dohProvider == provider,
+                            onClick = { onUpdateSettings { it.copy(dohProvider = provider) } },
+                            label = { Text(provider.label) },
+                        )
+                    }
+                }
+                if (settings.dohProvider == DohProvider.CUSTOM) {
+                    OutlinedTextField(
+                        value = settings.dohCustomUrl,
+                        onValueChange = { url ->
+                            onUpdateSettings { it.copy(dohCustomUrl = url) }
+                        },
+                        label = { Text("Custom DoH resolver URL") },
+                        placeholder = { Text("https://dns.example.com/dns-query") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
 
         SettingsSectionHeader("Network & Routing")

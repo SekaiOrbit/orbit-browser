@@ -65,6 +65,17 @@ enum class SitePermissionMode(val label: String) {
     ALLOWED("Allowed"),
 }
 
+/**
+ * DNS-over-HTTPS (DoH) resolver presets.
+ */
+enum class DohProvider(val label: String, val url: String) {
+    OFF("Off", ""),
+    CLOUDFLARE("Cloudflare", "https://cloudflare-dns.com/dns-query"),
+    GOOGLE("Google", "https://dns.google/dns-query"),
+    QUAD9("Quad9", "https://dns.quad9.net/dns-query"),
+    CUSTOM("Custom", ""),
+}
+
 data class HomeShortcut(
     val id: String,
     val title: String,
@@ -145,6 +156,15 @@ data class BrowserSettings(
     val allowOnDeviceSiteData: Boolean = true,
     val jsOptimizationEnabled: Boolean = true,
     val autoRemoveUnusedPermissions: Boolean = true,
+    // Security & Privacy (DoH, GPC, Fingerprinting, WebRTC, App Lock, Incognito Keyboard, Clipboard)
+    val dohProvider: DohProvider = DohProvider.OFF,
+    val dohCustomUrl: String = "",
+    val globalPrivacyControl: Boolean = true,
+    val fingerprintingProtection: Boolean = true,
+    val webrtcLeakProtection: Boolean = true,
+    val appLockEnabled: Boolean = false,
+    val incognitoKeyboard: Boolean = true,
+    val autoClearClipboard: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_HOME_PAGE = "about:blank"
@@ -523,6 +543,11 @@ class BrowserStorage(context: Context) {
                         obj.optString(FIELD_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO.name)
                     )
                 }.getOrDefault(SearchEngine.DUCKDUCKGO)
+                val dohProvider = runCatching {
+                    DohProvider.valueOf(
+                        obj.optString(FIELD_DOH_PROVIDER, DohProvider.OFF.name)
+                    )
+                }.getOrDefault(DohProvider.OFF)
                 val rawHomePage = obj
                     .optString(FIELD_HOME_PAGE_URL, BrowserSettings.DEFAULT_HOME_PAGE)
                     .trim()
@@ -603,6 +628,14 @@ class BrowserStorage(context: Context) {
                     allowOnDeviceSiteData = obj.optBoolean(FIELD_ALLOW_SITE_DATA, true),
                     jsOptimizationEnabled = obj.optBoolean(FIELD_JS_OPTIMIZATION, true),
                     autoRemoveUnusedPermissions = obj.optBoolean(FIELD_AUTO_REMOVE_PERMS, true),
+                    dohProvider = dohProvider,
+                    dohCustomUrl = obj.optString(FIELD_DOH_CUSTOM_URL, ""),
+                    globalPrivacyControl = obj.optBoolean(FIELD_GLOBAL_PRIVACY_CONTROL, true),
+                    fingerprintingProtection = obj.optBoolean(FIELD_FINGERPRINTING_PROTECTION, true),
+                    webrtcLeakProtection = obj.optBoolean(FIELD_WEBRTC_LEAK_PROTECTION, true),
+                    appLockEnabled = obj.optBoolean(FIELD_APP_LOCK_ENABLED, false),
+                    incognitoKeyboard = obj.optBoolean(FIELD_INCOGNITO_KEYBOARD, true),
+                    autoClearClipboard = obj.optBoolean(FIELD_AUTO_CLEAR_CLIPBOARD, false),
                 )
             }.getOrDefault(BrowserSettings())
         }
@@ -683,6 +716,14 @@ class BrowserStorage(context: Context) {
             put(FIELD_ALLOW_SITE_DATA, settings.allowOnDeviceSiteData)
             put(FIELD_JS_OPTIMIZATION, settings.jsOptimizationEnabled)
             put(FIELD_AUTO_REMOVE_PERMS, settings.autoRemoveUnusedPermissions)
+            put(FIELD_DOH_PROVIDER, settings.dohProvider.name)
+            put(FIELD_DOH_CUSTOM_URL, settings.dohCustomUrl)
+            put(FIELD_GLOBAL_PRIVACY_CONTROL, settings.globalPrivacyControl)
+            put(FIELD_FINGERPRINTING_PROTECTION, settings.fingerprintingProtection)
+            put(FIELD_WEBRTC_LEAK_PROTECTION, settings.webrtcLeakProtection)
+            put(FIELD_APP_LOCK_ENABLED, settings.appLockEnabled)
+            put(FIELD_INCOGNITO_KEYBOARD, settings.incognitoKeyboard)
+            put(FIELD_AUTO_CLEAR_CLIPBOARD, settings.autoClearClipboard)
         }
         prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
     }
@@ -875,6 +916,14 @@ class BrowserStorage(context: Context) {
         private const val FIELD_ALLOW_SITE_DATA = "allowOnDeviceSiteData"
         private const val FIELD_JS_OPTIMIZATION = "jsOptimizationEnabled"
         private const val FIELD_AUTO_REMOVE_PERMS = "autoRemoveUnusedPermissions"
+        private const val FIELD_DOH_PROVIDER = "dohProvider"
+        private const val FIELD_DOH_CUSTOM_URL = "dohCustomUrl"
+        private const val FIELD_GLOBAL_PRIVACY_CONTROL = "globalPrivacyControl"
+        private const val FIELD_FINGERPRINTING_PROTECTION = "fingerprintingProtection"
+        private const val FIELD_WEBRTC_LEAK_PROTECTION = "webrtcLeakProtection"
+        private const val FIELD_APP_LOCK_ENABLED = "appLockEnabled"
+        private const val FIELD_INCOGNITO_KEYBOARD = "incognitoKeyboard"
+        private const val FIELD_AUTO_CLEAR_CLIPBOARD = "autoClearClipboard"
 
         private fun parsePermissionMode(
             obj: JSONObject,

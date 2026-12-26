@@ -1,9 +1,15 @@
 package com.sekaiorbit.browser
 
-import android.content.ComponentCallbacks2
+import android.app.KeyguardManager
 import android.app.PictureInPictureParams
+import android.content.ClipboardManager
+import android.content.ComponentCallbacks2
 import android.content.Intent
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,11 +17,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
+import com.sekaiorbit.browser.data.DohProvider
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.OrbitLogger
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
 import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.EnginePrivacyPolicy
 import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.engine.FilePickerRequest
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
@@ -109,6 +117,20 @@ class MainActivity : ComponentActivity() {
                 allowPopupsAndRedirects = initialSettings.allowPopupsAndRedirects,
             ),
         )
+        engineAdapter.applyEnginePrivacyPolicy(
+            EnginePrivacyPolicy(
+                trackerBlocking = initialSettings.trackerBlocking,
+                fingerprintingProtection = initialSettings.fingerprintingProtection,
+                globalPrivacyControl = initialSettings.globalPrivacyControl,
+                webrtcLeakProtection = initialSettings.webrtcLeakProtection,
+                dohMode = if (initialSettings.dohProvider == DohProvider.OFF) 0 else 2,
+                dohUri = if (initialSettings.dohProvider == DohProvider.CUSTOM) {
+                    initialSettings.dohCustomUrl
+                } else {
+                    initialSettings.dohProvider.url
+                },
+            ),
+        )
 
         val initialBlocker = websiteBlockerRepository.state.value
         engineAdapter.setDomainBlocklist(
@@ -150,6 +172,9 @@ class MainActivity : ComponentActivity() {
                 websiteBlockerRepository = websiteBlockerRepository,
                 backupRepository = backupRepository,
                 onEnterPip = { enterPipIfSupported() },
+                onRequestAppUnlock = { onSuccess, onError ->
+                    authenticateAppLock(onSuccess = onSuccess, onError = onError)
+                },
             )
         }
     }
@@ -187,10 +212,68 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        if (::browserStorage.isInitialized && browserStorage.settings.value.autoClearClipboard) {
+            runCatching {
+                getSystemService(ClipboardManager::class.java)?.clearPrimaryClip()
+            }
+        }
         if (::engineAdapter.isInitialized) {
             engineAdapter.onBackground()
         }
         super.onStop()
+    }
+
+    private fun authenticateAppLock(
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val keyguardManager = getSystemService(KeyguardManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val biometricManager = getSystemService(BiometricManager::class.java)
+            val canAuth = biometricManager?.canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            if (canAuth != BiometricManager.BIOMETRIC_SUCCESS && keyguardManager?.isDeviceSecure != true) {
+                onSuccess()
+                return
+            }
+        } else if (keyguardManager?.isDeviceSecure != true) {
+            onSuccess()
+            return
+        }
+
+        runCatching {
+            val builder = BiometricPrompt.Builder(this)
+                .setTitle("Unlock Orbit Browser")
+                .setSubtitle("Verify your identity to continue")
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                builder.setAllowedAuthenticators(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                builder.setDeviceCredentialAllowed(true)
+            }
+
+            builder.build().authenticate(
+                CancellationSignal(),
+                mainExecutor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        onSuccess()
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        onError(errString.toString())
+                    }
+                },
+            )
+        }.onFailure { error ->
+            onError(error.message ?: "Biometric authentication unavailable")
+        }
     }
 
     override fun onTrimMemory(level: Int) {
