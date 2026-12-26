@@ -183,6 +183,13 @@ Entry format:
 ## 2026-12-25, Antigravity, Video Player/PiP, Translations, VPN/Proxy & M2 Engine Update Pipeline
 - What changed: added generic HTML5 video fullscreen gestures (`video.js`) and Picture-in-Picture (`supportsPictureInPicture="true"`, `onUserLeaveHint` in `MainActivity.kt`) + `SettingsPage.VIDEO_PLAYER`; added `translateCurrentPage` / `restoreTranslatedPage` via `GeckoSession.sessionTranslation` + `SettingsPage.TRANSLATIONS` and `"Translate page"` in `OverflowMenuSheetContent`; added `VpnProxyScreen.kt` (`SettingsPage.VPN_PROXY`) with manual HTTP/SOCKS5 proxy config, system VPN shortcut, and provider extension links (D13); added `.github/workflows/geckoview-update.yml` (M2 automated GeckoView Maven check & PR into `beta`).
 - Files: app/src/main/AndroidManifest.xml, app/src/main/assets/reader/manifest.json, app/src/main/assets/reader/video.js, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/VpnProxyScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, .github/workflows/geckoview-update.yml, docs/WORK_LOG.md.
+- Tested: GitHub Actions CI run `51813138126` passed.
+- Decisions made: none.
+- Open problems / next step: wire release keystore signing into CI and `app/build.gradle.kts`.
+
+## 2026-12-26, Antigravity, Release keystore signing
+- What changed: added `signingConfigs.release` in `app/build.gradle.kts` driven by `ORBIT_KEYSTORE_PATH`, `ORBIT_KEYSTORE_PASSWORD`, `ORBIT_KEY_ALIAS`, and `ORBIT_KEY_PASSWORD`; updated `.github/workflows/android-ci.yml` to decode `ORBIT_KEYSTORE_BASE64`, build signed `play` and `full` release APKs, verify the SHA-256 signing certificate with `apksigner`, and delete the temporary keystore with `if: always()`.
+- Files: app/build.gradle.kts, .github/workflows/android-ci.yml, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify CI passes and test the `arm64-v8a` release APK on phone.
+- Open problems / next step: verify CI passes and confirm signed release APKs install on phone.

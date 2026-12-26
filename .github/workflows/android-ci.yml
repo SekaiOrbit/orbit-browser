@@ -35,8 +35,34 @@ jobs:
       - name: Run unit tests (play and full)
         run: gradle testPlayDebugUnitTest testFullDebugUnitTest
 
+      - name: Decode release keystore
+        if: github.event_name != 'pull_request'
+        env:
+          ORBIT_KEYSTORE_BASE64: ${{ secrets.ORBIT_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$ORBIT_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${{ runner.temp }}/orbit.jks"
+
       - name: Build release APKs (arm64-v8a, play and full)
+        env:
+          ORBIT_KEYSTORE_PATH: ${{ github.event_name != 'pull_request' && format('{0}/orbit.jks', runner.temp) || '' }}
+          ORBIT_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_KEYSTORE_PASSWORD }}
+          ORBIT_KEY_ALIAS: ${{ secrets.ORBIT_KEY_ALIAS }}
+          ORBIT_KEY_PASSWORD: ${{ secrets.ORBIT_KEY_PASSWORD }}
         run: gradle assemblePlayRelease assembleFullRelease
+
+      - name: Verify release APK signing certificate
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
+          for apk in app/build/outputs/apk/play/release/*.apk app/build/outputs/apk/full/release/*.apk; do
+            "$APKSIGNER" verify --print-certs "$apk" | grep -qi "415f5e6fa334a875bd857c4d9071d0530a27224298a71384f370f464193a831b"
+          done
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/orbit.jks"
 
       - name: Upload Play Release APK
         uses: actions/upload-artifact@v4
