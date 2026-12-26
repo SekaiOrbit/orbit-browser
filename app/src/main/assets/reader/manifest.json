@@ -20,13 +20,8 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["reader.js", "video.js", "cosmetic_adblock.js"],
+      "js": ["reader.js", "video.js"],
       "run_at": "document_idle"
-    },
-    {
-      "matches": ["*://*.youtube.com/*"],
-      "js": ["youtube_adblock.js"],
-      "run_at": "document_start"
     }
   ]
 }

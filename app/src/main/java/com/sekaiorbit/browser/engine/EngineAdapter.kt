@@ -142,6 +142,7 @@ data class EngineExtension(
     val description: String = "",
     val enabled: Boolean = true,
     val allowedInPrivateBrowsing: Boolean = false,
+    val optionsPageUrl: String? = null,
 )
 
 /**
@@ -269,6 +270,12 @@ interface EngineAdapter {
     /** Uninstalls an extension by [id]. */
     fun uninstallExtension(id: String)
 
+    /** Opens the options page for an installed extension if it provides one. */
+    fun openExtensionOptions(extensionId: String)
+
+    /** Checks for and applies updates for all installed extensions. */
+    fun updateAllExtensions()
+
     /** Translates the active page from [fromLang] to [toLang]. */
     fun translateCurrentPage(fromLang: String, toLang: String)
 
@@ -314,15 +321,6 @@ interface EngineAdapter {
 
     /** Applies default site permission and content policies to the engine. */
     fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy)
-
-    /** Configures Brave `adblock-rust` filter rules and optional blocked-request callback. */
-    fun setAdblockRules(
-        enabled: Boolean,
-        aggressive: Boolean = false,
-        cosmeticFiltering: Boolean = true,
-        rules: List<String>,
-        onBlocked: () -> Unit = {},
-    )
 
     /** Updates the Website Blocker domain list and enabled flag. */
     fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>)

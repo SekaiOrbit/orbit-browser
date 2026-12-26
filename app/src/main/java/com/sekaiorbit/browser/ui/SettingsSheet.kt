@@ -88,9 +88,6 @@ import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.branding.AppBranding
 import com.sekaiorbit.browser.data.BlockerCategory
 import androidx.compose.material.icons.filled.Shield
-import com.sekaiorbit.browser.data.AdblockFilterList
-import com.sekaiorbit.browser.data.AdblockMode
-import com.sekaiorbit.browser.data.AdblockState
 import com.sekaiorbit.browser.data.BackupSettings
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.ColorPalette
@@ -134,18 +131,11 @@ fun SettingsScreen(
     bookmarksCount: Int,
     historyCount: Int,
     downloadsCount: Int,
-    adblockState: AdblockState,
     blockerState: WebsiteBlockerState,
     extensions: List<EngineExtension>,
     engineVersion: String,
     initialPage: SettingsPage = SettingsPage.HUB,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
-    onSetAdblockMode: (AdblockMode) -> Unit,
-    onToggleAdblockCosmetic: (Boolean) -> Unit,
-    onToggleAdblockList: (AdblockFilterList, Boolean) -> Unit,
-    onDownloadAdblockList: (AdblockFilterList) -> Unit,
-    onAddAdblockCustomRule: (String) -> Boolean,
-    onRemoveAdblockCustomRule: (String) -> Unit,
     onUpdateProfileName: (String) -> Unit,
     onPickProfileAvatarUri: (Uri) -> Unit,
     onClearProfileAvatar: () -> Unit,
@@ -163,6 +153,8 @@ fun SettingsScreen(
     onRefreshExtensions: () -> Unit,
     onSetExtensionEnabled: (String, Boolean) -> Unit,
     onSetExtensionPrivateAllowed: (String, Boolean) -> Unit,
+    onOpenExtensionOptions: (String) -> Unit,
+    onUpdateExtensions: () -> Unit,
     onUninstallExtension: (String) -> Unit,
     onOpenUrl: (String) -> Unit,
     onTranslatePage: (String, String) -> Unit,
@@ -197,7 +189,7 @@ fun SettingsScreen(
         SettingsPage.LOOK_AND_FEEL -> "Look & Feel"
         SettingsPage.ACCESSIBILITY -> "Accessibility"
         SettingsPage.PRIVACY -> "Privacy & Security"
-        SettingsPage.ADBLOCK, SettingsPage.WEBSITE_BLOCKER -> "Ad Blocker & Blockers"
+        SettingsPage.ADBLOCK, SettingsPage.WEBSITE_BLOCKER -> "Shields & Blockers"
         SettingsPage.SITE_SETTINGS -> "Site Settings"
         SettingsPage.DOWNLOADS -> "Downloads"
         SettingsPage.DATA_SAVER -> "Data Saver"
@@ -253,7 +245,7 @@ fun SettingsScreen(
                 ) {
                     LogsScreenContent(
                         engineVersion = engineVersion,
-                        adblockSummary = "Adblock=${adblockState.mode.label}(${adblockState.activeRulesCount}) ETP=${settings.trackerBlocking}",
+                        adblockSummary = "ETP=${settings.trackerBlocking}",
                     )
                 }
             } else {
@@ -352,16 +344,15 @@ fun SettingsScreen(
                                 SettingsCardDivider()
                                 SettingsNavRow(
                                     icon = Icons.Filled.Shield,
-                                    title = "Ad Blocker & Blockers",
+                                    title = "Shields & Blockers",
                                     subtitle = buildString {
-                                        when {
-                                            adblockState.mode != AdblockMode.OFF ->
-                                                append("Brave Ad Blocker: ${adblockState.mode.label}")
-                                            settings.trackerBlocking ->
-                                                append("Gecko Tracker Protection: On")
-                                            else ->
-                                                append("Ad & Tracker Blocking: Off")
-                                        }
+                                        append(
+                                            if (settings.trackerBlocking) {
+                                                "Gecko ETP: On"
+                                            } else {
+                                                "Gecko ETP: Off"
+                                            },
+                                        )
                                         if (blockerState.enabled) {
                                             append(" • Site Blocker: On")
                                         }
@@ -432,7 +423,7 @@ fun SettingsScreen(
                                 SettingsNavRow(
                                     icon = Icons.Filled.Code,
                                     title = "Live Logs & Diagnostics",
-                                    subtitle = "View real-time adblock, navigation, and error logs + export .txt",
+                                    subtitle = "View real-time tracker, navigation, and error logs + export .txt",
                                     onClick = { currentPage = SettingsPage.LOGS },
                                 )
                             }
@@ -491,39 +482,13 @@ fun SettingsScreen(
                     }
 
                     SettingsPage.ADBLOCK, SettingsPage.WEBSITE_BLOCKER -> {
-                        item {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = "Brave Ad Blocker and Gecko Tracker Protection are mutually exclusive — enabling one automatically turns off the other so websites load reliably.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(14.dp),
-                                )
-                            }
-                        }
-                        item { SettingsSectionHeader("1. Brave Ad Blocker (adblock-rust)") }
-                        item {
-                            AdblockSettingsContent(
-                                state = adblockState,
-                                onSetMode = onSetAdblockMode,
-                                onToggleCosmetic = onToggleAdblockCosmetic,
-                                onToggleList = onToggleAdblockList,
-                                onDownloadList = onDownloadAdblockList,
-                                onAddCustomRule = onAddAdblockCustomRule,
-                                onRemoveCustomRule = onRemoveAdblockCustomRule,
-                            )
-                        }
-                        item { SettingsSectionHeader("2. Gecko Tracker & Ad Protection (GeckoView ETP)") }
+                        item { SettingsSectionHeader("1. Gecko Tracker & Ad Protection (GeckoView ETP)") }
                         item {
                             SettingsCardGroup {
                                 SettingsSwitchRow(
                                     icon = Icons.Filled.Public,
                                     title = "Gecko Enhanced Tracking Protection",
-                                    subtitle = "Built-in GeckoView tracker & ad blocker (turns off Brave Ad Blocker when enabled)",
+                                    subtitle = "Built-in GeckoView tracker & ad blocker",
                                     checked = settings.trackerBlocking,
                                     onCheckedChange = { checked ->
                                         onUpdateSettings { it.copy(trackerBlocking = checked) }
@@ -531,7 +496,7 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        item { SettingsSectionHeader("3. Website Category Blocker") }
+                        item { SettingsSectionHeader("2. Website Category Blocker") }
                         item {
                             WebsiteBlockerContent(
                                 state = blockerState,
@@ -542,7 +507,7 @@ fun SettingsScreen(
                                 onRemoveCustomDomain = onRemoveBlockedDomain,
                             )
                         }
-                        item { SettingsSectionHeader("4. Cookie, Link & Popup Blockers") }
+                        item { SettingsSectionHeader("3. Cookie, Link & Popup Blockers") }
                         item {
                             SettingsCardGroup {
                                 SettingsSwitchRow(
@@ -598,7 +563,7 @@ fun SettingsScreen(
                                 SettingsNavRow(
                                     icon = Icons.Filled.Code,
                                     title = "Live Logs & Diagnostics",
-                                    subtitle = "Inspect real-time adblock/navigation logs & export .txt",
+                                    subtitle = "Inspect real-time tracker/navigation logs & export .txt",
                                     onClick = { currentPage = SettingsPage.LOGS },
                                 )
                             }
@@ -619,14 +584,24 @@ fun SettingsScreen(
                             ExtensionsContent(
                                 extensions = extensions,
                                 developerMode = settings.developerModeExtensions,
+                                autoUpdateExtensions = settings.autoUpdateExtensions,
+                                wifiOnlyExtensionUpdates = settings.wifiOnlyExtensionUpdates,
                                 onToggleDeveloperMode = { enabled ->
                                     onUpdateSettings { it.copy(developerModeExtensions = enabled) }
                                 },
+                                onToggleAutoUpdate = { enabled ->
+                                    onUpdateSettings { it.copy(autoUpdateExtensions = enabled) }
+                                },
+                                onToggleWifiOnlyUpdates = { enabled ->
+                                    onUpdateSettings { it.copy(wifiOnlyExtensionUpdates = enabled) }
+                                },
+                                onUpdateExtensions = onUpdateExtensions,
                                 onBrowseAddons = onBrowseAddons,
                                 onInstallFromUri = onInstallExtension,
                                 onRefresh = onRefreshExtensions,
                                 onSetEnabled = onSetExtensionEnabled,
                                 onSetPrivateAllowed = onSetExtensionPrivateAllowed,
+                                onOpenOptions = onOpenExtensionOptions,
                                 onUninstall = onUninstallExtension,
                             )
                         }

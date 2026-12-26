@@ -37,6 +37,8 @@ class BrowserStorageTest {
         assertFalse(defaults.quickDownload)
         assertFalse(defaults.downloadWifiOnly)
         assertFalse(defaults.keepScreenOnDownloads)
+        assertTrue(defaults.autoUpdateExtensions)
+        assertTrue(defaults.wifiOnlyExtensionUpdates)
     }
 
     @Test

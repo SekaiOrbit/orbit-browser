@@ -126,6 +126,10 @@ class EnginePageStateTest {
 
             override fun uninstallExtension(id: String) = Unit
 
+            override fun openExtensionOptions(extensionId: String) = Unit
+
+            override fun updateAllExtensions() = Unit
+
             override fun translateCurrentPage(fromLang: String, toLang: String) = Unit
 
             override fun restoreTranslatedPage() = Unit
@@ -201,14 +205,6 @@ class EnginePageStateTest {
 
             override fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy) = Unit
 
-            override fun setAdblockRules(
-                enabled: Boolean,
-                aggressive: Boolean,
-                cosmeticFiltering: Boolean,
-                rules: List<String>,
-                onBlocked: () -> Unit
-            ) = Unit
-
             override fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>) = Unit
 
             override fun printCurrentPage(activityContext: Context) = Unit
@@ -259,47 +255,5 @@ class EnginePageStateTest {
         assertEquals("Sample Article", article.title)
         assertEquals(2, article.paragraphs.size)
         assertNull(EngineReaderArticle().paragraphs.firstOrNull())
-    }
-
-    @Test
-    fun braveAdblockRequestGate_skipsFirstPartyInStandardMode_andChecksThirdParty() {
-        assertTrue(
-            com.sekaiorbit.browser.security.BraveAdblockBridge.isSameSite(
-                "https://m.youtube.com/youtubei/v1/browse",
-                "https://www.youtube.com/",
-            )
-        )
-        assertFalse(
-            com.sekaiorbit.browser.security.BraveAdblockBridge.shouldEvaluateRequest(
-                url = "https://m.youtube.com/s/player/base.js",
-                sourceUrl = "https://m.youtube.com/",
-                requestType = "script",
-                aggressive = false,
-            )
-        )
-        assertFalse(
-            com.sekaiorbit.browser.security.BraveAdblockBridge.shouldEvaluateRequest(
-                url = "https://m.youtube.com/",
-                sourceUrl = "",
-                requestType = "main_frame",
-                aggressive = false,
-            )
-        )
-        assertTrue(
-            com.sekaiorbit.browser.security.BraveAdblockBridge.shouldEvaluateRequest(
-                url = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
-                sourceUrl = "https://m.youtube.com/",
-                requestType = "script",
-                aggressive = false,
-            )
-        )
-        assertTrue(
-            com.sekaiorbit.browser.security.BraveAdblockBridge.shouldEvaluateRequest(
-                url = "https://m.youtube.com/api/stats/ads",
-                sourceUrl = "https://m.youtube.com/",
-                requestType = "xmlhttprequest",
-                aggressive = true,
-            )
-        )
     }
 }

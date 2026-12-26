@@ -318,3 +318,11 @@ Entry format:
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify cosmetic element hiding across sites and Brave Shields toggles on phone.
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 0: Archive Brave adblock & Extension Options/Auto-Update
+- What changed: archived Brave `adblock-rust` code (`rust/orbit-adblock`, `BraveAdblockBridge.kt`, `AdblockRepository.kt`, `AdblockRepositoryTest.kt`, `AdblockScreen.kt`, `cosmetic_adblock.js`, `youtube_adblock.js`) into `archive/brave-adblock/` and removed Rust/NDK build from `.github/workflows/android-ci.yml`; added Extension `optionsPageUrl` + `openExtensionOptions` + `updateAllExtensions` in `engine/` and `ExtensionsScreen.kt`, plus `autoUpdateExtensions` / `wifiOnlyExtensionUpdates` in `BrowserStorage.kt`.
+- Files: archive/brave-adblock/*, .github/workflows/android-ci.yml, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/assets/reader/background.js, app/src/main/assets/reader/manifest.json, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/ExtensionsScreen.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; CI skipped for intermediate step per owner workflow.
+- Decisions made: none.
+- Open problems / next step: proceed to Step 1 (Privacy & Security parity: DoH, GPC, WebRTC leak protection, Fingerprinting protection, App Lock, Incognito keyboard, Auto-clear clipboard).

@@ -20,8 +20,12 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,12 +54,18 @@ import com.sekaiorbit.browser.engine.EngineExtension
 fun ExtensionsContent(
     extensions: List<EngineExtension>,
     developerMode: Boolean,
+    autoUpdateExtensions: Boolean,
+    wifiOnlyExtensionUpdates: Boolean,
     onToggleDeveloperMode: (Boolean) -> Unit,
+    onToggleAutoUpdate: (Boolean) -> Unit,
+    onToggleWifiOnlyUpdates: (Boolean) -> Unit,
+    onUpdateExtensions: () -> Unit,
     onBrowseAddons: () -> Unit,
     onInstallFromUri: (String) -> Unit,
     onRefresh: () -> Unit,
     onSetEnabled: (String, Boolean) -> Unit,
     onSetPrivateAllowed: (String, Boolean) -> Unit,
+    onOpenOptions: (String) -> Unit,
     onUninstall: (String) -> Unit,
 ) {
     var showLinkDialog by remember { mutableStateOf(false) }
@@ -123,6 +133,20 @@ fun ExtensionsContent(
                     Text("Browse Mozilla Add-ons")
                 }
 
+                OutlinedButton(
+                    onClick = onUpdateExtensions,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SystemUpdate,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text("Check for updates")
+                }
+
                 if (developerMode) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -169,30 +193,84 @@ fun ExtensionsContent(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Code,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Developer mode", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = "Allow installing .xpi add-ons from local files or direct URLs",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Auto-update extensions", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "Keep installed add-ons up to date automatically",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = autoUpdateExtensions,
+                        onCheckedChange = onToggleAutoUpdate,
                     )
                 }
-                Switch(
-                    checked = developerMode,
-                    onCheckedChange = onToggleDeveloperMode,
-                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Wifi,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Wi-Fi only updates", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "Only download extension updates on unmetered Wi-Fi",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = wifiOnlyExtensionUpdates,
+                        onCheckedChange = onToggleWifiOnlyUpdates,
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Code,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Developer mode", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "Allow installing .xpi add-ons from local files or direct URLs",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = developerMode,
+                        onCheckedChange = onToggleDeveloperMode,
+                    )
+                }
             }
         }
 
@@ -285,6 +363,22 @@ fun ExtensionsContent(
                                 checked = ext.allowedInPrivateBrowsing,
                                 onCheckedChange = { onSetPrivateAllowed(ext.id, it) },
                             )
+                        }
+
+                        if (ext.optionsPageUrl != null) {
+                            OutlinedButton(
+                                onClick = { onOpenOptions(ext.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Settings,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text("Options")
+                            }
                         }
                     }
                 }

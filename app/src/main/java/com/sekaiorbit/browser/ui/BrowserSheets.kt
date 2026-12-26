@@ -311,8 +311,7 @@ fun OverflowMenuSheetContent(
     autoBackupEnabled: Boolean,
     vpnProxyEnabled: Boolean,
     dataSaverEnabled: Boolean,
-    adblockEnabled: Boolean,
-    adblockBlockedCount: Long,
+    trackerBlockingEnabled: Boolean,
     darkThemeEnabled: Boolean,
     bookmarksCount: Int,
     historyCount: Int,
@@ -325,7 +324,7 @@ fun OverflowMenuSheetContent(
     onToggleBookmark: () -> Unit,
     onToggleVpnProxy: () -> Unit,
     onToggleDataSaver: () -> Unit,
-    onToggleAdblock: () -> Unit,
+    onToggleTrackerBlocking: () -> Unit,
     onToggleDarkTheme: () -> Unit,
     onOpenFindInPage: () -> Unit,
     onOpenReaderMode: () -> Unit,
@@ -339,7 +338,7 @@ fun OverflowMenuSheetContent(
     onOpenPrivateTab: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenBackupRestore: () -> Unit,
-    onOpenAdblockers: () -> Unit,
+    onOpenShields: () -> Unit,
     onClearBrowsingData: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -489,9 +488,9 @@ fun OverflowMenuSheetContent(
             )
             SheetQuickToggleCircle(
                 icon = Icons.Filled.Shield,
-                label = "Ad Blocker",
-                active = adblockEnabled,
-                onClick = onToggleAdblock,
+                label = "Tracker Block",
+                active = trackerBlockingEnabled,
+                onClick = onToggleTrackerBlocking,
             )
             SheetQuickToggleCircle(
                 icon = Icons.Filled.WbSunny,
@@ -563,9 +562,9 @@ fun OverflowMenuSheetContent(
         )
         ListItem(
             leadingContent = { Icon(Icons.Filled.Shield, contentDescription = null) },
-            headlineContent = { Text("Ad Blocker & Blockers") },
-            supportingContent = { Text("$adblockBlockedCount ads & trackers blocked") },
-            modifier = Modifier.clickable(onClick = onOpenAdblockers),
+            headlineContent = { Text("Shields & Blockers") },
+            supportingContent = { Text(if (trackerBlockingEnabled) "Gecko ETP: On" else "Gecko ETP: Off") },
+            modifier = Modifier.clickable(onClick = onOpenShields),
         )
         ListItem(
             leadingContent = { Icon(Icons.Filled.Settings, contentDescription = null) },

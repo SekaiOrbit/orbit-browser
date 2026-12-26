@@ -116,7 +116,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.sekaiorbit.browser.data.AdblockRepository
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
@@ -161,7 +160,6 @@ fun BrowserApp(
     browserStorage: BrowserStorage,
     websiteBlockerRepository: WebsiteBlockerRepository,
     backupRepository: BackupRepository,
-    adblockRepository: AdblockRepository,
     onEnterPip: () -> Unit = {},
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
@@ -183,8 +181,6 @@ fun BrowserApp(
     val profile by browserStorage.profile.collectAsState()
     val backupSettings by browserStorage.backupSettings.collectAsState()
     val blockerState by websiteBlockerRepository.state.collectAsState()
-    val adblockState by adblockRepository.state.collectAsState()
-    val adblockRules by adblockRepository.compiledRules.collectAsState()
 
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
@@ -238,27 +234,6 @@ fun BrowserApp(
         engineAdapter.setDomainBlocklist(
             enabled = blockerState.enabled,
             blockedDomains = blockerState.activeBlockedDomains,
-        )
-    }
-
-    LaunchedEffect(adblockState.mode, adblockState.cosmeticFiltering, adblockRules) {
-        val adblockOn = adblockState.mode != com.sekaiorbit.browser.data.AdblockMode.OFF
-        if (adblockOn && browserStorage.settings.value.trackerBlocking) {
-            browserStorage.updateSettings { it.copy(trackerBlocking = false) }
-            val updated = browserStorage.settings.value
-            engineAdapter.applyAdvancedSettings(
-                httpsOnly = updated.httpsOnly,
-                trackerBlocking = false,
-                javaScriptEnabled = updated.javaScriptEnabled,
-                desktopMode = updated.desktopMode,
-            )
-        }
-        engineAdapter.setAdblockRules(
-            enabled = adblockOn,
-            aggressive = adblockState.mode == com.sekaiorbit.browser.data.AdblockMode.AGGRESSIVE,
-            cosmeticFiltering = adblockState.cosmeticFiltering,
-            rules = adblockRules,
-            onBlocked = { adblockRepository.incrementBlockedCount() },
         )
     }
 
@@ -653,8 +628,7 @@ fun BrowserApp(
                                 autoBackupEnabled = backupSettings.autoBackupEnabled,
                                 vpnProxyEnabled = settings.proxyEnabled,
                                 dataSaverEnabled = settings.dataSaver,
-                                adblockEnabled = adblockState.mode != com.sekaiorbit.browser.data.AdblockMode.OFF,
-                                adblockBlockedCount = adblockState.blockedCount,
+                                trackerBlockingEnabled = settings.trackerBlocking,
                                 darkThemeEnabled = darkTheme,
                                 bookmarksCount = bookmarks.size,
                                 historyCount = history.size,
@@ -697,25 +671,15 @@ fun BrowserApp(
                                         disableAutoplay = updated.disableAutoplay,
                                     )
                                 },
-                                onToggleAdblock = {
-                                    val nextMode = if (adblockState.mode == com.sekaiorbit.browser.data.AdblockMode.OFF) {
-                                        com.sekaiorbit.browser.data.AdblockMode.STANDARD
-                                    } else {
-                                        com.sekaiorbit.browser.data.AdblockMode.OFF
-                                    }
-                                    if (nextMode != com.sekaiorbit.browser.data.AdblockMode.OFF &&
-                                        browserStorage.settings.value.trackerBlocking
-                                    ) {
-                                        browserStorage.updateSettings { it.copy(trackerBlocking = false) }
-                                        val updated = browserStorage.settings.value
-                                        engineAdapter.applyAdvancedSettings(
-                                            httpsOnly = updated.httpsOnly,
-                                            trackerBlocking = false,
-                                            javaScriptEnabled = updated.javaScriptEnabled,
-                                            desktopMode = updated.desktopMode,
-                                        )
-                                    }
-                                    adblockRepository.setMode(nextMode)
+                                onToggleTrackerBlocking = {
+                                    browserStorage.updateSettings { it.copy(trackerBlocking = !it.trackerBlocking) }
+                                    val updated = browserStorage.settings.value
+                                    engineAdapter.applyAdvancedSettings(
+                                        httpsOnly = updated.httpsOnly,
+                                        trackerBlocking = updated.trackerBlocking,
+                                        javaScriptEnabled = updated.javaScriptEnabled,
+                                        desktopMode = updated.desktopMode,
+                                    )
                                 },
                                 onToggleDarkTheme = {
                                     val nextTheme = if (darkTheme) ThemeMode.LIGHT else ThemeMode.DARK
@@ -768,7 +732,7 @@ fun BrowserApp(
                                     initialSettingsPage = SettingsPage.BACKUP_RESTORE
                                     showSettingsScreen = true
                                 },
-                                onOpenAdblockers = {
+                                onOpenShields = {
                                     activeSheet = null
                                     initialSettingsPage = SettingsPage.ADBLOCK
                                     showSettingsScreen = true
@@ -841,9 +805,6 @@ fun BrowserApp(
                                 )
                             },
                             onToggleTrackerBlocking = { enabled ->
-                                if (enabled && adblockRepository.state.value.mode != com.sekaiorbit.browser.data.AdblockMode.OFF) {
-                                    adblockRepository.setMode(com.sekaiorbit.browser.data.AdblockMode.OFF)
-                                }
                                 browserStorage.updateSettings { it.copy(trackerBlocking = enabled) }
                                 val updated = browserStorage.settings.value
                                 engineAdapter.applyAdvancedSettings(
@@ -931,7 +892,6 @@ fun BrowserApp(
                     bookmarksCount = bookmarks.size,
                     historyCount = history.size,
                     downloadsCount = downloads.size,
-                    adblockState = adblockState,
                     blockerState = blockerState,
                     extensions = installedExtensions,
                     engineVersion = engineAdapter.engineVersion,
@@ -939,11 +899,6 @@ fun BrowserApp(
                     onUpdateSettings = { transform ->
                         browserStorage.updateSettings(transform)
                         val updated = browserStorage.settings.value
-                        if (updated.trackerBlocking &&
-                            adblockRepository.state.value.mode != com.sekaiorbit.browser.data.AdblockMode.OFF
-                        ) {
-                            adblockRepository.setMode(com.sekaiorbit.browser.data.AdblockMode.OFF)
-                        }
                         engineAdapter.applyAdvancedSettings(
                             httpsOnly = updated.httpsOnly,
                             trackerBlocking = updated.trackerBlocking,
@@ -974,30 +929,6 @@ fun BrowserApp(
                             ),
                         )
                     },
-                    onSetAdblockMode = { mode ->
-                        if (mode != com.sekaiorbit.browser.data.AdblockMode.OFF &&
-                            browserStorage.settings.value.trackerBlocking
-                        ) {
-                            browserStorage.updateSettings { it.copy(trackerBlocking = false) }
-                            val updated = browserStorage.settings.value
-                            engineAdapter.applyAdvancedSettings(
-                                httpsOnly = updated.httpsOnly,
-                                trackerBlocking = false,
-                                javaScriptEnabled = updated.javaScriptEnabled,
-                                desktopMode = updated.desktopMode,
-                            )
-                        }
-                        adblockRepository.setMode(mode)
-                    },
-                    onToggleAdblockCosmetic = { enabled ->
-                        adblockRepository.setCosmeticFiltering(enabled)
-                    },
-                    onToggleAdblockList = { list, enabled ->
-                        adblockRepository.toggleFilterList(list, enabled)
-                    },
-                    onDownloadAdblockList = { list -> adblockRepository.downloadFilterList(list) },
-                    onAddAdblockCustomRule = { rule -> adblockRepository.addCustomRule(rule) },
-                    onRemoveAdblockCustomRule = { rule -> adblockRepository.removeCustomRule(rule) },
                     onUpdateProfileName = { name ->
                         browserStorage.updateProfile { it.copy(name = name) }
                     },
@@ -1049,6 +980,13 @@ fun BrowserApp(
                     },
                     onSetExtensionPrivateAllowed = { id, allowed ->
                         engineAdapter.setExtensionPrivateAllowed(id, allowed)
+                    },
+                    onOpenExtensionOptions = { id ->
+                        showSettingsScreen = false
+                        engineAdapter.openExtensionOptions(id)
+                    },
+                    onUpdateExtensions = {
+                        engineAdapter.updateAllExtensions()
                     },
                     onUninstallExtension = { id ->
                         engineAdapter.uninstallExtension(id)

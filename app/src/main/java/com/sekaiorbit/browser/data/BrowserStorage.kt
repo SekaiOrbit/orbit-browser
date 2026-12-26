@@ -119,6 +119,8 @@ data class BrowserSettings(
     val proxyPort: Int = 8080,
     val proxyType: String = "HTTP",
     val developerModeExtensions: Boolean = false,
+    val autoUpdateExtensions: Boolean = true,
+    val wifiOnlyExtensionUpdates: Boolean = true,
     // Site permissions (Brave defaults: Location/Camera/Mic/Motion/NFC/VR/AR = Not allowed; others = Ask first)
     val permLocation: SitePermissionMode = SitePermissionMode.BLOCKED,
     val permCamera: SitePermissionMode = SitePermissionMode.BLOCKED,
@@ -577,6 +579,8 @@ class BrowserStorage(context: Context) {
                     proxyPort = obj.optInt(FIELD_PROXY_PORT, 8080).coerceIn(1, 65535),
                     proxyType = obj.optString(FIELD_PROXY_TYPE, "HTTP"),
                     developerModeExtensions = obj.optBoolean(FIELD_DEVELOPER_MODE_EXTENSIONS, false),
+                    autoUpdateExtensions = obj.optBoolean(FIELD_AUTO_UPDATE_EXTENSIONS, true),
+                    wifiOnlyExtensionUpdates = obj.optBoolean(FIELD_WIFI_ONLY_EXTENSION_UPDATES, true),
                     permLocation = parsePermissionMode(obj, FIELD_PERM_LOCATION, SitePermissionMode.BLOCKED),
                     permCamera = parsePermissionMode(obj, FIELD_PERM_CAMERA, SitePermissionMode.BLOCKED),
                     permMicrophone = parsePermissionMode(obj, FIELD_PERM_MICROPHONE, SitePermissionMode.BLOCKED),
@@ -655,6 +659,8 @@ class BrowserStorage(context: Context) {
             put(FIELD_PROXY_PORT, settings.proxyPort)
             put(FIELD_PROXY_TYPE, settings.proxyType)
             put(FIELD_DEVELOPER_MODE_EXTENSIONS, settings.developerModeExtensions)
+            put(FIELD_AUTO_UPDATE_EXTENSIONS, settings.autoUpdateExtensions)
+            put(FIELD_WIFI_ONLY_EXTENSION_UPDATES, settings.wifiOnlyExtensionUpdates)
             put(FIELD_PERM_LOCATION, settings.permLocation.name)
             put(FIELD_PERM_CAMERA, settings.permCamera.name)
             put(FIELD_PERM_MICROPHONE, settings.permMicrophone.name)
@@ -808,6 +814,8 @@ class BrowserStorage(context: Context) {
         private const val FIELD_PROXY_PORT = "proxyPort"
         private const val FIELD_PROXY_TYPE = "proxyType"
         private const val FIELD_DEVELOPER_MODE_EXTENSIONS = "developerModeExtensions"
+        private const val FIELD_AUTO_UPDATE_EXTENSIONS = "autoUpdateExtensions"
+        private const val FIELD_WIFI_ONLY_EXTENSION_UPDATES = "wifiOnlyExtensionUpdates"
         private const val FIELD_NAME = "name"
         private const val FIELD_AVATAR_PATH = "avatarPath"
         private const val FIELD_ACTIVE_MINUTES = "activeMinutes"
