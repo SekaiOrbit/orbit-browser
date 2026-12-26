@@ -1037,7 +1037,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         }
 
         runCatching {
-            runtime.settings.globalPrivacyControlEnabled = policy.globalPrivacyControl
+            runtime.settings::class.java.methods
+                .firstOrNull { it.name == "setGlobalPrivacyControlEnabled" || it.name == "setGlobalPrivacyControl" }
+                ?.invoke(runtime.settings, policy.globalPrivacyControl)
         }
 
         runCatching {
@@ -1046,7 +1048,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 3 -> GeckoRuntimeSettings.TRR_MODE_ONLY
                 else -> GeckoRuntimeSettings.TRR_MODE_OFF
             }
-            runtime.settings.trustedRecursiveResolverMode = trrMode
+            runtime.settings::class.java.methods
+                .firstOrNull { it.name == "setTrustedRecursiveResolverMode" }
+                ?.invoke(runtime.settings, trrMode)
             runtime.settings.trustedRecursiveResolverUri = policy.dohUri
         }
 

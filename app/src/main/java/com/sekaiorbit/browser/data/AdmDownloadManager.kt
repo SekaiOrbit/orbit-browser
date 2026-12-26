@@ -114,7 +114,7 @@ private class SharedPrefsAdmStore(context: Context) : AdmStore {
                             totalBytes = obj.optLong("totalBytes", -1L),
                             downloadedBytes = obj.optLong("downloadedBytes", 0L),
                             speedBytesPerSec = 0L,
-                            threads = obj.optInt("threads", 4).coerceIn(1, MAX_THREADS),
+                            threads = obj.optInt("threads", 4).coerceIn(1, AdmDownloadManager.MAX_THREADS),
                             status = normalizedStatus,
                             scheduledAtMs = if (obj.isNull("scheduledAtMs")) null else obj.optLong("scheduledAtMs"),
                             destinationUri = obj.optString("destinationUri", "").ifBlank { null },
@@ -158,7 +158,7 @@ private class SharedPrefsAdmStore(context: Context) : AdmStore {
         return runCatching {
             val obj = JSONObject(raw)
             AdmConfig(
-                defaultThreads = obj.optInt("defaultThreads", 4).coerceIn(1, MAX_THREADS),
+                defaultThreads = obj.optInt("defaultThreads", 4).coerceIn(1, AdmDownloadManager.MAX_THREADS),
                 speedLimitKbps = obj.optInt("speedLimitKbps", 0).coerceAtLeast(0),
                 customFolderUri = obj.optString("customFolderUri", "").ifBlank { null },
                 wifiOnly = obj.optBoolean("wifiOnly", false),
@@ -168,7 +168,7 @@ private class SharedPrefsAdmStore(context: Context) : AdmStore {
 
     override fun saveConfig(config: AdmConfig) {
         val obj = JSONObject().apply {
-            put("defaultThreads", config.defaultThreads.coerceIn(1, MAX_THREADS))
+            put("defaultThreads", config.defaultThreads.coerceIn(1, AdmDownloadManager.MAX_THREADS))
             put("speedLimitKbps", config.speedLimitKbps.coerceAtLeast(0))
             put("customFolderUri", config.customFolderUri ?: JSONObject.NULL)
             put("wifiOnly", config.wifiOnly)
@@ -541,7 +541,7 @@ class AdmDownloadManager internal constructor(
         }
         totalDownloaded.set(initialBytes)
 
-        val progressJob = launchProgressReporter(taskId, totalDownloaded)
+        val progressJob = scope.launchProgressReporter(taskId, totalDownloaded)
         try {
             coroutineScope {
                 ranges.map { range ->
@@ -620,7 +620,7 @@ class AdmDownloadManager internal constructor(
 
         val totalDownloaded = AtomicLong(if (canResume) existing else 0L)
         val rateLimiter = SpeedLimiter { _config.value.speedLimitKbps }
-        val progressJob = launchProgressReporter(taskId, totalDownloaded)
+        val progressJob = scope.launchProgressReporter(taskId, totalDownloaded)
 
         try {
             val conn = openConnection(urlString, method = "GET") {
