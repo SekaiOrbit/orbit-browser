@@ -195,6 +195,28 @@ data class EngineMediaState(
 )
 
 /**
+ * Classification of a media or subtitle resource detected by the engine.
+ */
+enum class CapturedMediaKind {
+    VIDEO,
+    AUDIO,
+    STREAM,
+    SUBTITLE,
+}
+
+/**
+ * Metadata for a media, stream, or subtitle URL captured from network traffic or page DOM.
+ */
+data class EngineCapturedMedia(
+    val url: String,
+    val pageUrl: String,
+    val title: String,
+    val mimeType: String,
+    val kind: CapturedMediaKind,
+    val detectedAtMs: Long = System.currentTimeMillis(),
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -213,6 +235,12 @@ interface EngineAdapter {
 
     /** Active media playback state for background playback & PiP. */
     val mediaState: StateFlow<EngineMediaState>
+
+    /** Media, stream, and subtitle URLs captured from network requests and DOM elements. */
+    val capturedMedia: StateFlow<List<EngineCapturedMedia>>
+
+    /** Clears all captured media items. */
+    fun clearCapturedMedia()
 
     /** Enables or disables keeping active media tabs alive in the background. */
     fun setBackgroundPlaybackEnabled(enabled: Boolean)

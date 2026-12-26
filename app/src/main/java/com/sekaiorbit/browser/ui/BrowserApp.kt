@@ -1,6 +1,7 @@
 package com.sekaiorbit.browser.ui
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -127,6 +128,7 @@ import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
+import com.sekaiorbit.browser.engine.CapturedMediaKind
 import com.sekaiorbit.browser.engine.EngineAdapter
 import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
@@ -144,6 +146,7 @@ private enum class ActiveSheet {
     BOOKMARKS,
     HISTORY,
     DOWNLOADS,
+    MEDIA_CAPTURE,
     SITE_INFO,
 }
 
@@ -180,6 +183,7 @@ fun BrowserApp(
     val tabsState by engineAdapter.tabsState.collectAsState()
     val tabThumbnails by engineAdapter.tabThumbnails.collectAsState()
     val mediaState by engineAdapter.mediaState.collectAsState()
+    val capturedMedia by engineAdapter.capturedMedia.collectAsState()
     val activePrompt by engineAdapter.activePrompt.collectAsState()
     val downloadRequest by engineAdapter.downloadRequest.collectAsState()
     val contextMenuRequest by engineAdapter.contextMenuRequest.collectAsState()
@@ -716,6 +720,7 @@ fun BrowserApp(
                                 bookmarksCount = bookmarks.size,
                                 historyCount = history.size,
                                 downloadsCount = downloads.size,
+                                capturedMediaCount = capturedMedia.size,
                                 installedExtensions = installedExtensions,
                                 onBack = {
                                     engineAdapter.goBack()
@@ -796,6 +801,7 @@ fun BrowserApp(
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
+                                onOpenMediaCapture = { activeSheet = ActiveSheet.MEDIA_CAPTURE },
                                 onOpenExtensions = {
                                     activeSheet = null
                                     initialSettingsPage = SettingsPage.EXTENSIONS
@@ -914,6 +920,42 @@ fun BrowserApp(
                                 )
                             }
                         }
+
+                        ActiveSheet.MEDIA_CAPTURE -> MediaCaptureSheetContent(
+                            items = capturedMedia,
+                            onDownloadAdm = { item ->
+                                admDownloadManager.enqueue(
+                                    url = item.url,
+                                    mimeType = item.mimeType,
+                                )
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("Added to ADM")
+                                }
+                            },
+                            onOpenInPlayer = { item ->
+                                val mimeOrWildcard = item.mimeType.takeIf { it.isNotBlank() }
+                                    ?: when (item.kind) {
+                                        CapturedMediaKind.VIDEO,
+                                        CapturedMediaKind.STREAM -> "video/*"
+                                        CapturedMediaKind.AUDIO -> "audio/*"
+                                        CapturedMediaKind.SUBTITLE -> "text/*"
+                                    }
+                                val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
+                                    Uri.parse(item.url),
+                                    mimeOrWildcard,
+                                )
+                                try {
+                                    context.startActivity(intent)
+                                } catch (_: ActivityNotFoundException) {
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("No external player found")
+                                    }
+                                }
+                            },
+                            onClear = {
+                                engineAdapter.clearCapturedMedia()
+                            },
+                        )
 
                         ActiveSheet.SITE_INFO -> SiteInfoSheetContent(
                             currentUrl = pageState.currentUrl,

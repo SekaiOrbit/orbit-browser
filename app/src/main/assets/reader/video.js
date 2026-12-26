@@ -51,4 +51,35 @@
     },
     { passive: true }
   );
+
+  const reportedSrcs = new Set();
+
+  function scanMediaElements() {
+    if (typeof browser === "undefined" || !browser.runtime || !browser.runtime.sendMessage) {
+      return;
+    }
+    const elements = document.querySelectorAll("video, audio, source, track");
+    for (const el of elements) {
+      const src = el.currentSrc || el.src || "";
+      if (!src || src.startsWith("blob:") || src.startsWith("data:") || reportedSrcs.has(src)) {
+        continue;
+      }
+      reportedSrcs.add(src);
+      const mimeType = el.type || el.getAttribute("type") || "";
+      try {
+        browser.runtime.sendMessage({
+          type: "orbitMediaDom",
+          url: src,
+          mimeType,
+          pageUrl: location.href,
+        });
+      } catch (_) {
+        // Ignore messaging errors if background is unavailable
+      }
+    }
+  }
+
+  document.addEventListener("loadedmetadata", scanMediaElements, true);
+  scanMediaElements();
+  setInterval(scanMediaElements, 3000);
 })();

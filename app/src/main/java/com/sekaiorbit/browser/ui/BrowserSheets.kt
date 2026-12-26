@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WbSunny
@@ -316,6 +317,7 @@ fun OverflowMenuSheetContent(
     bookmarksCount: Int,
     historyCount: Int,
     downloadsCount: Int,
+    capturedMediaCount: Int,
     installedExtensions: List<EngineExtension>,
     onBack: () -> Unit,
     onForward: () -> Unit,
@@ -334,6 +336,7 @@ fun OverflowMenuSheetContent(
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenMediaCapture: () -> Unit,
     onOpenExtensions: () -> Unit,
     onOpenPrivateTab: () -> Unit,
     onOpenAppearance: () -> Unit,
@@ -501,7 +504,7 @@ fun OverflowMenuSheetContent(
         }
 
         // 2-column action grid
-        val gridRows = listOf(
+        val gridRows: List<Pair<Triple<ImageVector, String, () -> Unit>, Triple<ImageVector, String, () -> Unit>?>> = listOf(
             Triple(Icons.Filled.Bookmark, "Bookmarks ($bookmarksCount)", onOpenBookmarks) to
                 Triple(Icons.Filled.Download, "Downloads ($downloadsCount)", onOpenDownloads),
             Triple(Icons.Filled.History, "History ($historyCount)", onOpenHistory) to
@@ -512,6 +515,7 @@ fun OverflowMenuSheetContent(
                 Triple(Icons.Filled.VisibilityOff, "Private tab", onOpenPrivateTab),
             Triple(Icons.Filled.LinkOff, "Copy clean link", onCopyCleanLink) to
                 Triple(Icons.Filled.Share, "Print / PDF", onPrintPage),
+            Triple(Icons.Filled.VideoLibrary, "Media ($capturedMediaCount)", onOpenMediaCapture) to null,
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             gridRows.forEach { (left, right) ->
@@ -525,12 +529,16 @@ fun OverflowMenuSheetContent(
                         onClick = left.third,
                         modifier = Modifier.weight(1f),
                     )
-                    SheetGridActionTile(
-                        icon = right.first,
-                        label = right.second,
-                        onClick = right.third,
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (right != null) {
+                        SheetGridActionTile(
+                            icon = right.first,
+                            label = right.second,
+                            onClick = right.third,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }

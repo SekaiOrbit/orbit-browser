@@ -342,3 +342,11 @@ Entry format:
 - Tested: Head Reviewer approved after fixing `coroutineScope`, `ensureActive()`, SAF stream null-check, `release()`, and `stateLock`; CI skipped for intermediate step per owner workflow.
 - Decisions made: none.
 - Open problems / next step: proceed to Step 3 (Media Capture: video, audio, HLS/M3U8, DASH, subtitle stream detector).
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 3: Media Capture
+- What changed: added passive non-blocking `webRequest` + DOM `<video>/<audio>/<source>/<track>` stream capture in `background.js` and `video.js`; exposed `CapturedMediaKind` (`VIDEO`, `AUDIO`, `STREAM`, `SUBTITLE`), `EngineCapturedMedia`, `capturedMedia`, and `clearCapturedMedia()` in `EngineAdapter.kt` and `GeckoEngineAdapter.kt` (with `classifyCapturedMedia` unit tests in `EnginePageStateTest.kt`); created `MediaCaptureScreen.kt` (`MediaCaptureSheetContent` with filters, ADM download, and external player launch) and wired `"Media (N)"` in `BrowserSheets.kt` and `BrowserApp.kt`.
+- Files: app/src/main/assets/reader/background.js, app/src/main/assets/reader/video.js, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/MediaCaptureScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: `node --check` passed on `background.js` and `video.js`; Head Reviewer approved; CI skipped for intermediate step per owner workflow.
+- Decisions made: none.
+- Open problems / next step: proceed to Step 4 (Web Grabber).

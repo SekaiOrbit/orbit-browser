@@ -20,6 +20,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.ContentBlocking
@@ -78,6 +79,13 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private val _mediaState = MutableStateFlow(EngineMediaState())
     override val mediaState: StateFlow<EngineMediaState> = _mediaState.asStateFlow()
+
+    private val _capturedMedia = MutableStateFlow<List<EngineCapturedMedia>>(emptyList())
+    override val capturedMedia: StateFlow<List<EngineCapturedMedia>> = _capturedMedia.asStateFlow()
+
+    override fun clearCapturedMedia() {
+        _capturedMedia.value = emptyList()
+    }
 
     private var activeGeckoMediaSession: MediaSession? = null
     @Volatile
@@ -189,7 +197,31 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                                             override fun onPortMessage(
                                                 message: Any,
                                                 port: WebExtension.Port,
-                                            ) = Unit
+                                            ) {
+                                                val obj = message as? JSONObject ?: return
+                                                if (obj.optString("action") != "mediaCaptured") return
+                                                val url = obj.optString("url").trim()
+                                                if (url.isEmpty()) return
+                                                val mimeType = obj.optString("mimeType").trim()
+                                                val kind = classifyCapturedMedia(url, mimeType) ?: return
+                                                val pageUrl = obj.optString("pageUrl").ifBlank {
+                                                    _pageState.value.currentUrl
+                                                }
+                                                val title = obj.optString("title").ifBlank {
+                                                    _pageState.value.title
+                                                }
+                                                val item = EngineCapturedMedia(
+                                                    url = url,
+                                                    pageUrl = pageUrl,
+                                                    title = title,
+                                                    mimeType = mimeType,
+                                                    kind = kind,
+                                                )
+                                                _capturedMedia.update { current ->
+                                                    val deduplicated = current.filterNot { it.url == url }
+                                                    (listOf(item) + deduplicated).take(100)
+                                                }
+                                            }
 
                                             override fun onDisconnect(port: WebExtension.Port) {
                                                 OrbitLogger.w("WebReq", "orbitSaver port disconnected")
@@ -1374,4 +1406,36 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             }
         }
     }
+}
+
+private val STREAM_EXTENSIONS = listOf(".m3u8", ".mpd")
+private val SUBTITLE_EXTENSIONS = listOf(".vtt", ".srt", ".ass")
+private val VIDEO_EXTENSIONS = listOf(".mp4", ".webm", ".mkv", ".m4v", ".mov")
+private val AUDIO_EXTENSIONS = listOf(".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac")
+
+/**
+ * Classifies a captured URL and optional MIME type into a [CapturedMediaKind],
+ * or returns `null` if the resource is not a recognized media, stream, or subtitle.
+ */
+fun classifyCapturedMedia(url: String, mimeType: String = ""): CapturedMediaKind? {
+    val cleanUrl = url.substringBefore('?').substringBefore('#').trim().lowercase()
+    val mime = mimeType.substringBefore(';').trim().lowercase()
+    if (cleanUrl.isEmpty() && mime.isEmpty()) return null
+
+    if (STREAM_EXTENSIONS.any { cleanUrl.endsWith(it) } ||
+        mime.contains("mpegurl") ||
+        mime.contains("dash+xml")
+    ) {
+        return CapturedMediaKind.STREAM
+    }
+    if (SUBTITLE_EXTENSIONS.any { cleanUrl.endsWith(it) } || mime == "text/vtt") {
+        return CapturedMediaKind.SUBTITLE
+    }
+    if (VIDEO_EXTENSIONS.any { cleanUrl.endsWith(it) } || mime.startsWith("video/")) {
+        return CapturedMediaKind.VIDEO
+    }
+    if (AUDIO_EXTENSIONS.any { cleanUrl.endsWith(it) } || mime.startsWith("audio/")) {
+        return CapturedMediaKind.AUDIO
+    }
+    return null
 }

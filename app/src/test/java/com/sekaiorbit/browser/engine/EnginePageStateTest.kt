@@ -82,6 +82,10 @@ class EnginePageStateTest {
                 MutableStateFlow<Map<String, Bitmap>>(emptyMap()).asStateFlow()
             override val mediaState: StateFlow<EngineMediaState> =
                 MutableStateFlow(EngineMediaState()).asStateFlow()
+            override val capturedMedia: StateFlow<List<EngineCapturedMedia>> =
+                MutableStateFlow<List<EngineCapturedMedia>>(emptyList()).asStateFlow()
+
+            override fun clearCapturedMedia() = Unit
 
             override fun setBackgroundPlaybackEnabled(enabled: Boolean) = Unit
 
@@ -283,5 +287,34 @@ class EnginePageStateTest {
         assertFalse(customPolicy.webrtcLeakProtection)
         assertEquals(3, customPolicy.dohMode)
         assertEquals("https://dns.example/dns-query", customPolicy.dohUri)
+    }
+
+    @Test
+    fun classifyCapturedMedia_recognizesVideoAudioStreamAndSubtitle() {
+        assertEquals(
+            CapturedMediaKind.VIDEO,
+            classifyCapturedMedia("https://cdn.example.com/movie.mp4?token=123", ""),
+        )
+        assertEquals(
+            CapturedMediaKind.VIDEO,
+            classifyCapturedMedia("https://cdn.example.com/stream", "video/webm; codecs=vp9"),
+        )
+        assertEquals(
+            CapturedMediaKind.STREAM,
+            classifyCapturedMedia("https://cdn.example.com/live/master.m3u8?hd=1", ""),
+        )
+        assertEquals(
+            CapturedMediaKind.STREAM,
+            classifyCapturedMedia("https://cdn.example.com/dash/manifest.mpd", "application/dash+xml"),
+        )
+        assertEquals(
+            CapturedMediaKind.AUDIO,
+            classifyCapturedMedia("https://cdn.example.com/track.mp3", "audio/mpeg"),
+        )
+        assertEquals(
+            CapturedMediaKind.SUBTITLE,
+            classifyCapturedMedia("https://cdn.example.com/subs/en.vtt", "text/vtt"),
+        )
+        assertNull(classifyCapturedMedia("https://cdn.example.com/index.html", "text/html"))
     }
 }
