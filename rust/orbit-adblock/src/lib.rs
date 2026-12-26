@@ -24,7 +24,7 @@ pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_n
 
     let mut filter_set = FilterSet::new(false);
     filter_set.add_filters(&rules, ParseOptions::default());
-    let engine = Engine::from_filter_set(filter_set, true);
+    let engine = Engine::new_with_filter_set(filter_set);
     Box::into_raw(Box::new(engine)) as jlong
 }
 
@@ -54,11 +54,11 @@ pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_n
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "other".to_string());
 
-    let Ok(req) = Request::new(&url_str, &source_str, &type_str) else {
+    let Ok(req) = Request::new(&url_str, &source_str, &type_str, "GET") else {
         return JNI_FALSE;
     };
     let result = engine.check_network_request(&req);
-    if result.matched && result.exception.is_none() {
+    if result.filter.is_some() && result.exception.is_none() {
         JNI_TRUE
     } else {
         JNI_FALSE
@@ -90,21 +90,23 @@ mod tests {
         ];
         let mut filter_set = FilterSet::new(false);
         filter_set.add_filters(&rules, ParseOptions::default());
-        let engine = Engine::from_filter_set(filter_set, true);
+        let engine = Engine::new_with_filter_set(filter_set);
 
         let blocked = Request::new(
             "https://ads.example.com/tracker.js",
             "https://news.example.org/",
             "script",
+            "GET",
         )
         .unwrap();
         let res_blocked = engine.check_network_request(&blocked);
-        assert!(res_blocked.matched && res_blocked.exception.is_none());
+        assert!(res_blocked.filter.is_some() && res_blocked.exception.is_none());
 
         let allowed = Request::new(
             "https://ads.example.com/allowed.js",
             "https://news.example.org/",
             "script",
+            "GET",
         )
         .unwrap();
         let res_allowed = engine.check_network_request(&allowed);
