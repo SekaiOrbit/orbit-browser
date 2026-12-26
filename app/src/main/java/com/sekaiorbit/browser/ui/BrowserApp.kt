@@ -116,6 +116,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
+import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
@@ -797,6 +798,18 @@ fun BrowserApp(
                             dataSaver = updated.dataSaver,
                             disableImages = updated.disableImages,
                             disableAutoplay = updated.disableAutoplay,
+                        )
+                        engineAdapter.applySitePermissionPolicy(
+                            EngineSitePermissionPolicy(
+                                locationMode = updated.permLocation.name,
+                                cameraMode = updated.permCamera.name,
+                                microphoneMode = updated.permMicrophone.name,
+                                notificationsMode = updated.permNotifications.name,
+                                allowSound = updated.allowSound,
+                                allowProtectedContent = updated.allowProtectedContent,
+                                allowOnDeviceSiteData = updated.allowOnDeviceSiteData,
+                                allowPopupsAndRedirects = updated.allowPopupsAndRedirects,
+                            ),
                         )
                     },
                     onUpdateProfileName = { name ->

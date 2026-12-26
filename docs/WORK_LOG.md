@@ -213,4 +213,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/data/BackupRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/BackupRepositoryTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/OrbitProfileCard.kt, app/src/main/java/com/sekaiorbit/browser/ui/BackupRestoreScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
+- Open problems / next step: add Brave-style Site Settings permissions & defaults.
+
+## 2026-12-26, Antigravity, Site permissions & content settings (Brave defaults)
+- What changed: added `SitePermissionMode` (`BLOCKED`, `ASK`, `ALLOWED`) and all 15 site permission defaults plus Content toggles (`blockThirdPartyCookies`, `javaScriptEnabled`, `allowPopupsAndRedirects`, `allowSound`, `allowProtectedContent`, `allowOnDeviceSiteData`, `desktopMode`, `quickDownload`, `jsOptimizationEnabled`, `disableAutoplay = false`, `autoRemoveUnusedPermissions`) matching Brave's defaults (excluding Ethereum/Solana/Google sign-in); enforced location/camera/microphone/notifications/protected-content/storage/sound/autoplay in `GeckoEngineAdapter` via `EngineSitePermissionPolicy`; built full interactive `SiteSettingsPage` in `SettingsSheet.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
 - Open problems / next step: test on phone.

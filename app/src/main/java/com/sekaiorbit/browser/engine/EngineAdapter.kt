@@ -156,6 +156,20 @@ data class EngineExtensionInstallPrompt(
 )
 
 /**
+ * Engine-level site permission & content policy.
+ */
+data class EngineSitePermissionPolicy(
+    val locationMode: String = "BLOCKED",
+    val cameraMode: String = "BLOCKED",
+    val microphoneMode: String = "BLOCKED",
+    val notificationsMode: String = "ASK",
+    val allowSound: Boolean = true,
+    val allowProtectedContent: Boolean = true,
+    val allowOnDeviceSiteData: Boolean = true,
+    val allowPopupsAndRedirects: Boolean = false,
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -265,6 +279,9 @@ interface EngineAdapter {
         disableImages: Boolean,
         disableAutoplay: Boolean,
     )
+
+    /** Applies default site permission and content policies to the engine. */
+    fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy)
 
     /** Updates the Website Blocker domain list and enabled flag. */
     fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>)

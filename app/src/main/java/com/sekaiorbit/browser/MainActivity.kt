@@ -15,6 +15,7 @@ import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
 import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.engine.FilePickerRequest
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
 import com.sekaiorbit.browser.security.ExternalLinkValidator
@@ -91,6 +92,18 @@ class MainActivity : ComponentActivity() {
             dataSaver = initialSettings.dataSaver,
             disableImages = initialSettings.disableImages,
             disableAutoplay = initialSettings.disableAutoplay,
+        )
+        engineAdapter.applySitePermissionPolicy(
+            EngineSitePermissionPolicy(
+                locationMode = initialSettings.permLocation.name,
+                cameraMode = initialSettings.permCamera.name,
+                microphoneMode = initialSettings.permMicrophone.name,
+                notificationsMode = initialSettings.permNotifications.name,
+                allowSound = initialSettings.allowSound,
+                allowProtectedContent = initialSettings.allowProtectedContent,
+                allowOnDeviceSiteData = initialSettings.allowOnDeviceSiteData,
+                allowPopupsAndRedirects = initialSettings.allowPopupsAndRedirects,
+            ),
         )
 
         val initialBlocker = websiteBlockerRepository.state.value

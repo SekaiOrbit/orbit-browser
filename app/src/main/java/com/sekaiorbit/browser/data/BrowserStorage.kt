@@ -56,6 +56,15 @@ enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
     GOOGLE("Google", "https://www.google.com/search?q="),
 }
 
+/**
+ * Default policy for a website permission, matching Brave-style site settings.
+ */
+enum class SitePermissionMode(val label: String) {
+    BLOCKED("Not allowed"),
+    ASK("Ask first"),
+    ALLOWED("Allowed"),
+}
+
 data class HomeShortcut(
     val id: String,
     val title: String,
@@ -109,6 +118,30 @@ data class BrowserSettings(
     val proxyPort: Int = 8080,
     val proxyType: String = "HTTP",
     val developerModeExtensions: Boolean = false,
+    // Site permissions (Brave defaults: Location/Camera/Mic/Motion/NFC/VR/AR = Not allowed; others = Ask first)
+    val permLocation: SitePermissionMode = SitePermissionMode.BLOCKED,
+    val permCamera: SitePermissionMode = SitePermissionMode.BLOCKED,
+    val permMicrophone: SitePermissionMode = SitePermissionMode.BLOCKED,
+    val permNotifications: SitePermissionMode = SitePermissionMode.ASK,
+    val permMotionSensors: SitePermissionMode = SitePermissionMode.BLOCKED,
+    val permNfc: SitePermissionMode = SitePermissionMode.BLOCKED,
+    val permUsb: SitePermissionMode = SitePermissionMode.ASK,
+    val permSerialPort: SitePermissionMode = SitePermissionMode.ASK,
+    val permHidDevices: SitePermissionMode = SitePermissionMode.ASK,
+    val permFileEditing: SitePermissionMode = SitePermissionMode.ASK,
+    val permClipboard: SitePermissionMode = SitePermissionMode.ASK,
+    val permVirtualReality: SitePermissionMode = SitePermissionMode.BLOCKED,
+    val permAugmentedReality: SitePermissionMode = SitePermissionMode.BLOCKED,
+    val permLocalNetwork: SitePermissionMode = SitePermissionMode.ASK,
+    val permAppsOnDevice: SitePermissionMode = SitePermissionMode.ASK,
+    // Site content (Brave defaults)
+    val blockThirdPartyCookies: Boolean = true,
+    val allowPopupsAndRedirects: Boolean = false,
+    val allowSound: Boolean = true,
+    val allowProtectedContent: Boolean = true,
+    val allowOnDeviceSiteData: Boolean = true,
+    val jsOptimizationEnabled: Boolean = true,
+    val autoRemoveUnusedPermissions: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_HOME_PAGE = "about:blank"
@@ -542,6 +575,28 @@ class BrowserStorage(context: Context) {
                     proxyPort = obj.optInt(FIELD_PROXY_PORT, 8080).coerceIn(1, 65535),
                     proxyType = obj.optString(FIELD_PROXY_TYPE, "HTTP"),
                     developerModeExtensions = obj.optBoolean(FIELD_DEVELOPER_MODE_EXTENSIONS, false),
+                    permLocation = parsePermissionMode(obj, FIELD_PERM_LOCATION, SitePermissionMode.BLOCKED),
+                    permCamera = parsePermissionMode(obj, FIELD_PERM_CAMERA, SitePermissionMode.BLOCKED),
+                    permMicrophone = parsePermissionMode(obj, FIELD_PERM_MICROPHONE, SitePermissionMode.BLOCKED),
+                    permNotifications = parsePermissionMode(obj, FIELD_PERM_NOTIFICATIONS, SitePermissionMode.ASK),
+                    permMotionSensors = parsePermissionMode(obj, FIELD_PERM_MOTION_SENSORS, SitePermissionMode.BLOCKED),
+                    permNfc = parsePermissionMode(obj, FIELD_PERM_NFC, SitePermissionMode.BLOCKED),
+                    permUsb = parsePermissionMode(obj, FIELD_PERM_USB, SitePermissionMode.ASK),
+                    permSerialPort = parsePermissionMode(obj, FIELD_PERM_SERIAL_PORT, SitePermissionMode.ASK),
+                    permHidDevices = parsePermissionMode(obj, FIELD_PERM_HID, SitePermissionMode.ASK),
+                    permFileEditing = parsePermissionMode(obj, FIELD_PERM_FILE_EDITING, SitePermissionMode.ASK),
+                    permClipboard = parsePermissionMode(obj, FIELD_PERM_CLIPBOARD, SitePermissionMode.ASK),
+                    permVirtualReality = parsePermissionMode(obj, FIELD_PERM_VR, SitePermissionMode.BLOCKED),
+                    permAugmentedReality = parsePermissionMode(obj, FIELD_PERM_AR, SitePermissionMode.BLOCKED),
+                    permLocalNetwork = parsePermissionMode(obj, FIELD_PERM_LOCAL_NETWORK, SitePermissionMode.ASK),
+                    permAppsOnDevice = parsePermissionMode(obj, FIELD_PERM_APPS_ON_DEVICE, SitePermissionMode.ASK),
+                    blockThirdPartyCookies = obj.optBoolean(FIELD_BLOCK_THIRD_PARTY_COOKIES, true),
+                    allowPopupsAndRedirects = obj.optBoolean(FIELD_ALLOW_POPUPS, false),
+                    allowSound = obj.optBoolean(FIELD_ALLOW_SOUND, true),
+                    allowProtectedContent = obj.optBoolean(FIELD_ALLOW_PROTECTED_CONTENT, true),
+                    allowOnDeviceSiteData = obj.optBoolean(FIELD_ALLOW_SITE_DATA, true),
+                    jsOptimizationEnabled = obj.optBoolean(FIELD_JS_OPTIMIZATION, true),
+                    autoRemoveUnusedPermissions = obj.optBoolean(FIELD_AUTO_REMOVE_PERMS, true),
                 )
             }.getOrDefault(BrowserSettings())
         }
@@ -597,6 +652,28 @@ class BrowserStorage(context: Context) {
             put(FIELD_PROXY_PORT, settings.proxyPort)
             put(FIELD_PROXY_TYPE, settings.proxyType)
             put(FIELD_DEVELOPER_MODE_EXTENSIONS, settings.developerModeExtensions)
+            put(FIELD_PERM_LOCATION, settings.permLocation.name)
+            put(FIELD_PERM_CAMERA, settings.permCamera.name)
+            put(FIELD_PERM_MICROPHONE, settings.permMicrophone.name)
+            put(FIELD_PERM_NOTIFICATIONS, settings.permNotifications.name)
+            put(FIELD_PERM_MOTION_SENSORS, settings.permMotionSensors.name)
+            put(FIELD_PERM_NFC, settings.permNfc.name)
+            put(FIELD_PERM_USB, settings.permUsb.name)
+            put(FIELD_PERM_SERIAL_PORT, settings.permSerialPort.name)
+            put(FIELD_PERM_HID, settings.permHidDevices.name)
+            put(FIELD_PERM_FILE_EDITING, settings.permFileEditing.name)
+            put(FIELD_PERM_CLIPBOARD, settings.permClipboard.name)
+            put(FIELD_PERM_VR, settings.permVirtualReality.name)
+            put(FIELD_PERM_AR, settings.permAugmentedReality.name)
+            put(FIELD_PERM_LOCAL_NETWORK, settings.permLocalNetwork.name)
+            put(FIELD_PERM_APPS_ON_DEVICE, settings.permAppsOnDevice.name)
+            put(FIELD_BLOCK_THIRD_PARTY_COOKIES, settings.blockThirdPartyCookies)
+            put(FIELD_ALLOW_POPUPS, settings.allowPopupsAndRedirects)
+            put(FIELD_ALLOW_SOUND, settings.allowSound)
+            put(FIELD_ALLOW_PROTECTED_CONTENT, settings.allowProtectedContent)
+            put(FIELD_ALLOW_SITE_DATA, settings.allowOnDeviceSiteData)
+            put(FIELD_JS_OPTIMIZATION, settings.jsOptimizationEnabled)
+            put(FIELD_AUTO_REMOVE_PERMS, settings.autoRemoveUnusedPermissions)
         }
         prefs.edit().putString(KEY_SETTINGS, json.toString()).apply()
     }
@@ -764,6 +841,37 @@ class BrowserStorage(context: Context) {
         private const val FIELD_QUICK_DOWNLOAD = "quickDownload"
         private const val FIELD_DOWNLOAD_WIFI_ONLY = "downloadWifiOnly"
         private const val FIELD_KEEP_SCREEN_ON_DOWNLOADS = "keepScreenOnDownloads"
+        private const val FIELD_PERM_LOCATION = "permLocation"
+        private const val FIELD_PERM_CAMERA = "permCamera"
+        private const val FIELD_PERM_MICROPHONE = "permMicrophone"
+        private const val FIELD_PERM_NOTIFICATIONS = "permNotifications"
+        private const val FIELD_PERM_MOTION_SENSORS = "permMotionSensors"
+        private const val FIELD_PERM_NFC = "permNfc"
+        private const val FIELD_PERM_USB = "permUsb"
+        private const val FIELD_PERM_SERIAL_PORT = "permSerialPort"
+        private const val FIELD_PERM_HID = "permHidDevices"
+        private const val FIELD_PERM_FILE_EDITING = "permFileEditing"
+        private const val FIELD_PERM_CLIPBOARD = "permClipboard"
+        private const val FIELD_PERM_VR = "permVirtualReality"
+        private const val FIELD_PERM_AR = "permAugmentedReality"
+        private const val FIELD_PERM_LOCAL_NETWORK = "permLocalNetwork"
+        private const val FIELD_PERM_APPS_ON_DEVICE = "permAppsOnDevice"
+        private const val FIELD_BLOCK_THIRD_PARTY_COOKIES = "blockThirdPartyCookies"
+        private const val FIELD_ALLOW_POPUPS = "allowPopupsAndRedirects"
+        private const val FIELD_ALLOW_SOUND = "allowSound"
+        private const val FIELD_ALLOW_PROTECTED_CONTENT = "allowProtectedContent"
+        private const val FIELD_ALLOW_SITE_DATA = "allowOnDeviceSiteData"
+        private const val FIELD_JS_OPTIMIZATION = "jsOptimizationEnabled"
+        private const val FIELD_AUTO_REMOVE_PERMS = "autoRemoveUnusedPermissions"
+
+        private fun parsePermissionMode(
+            obj: JSONObject,
+            field: String,
+            default: SitePermissionMode,
+        ): SitePermissionMode {
+            val raw = obj.optString(field, default.name)
+            return runCatching { SitePermissionMode.valueOf(raw) }.getOrDefault(default)
+        }
 
         private val DEFAULT_SHORTCUTS = listOf(
             HomeShortcut("default-ddg", "DuckDuckGo", "https://duckduckgo.com"),

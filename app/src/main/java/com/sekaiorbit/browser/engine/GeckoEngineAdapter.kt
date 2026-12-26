@@ -109,6 +109,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private var currentDisableImages: Boolean = false
     @Volatile
     private var currentDisableAutoplay: Boolean = false
+    @Volatile
+    private var currentSitePolicy: EngineSitePermissionPolicy = EngineSitePermissionPolicy()
 
     init {
         val initialTab = createTabRecord()
@@ -474,19 +476,44 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 session: GeckoSession,
                 perm: GeckoSession.PermissionDelegate.ContentPermission
             ): GeckoResult<Int> {
-                if (perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE ||
-                    perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE
-                ) {
-                    val decision = when {
-                        currentDisableAutoplay ->
+                val policy = currentSitePolicy
+                val immediateDecision = when (perm.permission) {
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE,
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE -> {
+                        if (currentDisableAutoplay || !policy.allowSound) {
                             GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
-                        perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE ->
+                        } else {
                             GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                        }
+                    }
+                    GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> when (policy.locationMode) {
+                        "BLOCKED" -> GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
+                        "ALLOWED" -> GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
                         else -> null
                     }
-                    if (decision != null) {
-                        return GeckoResult.fromValue(decision)
+                    GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> when (policy.notificationsMode) {
+                        "BLOCKED" -> GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
+                        "ALLOWED" -> GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                        else -> null
                     }
+                    GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> {
+                        if (policy.allowProtectedContent) {
+                            GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                        } else {
+                            GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
+                        }
+                    }
+                    GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE -> {
+                        if (policy.allowOnDeviceSiteData) {
+                            GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                        } else {
+                            GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
+                        }
+                    }
+                    else -> null
+                }
+                if (immediateDecision != null) {
+                    return GeckoResult.fromValue(immediateDecision)
                 }
                 val result = GeckoResult<Int>()
                 val permissionLabel = when (perm.permission) {
@@ -523,6 +550,19 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             ) {
                 val hasVideo = !video.isNullOrEmpty()
                 val hasAudio = !audio.isNullOrEmpty()
+                val policy = currentSitePolicy
+                val videoBlocked = hasVideo && policy.cameraMode == "BLOCKED"
+                val audioBlocked = hasAudio && policy.microphoneMode == "BLOCKED"
+                if (videoBlocked || audioBlocked) {
+                    callback.reject()
+                    return
+                }
+                val videoAllowed = !hasVideo || policy.cameraMode == "ALLOWED"
+                val audioAllowed = !hasAudio || policy.microphoneMode == "ALLOWED"
+                if (videoAllowed && audioAllowed) {
+                    callback.grant(video?.firstOrNull(), audio?.firstOrNull())
+                    return
+                }
                 val label = when {
                     hasVideo && hasAudio -> "Camera & Microphone"
                     hasVideo -> "Camera"
@@ -832,6 +872,10 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         currentDisableImages = dataSaver || disableImages
         currentDisableAutoplay = dataSaver || disableAutoplay
         saverPort?.postMessage(JSONObject().put("disableImages", currentDisableImages))
+    }
+
+    override fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy) {
+        currentSitePolicy = policy
     }
 
     override fun refreshExtensions() {

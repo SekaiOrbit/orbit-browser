@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -64,6 +65,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -88,6 +90,7 @@ import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.ColorPalette
 import com.sekaiorbit.browser.data.OrbitProfile
 import com.sekaiorbit.browser.data.SearchEngine
+import com.sekaiorbit.browser.data.SitePermissionMode
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.engine.EngineExtension
 import com.sekaiorbit.browser.data.WebsiteBlockerState
@@ -1188,13 +1191,97 @@ private fun SiteSettingsPage(
     settings: BrowserSettings,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
 ) {
+    data class PermissionSpec(
+        val title: String,
+        val icon: ImageVector,
+        val current: SitePermissionMode,
+        val update: (SitePermissionMode) -> BrowserSettings,
+    )
+
+    val permissions = listOf(
+        PermissionSpec("Location", Icons.Filled.LocationOn, settings.permLocation) {
+            settings.copy(permLocation = it)
+        },
+        PermissionSpec("Camera", Icons.Filled.Videocam, settings.permCamera) {
+            settings.copy(permCamera = it)
+        },
+        PermissionSpec("Microphone", Icons.Filled.Mic, settings.permMicrophone) {
+            settings.copy(permMicrophone = it)
+        },
+        PermissionSpec("Notifications", Icons.Filled.Notifications, settings.permNotifications) {
+            settings.copy(permNotifications = it)
+        },
+        PermissionSpec("Motion sensors", Icons.Filled.Explore, settings.permMotionSensors) {
+            settings.copy(permMotionSensors = it)
+        },
+        PermissionSpec("NFC devices", Icons.Filled.Public, settings.permNfc) {
+            settings.copy(permNfc = it)
+        },
+        PermissionSpec("USB", Icons.Filled.Extension, settings.permUsb) {
+            settings.copy(permUsb = it)
+        },
+        PermissionSpec("Serial port", Icons.Filled.Code, settings.permSerialPort) {
+            settings.copy(permSerialPort = it)
+        },
+        PermissionSpec("HID devices", Icons.Filled.Extension, settings.permHidDevices) {
+            settings.copy(permHidDevices = it)
+        },
+        PermissionSpec("File editing", Icons.Filled.Download, settings.permFileEditing) {
+            settings.copy(permFileEditing = it)
+        },
+        PermissionSpec("Clipboard", Icons.Filled.Layers, settings.permClipboard) {
+            settings.copy(permClipboard = it)
+        },
+        PermissionSpec("Virtual reality", Icons.Filled.Public, settings.permVirtualReality) {
+            settings.copy(permVirtualReality = it)
+        },
+        PermissionSpec("Augmented reality", Icons.Filled.Public, settings.permAugmentedReality) {
+            settings.copy(permAugmentedReality = it)
+        },
+        PermissionSpec("Local network", Icons.Filled.Wifi, settings.permLocalNetwork) {
+            settings.copy(permLocalNetwork = it)
+        },
+        PermissionSpec("Apps on device", Icons.Filled.Public, settings.permAppsOnDevice) {
+            settings.copy(permAppsOnDevice = it)
+        },
+    )
+
+    var editingPermission by remember { mutableStateOf<PermissionSpec?>(null) }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader("Permissions")
+        SettingsCardGroup {
+            permissions.forEachIndexed { idx, item ->
+                if (idx > 0) SettingsCardDivider()
+                SettingsNavRow(
+                    icon = item.icon,
+                    title = item.title,
+                    subtitle = item.current.label,
+                    onClick = { editingPermission = item },
+                )
+            }
+        }
+
         SettingsSectionHeader("Content")
         SettingsCardGroup {
             SettingsSwitchRow(
+                icon = Icons.Filled.Lock,
+                title = "Block third-party cookies",
+                subtitle = if (settings.blockThirdPartyCookies) {
+                    "Third-party cookies are blocked"
+                } else {
+                    "Third-party cookies allowed"
+                },
+                checked = settings.blockThirdPartyCookies,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(blockThirdPartyCookies = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
                 icon = Icons.Filled.Code,
-                title = "JavaScript Enabled",
-                subtitle = "Allow pages to run scripts",
+                title = "JavaScript",
+                subtitle = if (settings.javaScriptEnabled) "Allowed" else "Blocked",
                 checked = settings.javaScriptEnabled,
                 onCheckedChange = { checked ->
                     onUpdateSettings { it.copy(javaScriptEnabled = checked) }
@@ -1202,42 +1289,143 @@ private fun SiteSettingsPage(
             )
             SettingsCardDivider()
             SettingsSwitchRow(
+                icon = Icons.Filled.Layers,
+                title = "Pop-ups and redirects",
+                subtitle = if (settings.allowPopupsAndRedirects) "Allowed" else "Not allowed",
+                checked = settings.allowPopupsAndRedirects,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(allowPopupsAndRedirects = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.PlayCircle,
+                title = "Sound",
+                subtitle = if (settings.allowSound) "Allowed" else "Muted",
+                checked = settings.allowSound,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(allowSound = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Security,
+                title = "Protected content",
+                subtitle = if (settings.allowProtectedContent) "Allowed" else "Blocked",
+                checked = settings.allowProtectedContent,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(allowProtectedContent = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Public,
+                title = "On-device site data",
+                subtitle = if (settings.allowOnDeviceSiteData) {
+                    "Sites can save data on your device"
+                } else {
+                    "Blocked"
+                },
+                checked = settings.allowOnDeviceSiteData,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(allowOnDeviceSiteData = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
                 icon = Icons.Filled.DesktopWindows,
-                title = "Request Desktop Site",
-                subtitle = "Load desktop layout by default",
+                title = "Desktop site",
+                subtitle = if (settings.desktopMode) "On" else "Off",
                 checked = settings.desktopMode,
                 onCheckedChange = { checked ->
                     onUpdateSettings { it.copy(desktopMode = checked) }
                 },
             )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Download,
+                title = "Automatic downloads",
+                subtitle = if (settings.quickDownload) "Allowed" else "Ask first",
+                checked = settings.quickDownload,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(quickDownload = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Speed,
+                title = "JavaScript optimisation",
+                subtitle = if (settings.jsOptimizationEnabled) {
+                    "Sites are faster"
+                } else {
+                    "Disabled for extra hardening"
+                },
+                checked = settings.jsOptimizationEnabled,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(jsOptimizationEnabled = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.PlayCircle,
+                title = "Auto-play",
+                subtitle = if (!settings.disableAutoplay) "Allowed" else "Blocked",
+                checked = !settings.disableAutoplay,
+                onCheckedChange = { allowed ->
+                    onUpdateSettings { it.copy(disableAutoplay = !allowed) }
+                },
+            )
         }
 
-        SettingsSectionHeader("Permissions")
         SettingsCardGroup {
-            SettingsInfoRow(
-                icon = Icons.Filled.Videocam,
-                title = "Camera",
-                subtitle = "Ask first",
-            )
-            SettingsCardDivider()
-            SettingsInfoRow(
-                icon = Icons.Filled.Mic,
-                title = "Microphone",
-                subtitle = "Ask first",
-            )
-            SettingsCardDivider()
-            SettingsInfoRow(
-                icon = Icons.Filled.LocationOn,
-                title = "Location",
-                subtitle = "Ask first",
-            )
-            SettingsCardDivider()
-            SettingsInfoRow(
-                icon = Icons.Filled.Notifications,
-                title = "Notifications",
-                subtitle = "Ask first",
+            SettingsSwitchRow(
+                icon = Icons.Filled.DeleteSweep,
+                title = "Automatically remove permissions",
+                subtitle = "Remove permissions from sites that you haven't visited recently",
+                checked = settings.autoRemoveUnusedPermissions,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(autoRemoveUnusedPermissions = checked) }
+                },
             )
         }
+    }
+
+    editingPermission?.let { target ->
+        AlertDialog(
+            onDismissRequest = { editingPermission = null },
+            title = { Text(target.title) },
+            text = {
+                Column {
+                    SitePermissionMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onUpdateSettings { target.update(mode) }
+                                    editingPermission = null
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = target.current == mode,
+                                onClick = {
+                                    onUpdateSettings { target.update(mode) }
+                                    editingPermission = null
+                                },
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(mode.label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { editingPermission = null }) {
+                    Text("Close")
+                }
+            },
+        )
     }
 }
 
