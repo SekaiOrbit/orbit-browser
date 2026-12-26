@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var downloadRepository: DownloadRepository
     private lateinit var browserStorage: BrowserStorage
     private lateinit var websiteBlockerRepository: WebsiteBlockerRepository
+    private lateinit var backupRepository: BackupRepository
     private var pendingPermissionRequest: AndroidPermissionRequest? = null
     private var pendingFilePickerRequest: FilePickerRequest? = null
 
@@ -68,6 +70,10 @@ class MainActivity : ComponentActivity() {
         downloadRepository = DownloadRepository(this)
         browserStorage = BrowserStorage(this)
         websiteBlockerRepository = WebsiteBlockerRepository(this)
+        backupRepository = BackupRepository(this, browserStorage, websiteBlockerRepository)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            backupRepository.runAutoBackupIfDue()
+        }
 
         val initialSettings = browserStorage.settings.value
         engineAdapter.applyAdvancedSettings(
@@ -106,6 +112,7 @@ class MainActivity : ComponentActivity() {
                 downloadRepository = downloadRepository,
                 browserStorage = browserStorage,
                 websiteBlockerRepository = websiteBlockerRepository,
+                backupRepository = backupRepository,
             )
         }
     }

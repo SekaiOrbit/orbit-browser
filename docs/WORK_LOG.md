@@ -206,4 +206,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
+- Open problems / next step: add local Orbit Profile and Backup/Restore + Auto backup.
+
+## 2026-12-26, Antigravity, Local Orbit Profile & Backup/Restore + Auto backup
+- What changed: added `OrbitProfile` (editable name, custom avatar or Orbit logo, active-minute leveling `100m = 1 LV`, bookmarks/history/downloads/backup counters) and `BackupSettings` in `BrowserStorage.kt`; created `BackupRepository.kt` (portable JSON export/restore + scheduled auto-backup to SAF folder or `Download/Orbit Browser Backup` with overwrite option) and unit tests in `BackupRepositoryTest.kt`; created `OrbitProfileCard.kt` and `BackupRestoreScreen.kt` (Internal Service Backup/Restore + Auto backup toggle, folder picker, overwrite toggle, and 0d..30d frequency slider); wired into `SettingsSheet.kt`, `BrowserApp.kt`, and `MainActivity.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/data/BackupRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/BackupRepositoryTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/OrbitProfileCard.kt, app/src/main/java/com/sekaiorbit/browser/ui/BackupRestoreScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
 - Open problems / next step: test on phone.

@@ -114,6 +114,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.ThemeMode
@@ -155,6 +156,7 @@ fun BrowserApp(
     downloadRepository: DownloadRepository,
     browserStorage: BrowserStorage,
     websiteBlockerRepository: WebsiteBlockerRepository,
+    backupRepository: BackupRepository,
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
@@ -170,6 +172,8 @@ fun BrowserApp(
     val history by browserStorage.history.collectAsState()
     val settings by browserStorage.settings.collectAsState()
     val shortcuts by browserStorage.shortcuts.collectAsState()
+    val profile by browserStorage.profile.collectAsState()
+    val backupSettings by browserStorage.backupSettings.collectAsState()
     val blockerState by websiteBlockerRepository.state.collectAsState()
 
     val focusManager = LocalFocusManager.current
@@ -234,6 +238,19 @@ fun BrowserApp(
             controller.hide(WindowInsetsCompat.Type.systemBars())
         } else {
             controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        browserStorage.updateProfile { it.copy(lastActiveMs = System.currentTimeMillis()) }
+        while (true) {
+            kotlinx.coroutines.delay(60_000L)
+            browserStorage.updateProfile {
+                it.copy(
+                    activeMinutes = it.activeMinutes + 1L,
+                    lastActiveMs = System.currentTimeMillis(),
+                )
+            }
         }
     }
 
@@ -753,6 +770,11 @@ fun BrowserApp(
             ) {
                 SettingsScreen(
                     settings = settings,
+                    profile = profile,
+                    backupSettings = backupSettings,
+                    bookmarksCount = bookmarks.size,
+                    historyCount = history.size,
+                    downloadsCount = downloads.size,
                     blockerState = blockerState,
                     extensions = installedExtensions,
                     engineVersion = engineAdapter.engineVersion,
@@ -776,6 +798,27 @@ fun BrowserApp(
                             disableImages = updated.disableImages,
                             disableAutoplay = updated.disableAutoplay,
                         )
+                    },
+                    onUpdateProfileName = { name ->
+                        browserStorage.updateProfile { it.copy(name = name) }
+                    },
+                    onPickProfileAvatarUri = { uri ->
+                        browserStorage.saveProfileAvatar(uri)
+                    },
+                    onClearProfileAvatar = {
+                        browserStorage.clearProfileAvatar()
+                    },
+                    onExportBackupUri = { uri ->
+                        backupRepository.exportToDocumentUri(uri)
+                    },
+                    onRestoreBackupUri = { uri ->
+                        backupRepository.restoreFromDocumentUri(uri)
+                    },
+                    onPickBackupFolderUri = { uri ->
+                        backupRepository.setBackupFolderTreeUri(uri)
+                    },
+                    onUpdateBackupSettings = { transform ->
+                        browserStorage.updateBackupSettings(transform)
                     },
                     onToggleBlockerMaster = { enabled ->
                         websiteBlockerRepository.setMasterEnabled(enabled)

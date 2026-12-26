@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DesktopWindows
@@ -82,8 +83,10 @@ import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.branding.AppBranding
 import com.sekaiorbit.browser.data.BlockerCategory
+import com.sekaiorbit.browser.data.BackupSettings
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.ColorPalette
+import com.sekaiorbit.browser.data.OrbitProfile
 import com.sekaiorbit.browser.data.SearchEngine
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.engine.EngineExtension
@@ -105,6 +108,7 @@ enum class SettingsPage {
     VIDEO_PLAYER,
     TRANSLATIONS,
     VPN_PROXY,
+    BACKUP_RESTORE,
     ABOUT,
 }
 
@@ -114,11 +118,23 @@ enum class SettingsPage {
 @Composable
 fun SettingsScreen(
     settings: BrowserSettings,
+    profile: OrbitProfile,
+    backupSettings: BackupSettings,
+    bookmarksCount: Int,
+    historyCount: Int,
+    downloadsCount: Int,
     blockerState: WebsiteBlockerState,
     extensions: List<EngineExtension>,
     engineVersion: String,
     initialPage: SettingsPage = SettingsPage.HUB,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onUpdateProfileName: (String) -> Unit,
+    onPickProfileAvatarUri: (Uri) -> Unit,
+    onClearProfileAvatar: () -> Unit,
+    onExportBackupUri: (Uri) -> Boolean,
+    onRestoreBackupUri: (Uri) -> Boolean,
+    onPickBackupFolderUri: (Uri) -> Unit,
+    onUpdateBackupSettings: ((BackupSettings) -> BackupSettings) -> Unit,
     onToggleBlockerMaster: (Boolean) -> Unit,
     onToggleBlockerCategory: (BlockerCategory, Boolean) -> Unit,
     onDownloadBlockerCategory: (BlockerCategory) -> Unit,
@@ -171,6 +187,7 @@ fun SettingsScreen(
         SettingsPage.VIDEO_PLAYER -> "Video Player"
         SettingsPage.TRANSLATIONS -> "Translations"
         SettingsPage.VPN_PROXY -> "VPN & Proxy"
+        SettingsPage.BACKUP_RESTORE -> "Backup and restore"
         SettingsPage.ABOUT -> "About & Credits"
     }
 
@@ -218,6 +235,17 @@ fun SettingsScreen(
             ) {
                 when (currentPage) {
                     SettingsPage.HUB -> {
+                        item {
+                            OrbitProfileCard(
+                                profile = profile,
+                                bookmarksCount = bookmarksCount,
+                                historyCount = historyCount,
+                                downloadsCount = downloadsCount,
+                                onUpdateName = onUpdateProfileName,
+                                onPickAvatarUri = onPickProfileAvatarUri,
+                                onClearAvatar = onClearProfileAvatar,
+                            )
+                        }
                         item { SettingsSectionHeader("Browsing & Appearance") }
                         item {
                             SettingsCardGroup {
@@ -337,6 +365,17 @@ fun SettingsScreen(
                                     title = "Data Saver",
                                     subtitle = "Block images and autoplay to save mobile data",
                                     onClick = { currentPage = SettingsPage.DATA_SAVER },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.CloudUpload,
+                                    title = "Backup & Restore",
+                                    subtitle = if (backupSettings.autoBackupEnabled) {
+                                        "Auto backup on • Every ${backupSettings.frequencyDays}d"
+                                    } else {
+                                        "Local export, restore, and scheduled auto backup"
+                                    },
+                                    onClick = { currentPage = SettingsPage.BACKUP_RESTORE },
                                 )
                             }
                         }
@@ -471,6 +510,18 @@ fun SettingsScreen(
                                 settings = settings,
                                 onUpdateSettings = onUpdateSettings,
                                 onOpenUrl = onOpenUrl,
+                            )
+                        }
+                    }
+
+                    SettingsPage.BACKUP_RESTORE -> {
+                        item {
+                            BackupRestoreContent(
+                                backupSettings = backupSettings,
+                                onExportBackupUri = onExportBackupUri,
+                                onRestoreBackupUri = onRestoreBackupUri,
+                                onPickBackupFolderUri = onPickBackupFolderUri,
+                                onUpdateBackupSettings = onUpdateBackupSettings,
                             )
                         }
                     }

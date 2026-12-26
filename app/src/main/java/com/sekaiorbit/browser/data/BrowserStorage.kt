@@ -116,6 +116,36 @@ data class BrowserSettings(
 }
 
 /**
+ * Local Orbit Profile metadata and usage level (100 active minutes = 1 level).
+ */
+data class OrbitProfile(
+    val name: String = "Orbit User",
+    val avatarPath: String? = null,
+    val activeMinutes: Long = 0L,
+    val lastActiveMs: Long = System.currentTimeMillis(),
+    val backupCount: Int = 0,
+) {
+    val level: Int get() = (activeMinutes / 100L).toInt() + 1
+    val minutesToNextLevel: Long get() = 100L - (activeMinutes % 100L)
+}
+
+/**
+ * Configuration for manual and scheduled local backups.
+ */
+data class BackupSettings(
+    val autoBackupEnabled: Boolean = false,
+    val backupFolderUri: String? = null,
+    val backupFolderLabel: String = "Download/Orbit Browser Backup",
+    val overwritePrevious: Boolean = false,
+    val frequencyDays: Int = 10,
+    val lastAutoBackupMs: Long = 0L,
+) {
+    companion object {
+        val FREQUENCY_STOPS = listOf(0, 1, 3, 5, 10, 15, 20, 30)
+    }
+}
+
+/**
  * Local persistence for bookmarks, browsing history, and privacy settings backed by
  * [SharedPreferences] and JSON serialization.
  */
@@ -136,6 +166,12 @@ class BrowserStorage(context: Context) {
 
     private val _shortcuts = MutableStateFlow(loadShortcuts())
     val shortcuts: StateFlow<List<HomeShortcut>> = _shortcuts.asStateFlow()
+
+    private val _profile = MutableStateFlow(loadProfile())
+    val profile: StateFlow<OrbitProfile> = _profile.asStateFlow()
+
+    private val _backupSettings = MutableStateFlow(loadBackupSettings())
+    val backupSettings: StateFlow<BackupSettings> = _backupSettings.asStateFlow()
 
     /**
      * Adds [url] to bookmarks if absent, or removes it if already present.
@@ -203,6 +239,93 @@ class BrowserStorage(context: Context) {
             transform(current).also { updated = it }
         }
         updated?.let(::saveSettings)
+    }
+
+    /**
+     * Updates and persists the local [OrbitProfile].
+     */
+    fun updateProfile(transform: (OrbitProfile) -> OrbitProfile) {
+        var updated: OrbitProfile? = null
+        _profile.update { current ->
+            transform(current).also { updated = it }
+        }
+        updated?.let(::saveProfile)
+    }
+
+    /**
+     * Saves a custom profile avatar image from [sourceUri] into app-private storage.
+     */
+    fun saveProfileAvatar(sourceUri: Uri): Boolean {
+        return runCatching {
+            val destFile = File(appContext.filesDir, AVATAR_FILE_NAME)
+            appContext.contentResolver.openInputStream(sourceUri)?.use { input ->
+                destFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return false
+            updateProfile { it.copy(avatarPath = destFile.absolutePath) }
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Clears any custom profile avatar so the default Orbit logo is shown.
+     */
+    fun clearProfileAvatar() {
+        runCatching { File(appContext.filesDir, AVATAR_FILE_NAME).delete() }
+        updateProfile { it.copy(avatarPath = null) }
+    }
+
+    /**
+     * Updates and persists [BackupSettings].
+     */
+    fun updateBackupSettings(transform: (BackupSettings) -> BackupSettings) {
+        var updated: BackupSettings? = null
+        _backupSettings.update { current ->
+            transform(current).also { updated = it }
+        }
+        updated?.let(::saveBackupSettings)
+    }
+
+    /**
+     * Exports all local preferences (settings, profile, bookmarks, shortcuts, history)
+     * as a JSON object for portable backup.
+     */
+    fun exportRawPrefsJson(): JSONObject {
+        val obj = JSONObject()
+        prefs.getString(KEY_SETTINGS, null)?.let { obj.put(KEY_SETTINGS, it) }
+        prefs.getString(KEY_BOOKMARKS, null)?.let { obj.put(KEY_BOOKMARKS, it) }
+        prefs.getString(KEY_HISTORY, null)?.let { obj.put(KEY_HISTORY, it) }
+        prefs.getString(KEY_SHORTCUTS, null)?.let { obj.put(KEY_SHORTCUTS, it) }
+        prefs.getString(KEY_PROFILE, null)?.let { obj.put(KEY_PROFILE, it) }
+        prefs.getString(KEY_BACKUP_SETTINGS, null)?.let { obj.put(KEY_BACKUP_SETTINGS, it) }
+        return obj
+    }
+
+    /**
+     * Restores local preferences from an exported JSON object and reloads StateFlows.
+     */
+    fun restoreRawPrefsJson(obj: JSONObject) {
+        val editor = prefs.edit()
+        listOf(
+            KEY_SETTINGS,
+            KEY_BOOKMARKS,
+            KEY_HISTORY,
+            KEY_SHORTCUTS,
+            KEY_PROFILE,
+            KEY_BACKUP_SETTINGS,
+        ).forEach { key ->
+            if (obj.has(key)) {
+                editor.putString(key, obj.optString(key))
+            }
+        }
+        editor.apply()
+        _settings.value = loadSettings()
+        _bookmarks.value = loadBookmarks()
+        _history.value = loadHistory()
+        _shortcuts.value = loadShortcuts()
+        _profile.value = loadProfile()
+        _backupSettings.value = loadBackupSettings()
     }
 
     /**
@@ -510,14 +633,74 @@ class BrowserStorage(context: Context) {
         prefs.edit().putString(KEY_SHORTCUTS, array.toString()).apply()
     }
 
+    private fun loadProfile(): OrbitProfile {
+        val raw = prefs.getString(KEY_PROFILE, null) ?: return OrbitProfile()
+        return runCatching {
+            val obj = JSONObject(raw)
+            val avatarPath = obj.optString(FIELD_AVATAR_PATH, "")
+                .takeIf { it.isNotBlank() && File(it).exists() }
+            OrbitProfile(
+                name = obj.optString(FIELD_NAME, "Orbit User").ifBlank { "Orbit User" },
+                avatarPath = avatarPath,
+                activeMinutes = obj.optLong(FIELD_ACTIVE_MINUTES, 0L).coerceAtLeast(0L),
+                lastActiveMs = obj.optLong(FIELD_LAST_ACTIVE_MS, System.currentTimeMillis()),
+                backupCount = obj.optInt(FIELD_BACKUP_COUNT, 0).coerceAtLeast(0),
+            )
+        }.getOrDefault(OrbitProfile())
+    }
+
+    private fun saveProfile(profile: OrbitProfile) {
+        val obj = JSONObject().apply {
+            put(FIELD_NAME, profile.name)
+            put(FIELD_AVATAR_PATH, profile.avatarPath ?: "")
+            put(FIELD_ACTIVE_MINUTES, profile.activeMinutes)
+            put(FIELD_LAST_ACTIVE_MS, profile.lastActiveMs)
+            put(FIELD_BACKUP_COUNT, profile.backupCount)
+        }
+        prefs.edit().putString(KEY_PROFILE, obj.toString()).apply()
+    }
+
+    private fun loadBackupSettings(): BackupSettings {
+        val raw = prefs.getString(KEY_BACKUP_SETTINGS, null) ?: return BackupSettings()
+        return runCatching {
+            val obj = JSONObject(raw)
+            BackupSettings(
+                autoBackupEnabled = obj.optBoolean(FIELD_AUTO_BACKUP_ENABLED, false),
+                backupFolderUri = obj.optString(FIELD_BACKUP_FOLDER_URI, "").ifBlank { null },
+                backupFolderLabel = obj.optString(
+                    FIELD_BACKUP_FOLDER_LABEL,
+                    "Download/Orbit Browser Backup",
+                ),
+                overwritePrevious = obj.optBoolean(FIELD_OVERWRITE_PREVIOUS, false),
+                frequencyDays = obj.optInt(FIELD_FREQUENCY_DAYS, 10).coerceIn(0, 30),
+                lastAutoBackupMs = obj.optLong(FIELD_LAST_AUTO_BACKUP_MS, 0L),
+            )
+        }.getOrDefault(BackupSettings())
+    }
+
+    private fun saveBackupSettings(backup: BackupSettings) {
+        val obj = JSONObject().apply {
+            put(FIELD_AUTO_BACKUP_ENABLED, backup.autoBackupEnabled)
+            put(FIELD_BACKUP_FOLDER_URI, backup.backupFolderUri ?: "")
+            put(FIELD_BACKUP_FOLDER_LABEL, backup.backupFolderLabel)
+            put(FIELD_OVERWRITE_PREVIOUS, backup.overwritePrevious)
+            put(FIELD_FREQUENCY_DAYS, backup.frequencyDays)
+            put(FIELD_LAST_AUTO_BACKUP_MS, backup.lastAutoBackupMs)
+        }
+        prefs.edit().putString(KEY_BACKUP_SETTINGS, obj.toString()).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "orbit_browser_storage"
         private const val WALLPAPER_FILE_NAME = "homepage_wallpaper.jpg"
+        private const val AVATAR_FILE_NAME = "orbit_profile_avatar.jpg"
         private const val LEGACY_DEFAULT_HOME_PAGE = "https://en.m.wikipedia.org"
         private const val KEY_BOOKMARKS = "bookmarks"
         private const val KEY_HISTORY = "history"
         private const val KEY_SETTINGS = "settings"
         private const val KEY_SHORTCUTS = "home_shortcuts"
+        private const val KEY_PROFILE = "orbit_profile"
+        private const val KEY_BACKUP_SETTINGS = "orbit_backup_settings"
         private const val KEY_HTTPS_ONLY = "https_only"
         private const val KEY_TRACKER_BLOCKING = "tracker_blocking"
 
@@ -544,6 +727,17 @@ class BrowserStorage(context: Context) {
         private const val FIELD_PROXY_PORT = "proxyPort"
         private const val FIELD_PROXY_TYPE = "proxyType"
         private const val FIELD_DEVELOPER_MODE_EXTENSIONS = "developerModeExtensions"
+        private const val FIELD_NAME = "name"
+        private const val FIELD_AVATAR_PATH = "avatarPath"
+        private const val FIELD_ACTIVE_MINUTES = "activeMinutes"
+        private const val FIELD_LAST_ACTIVE_MS = "lastActiveMs"
+        private const val FIELD_BACKUP_COUNT = "backupCount"
+        private const val FIELD_AUTO_BACKUP_ENABLED = "autoBackupEnabled"
+        private const val FIELD_BACKUP_FOLDER_URI = "backupFolderUri"
+        private const val FIELD_BACKUP_FOLDER_LABEL = "backupFolderLabel"
+        private const val FIELD_OVERWRITE_PREVIOUS = "overwritePrevious"
+        private const val FIELD_FREQUENCY_DAYS = "frequencyDays"
+        private const val FIELD_LAST_AUTO_BACKUP_MS = "lastAutoBackupMs"
         private const val FIELD_TRACKER_BLOCKING = "trackerBlocking"
         private const val FIELD_JAVASCRIPT_ENABLED = "javaScriptEnabled"
         private const val FIELD_DESKTOP_MODE = "desktopMode"
