@@ -227,4 +227,11 @@ Entry format:
 - Files: CREDITS.md, .gitignore, .github/workflows/android-ci.yml, rust/orbit-adblock/Cargo.toml, rust/orbit-adblock/src/lib.rs, app/src/main/assets/reader/background.js, app/src/main/java/com/sekaiorbit/browser/security/BraveAdblockBridge.kt, app/src/main/java/com/sekaiorbit/browser/data/AdblockRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/AdblockRepositoryTest.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/AdblockScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify Rust NDK build & unit tests in CI and test on phone.
+- Open problems / next step: unify Ad Blocker, Tracker Blocking, and Website Blocker into one screen.
+
+## 2026-12-26, Antigravity, Unified Ad Blocker & Blockers screen
+- What changed: combined Brave Rust Ad Blocker (`AdblockSettingsContent`), Enhanced Tracker Blocking, and Category Website Blocker (`WebsiteBlockerContent`) into a single unified `Ad Blocker & Blockers` screen in `SettingsSheet.kt`, and consolidated the Settings Hub entry under `Privacy, Security & Network`.
+- Files: app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: test on phone.

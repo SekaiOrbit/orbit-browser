@@ -193,8 +193,7 @@ fun SettingsScreen(
         SettingsPage.LOOK_AND_FEEL -> "Look & Feel"
         SettingsPage.ACCESSIBILITY -> "Accessibility"
         SettingsPage.PRIVACY -> "Privacy & Security"
-        SettingsPage.ADBLOCK -> "Ad Blocker"
-        SettingsPage.WEBSITE_BLOCKER -> "Website Blocker"
+        SettingsPage.ADBLOCK, SettingsPage.WEBSITE_BLOCKER -> "Ad Blocker & Blockers"
         SettingsPage.SITE_SETTINGS -> "Site Settings"
         SettingsPage.DOWNLOADS -> "Downloads"
         SettingsPage.DATA_SAVER -> "Data Saver"
@@ -336,20 +335,14 @@ fun SettingsScreen(
                                 SettingsCardDivider()
                                 SettingsNavRow(
                                     icon = Icons.Filled.Shield,
-                                    title = "Ad Blocker",
-                                    subtitle = "${adblockState.mode.label} • ${adblockState.blockedCount} blocked",
-                                    onClick = { currentPage = SettingsPage.ADBLOCK },
-                                )
-                                SettingsCardDivider()
-                                SettingsNavRow(
-                                    icon = Icons.Filled.Security,
-                                    title = "Website Blocker",
-                                    subtitle = if (blockerState.enabled) {
-                                        "On • ${blockerState.activeBlockedDomains.size} domains blocked"
-                                    } else {
-                                        "Block malware, scam, gambling, social, and custom sites"
+                                    title = "Ad Blocker & Blockers",
+                                    subtitle = buildString {
+                                        append("Adblock: ${adblockState.mode.label}")
+                                        if (blockerState.enabled) {
+                                            append(" • Site Blocker: On")
+                                        }
                                     },
-                                    onClick = { currentPage = SettingsPage.WEBSITE_BLOCKER },
+                                    onClick = { currentPage = SettingsPage.ADBLOCK },
                                 )
                                 SettingsCardDivider()
                                 SettingsNavRow(
@@ -466,7 +459,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsPage.ADBLOCK -> {
+                    SettingsPage.ADBLOCK, SettingsPage.WEBSITE_BLOCKER -> {
                         item {
                             AdblockSettingsContent(
                                 state = adblockState,
@@ -477,9 +470,21 @@ fun SettingsScreen(
                                 onRemoveCustomRule = onRemoveAdblockCustomRule,
                             )
                         }
-                    }
-
-                    SettingsPage.WEBSITE_BLOCKER -> {
+                        item { SettingsSectionHeader("Tracker Protection") }
+                        item {
+                            SettingsCardGroup {
+                                SettingsSwitchRow(
+                                    icon = Icons.Filled.Public,
+                                    title = "Enhanced Tracker Blocking",
+                                    subtitle = "Block known cross-site trackers in GeckoView",
+                                    checked = settings.trackerBlocking,
+                                    onCheckedChange = { checked ->
+                                        onUpdateSettings { it.copy(trackerBlocking = checked) }
+                                    },
+                                )
+                            }
+                        }
+                        item { SettingsSectionHeader("Website Category Blocker") }
                         item {
                             WebsiteBlockerContent(
                                 state = blockerState,
