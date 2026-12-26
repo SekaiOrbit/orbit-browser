@@ -1,5 +1,4 @@
 use adblock::engine::Engine;
-use adblock::lists::{FilterSet, ParseOptions};
 use adblock::request::Request;
 use jni::objects::{JClass, JObjectArray, JString};
 use jni::sys::{jboolean, jlong, JNI_FALSE, JNI_TRUE};
@@ -22,9 +21,7 @@ pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_n
         }
     }
 
-    let mut filter_set = FilterSet::new(false);
-    filter_set.add_filters(&rules, ParseOptions::default());
-    let engine = Engine::new_with_filter_set(filter_set);
+    let engine = Engine::new_with_list_text(rules.join("\n"));
     Box::into_raw(Box::new(engine)) as jlong
 }
 
@@ -88,9 +85,7 @@ mod tests {
             "||ads.example.com^".to_string(),
             "@@||ads.example.com/allowed.js^".to_string(),
         ];
-        let mut filter_set = FilterSet::new(false);
-        filter_set.add_filters(&rules, ParseOptions::default());
-        let engine = Engine::new_with_filter_set(filter_set);
+        let engine = Engine::new_with_list_text(rules.join("\n"));
 
         let blocked = Request::new(
             "https://ads.example.com/tracker.js",
