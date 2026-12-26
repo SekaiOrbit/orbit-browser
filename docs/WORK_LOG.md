@@ -294,3 +294,11 @@ Entry format:
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: open Live Logs & Diagnostics on phone while loading `m.youtube.com` with Brave Standard Ad Blocker enabled and export/inspect the log.
+
+
+## 2026-12-26, Antigravity, Sync JS Adblock fast-path (fix 92s YouTube stall) & Logcat code-editor viewer
+- What changed: eliminated the 92-second `sendNativeMessage` IPC bottleneck on `m.youtube.com` by pushing simple `||host^` rules (`fastBlockedHosts`) over `orbitSaver` to `background.js` so first-party requests, media/font/stylesheet types, and host-rule blocks resolve synchronously in JS with zero blocking IPC; added real-time process `logcat` capture (`OrbitLogger.startLogcatCapture()`) in `MainActivity` + `OrbitLogger.kt` and upgraded `LogsScreen.kt` to an Android Studio / VS Code style dark monospace console with line numbers, level badges, wrap/horizontal-scroll toggle, and `.txt` export.
+- Files: app/src/main/assets/reader/background.js, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/data/OrbitLogger.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, app/src/main/java/com/sekaiorbit/browser/ui/LogsScreen.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify `m.youtube.com` loads in 1-2s with Brave Standard Ad Blocker enabled and check Logcat + App logs in Live Logs & Diagnostics.

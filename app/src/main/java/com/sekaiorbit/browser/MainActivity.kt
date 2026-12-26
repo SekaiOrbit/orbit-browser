@@ -13,6 +13,7 @@ import com.sekaiorbit.browser.data.AdblockRepository
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
+import com.sekaiorbit.browser.data.OrbitLogger
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
 import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        OrbitLogger.startLogcatCapture()
         engineAdapter = GeckoEngineAdapter(this)
         downloadRepository = DownloadRepository(this)
         browserStorage = BrowserStorage(this)

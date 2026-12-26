@@ -1,14 +1,24 @@
 package com.sekaiorbit.browser.data
 
+import android.os.Process
 import android.util.Log
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 enum class OrbitLogLevel(val label: String) {
+    VERBOSE("VRB"),
+    DEBUG("DBG"),
     INFO("INFO"),
     WARN("WARN"),
     ERROR("ERR"),
@@ -22,19 +32,22 @@ data class OrbitLogEntry(
     val level: OrbitLogLevel,
     val tag: String,
     val message: String,
+    val isLogcat: Boolean = false,
 )
 
 /**
- * Thread-safe in-app ring-buffer logger for live diagnostics and `.txt` export.
- * Safe to call from any thread or JVM unit tests.
+ * Thread-safe in-app ring-buffer logger + Android `logcat` process capture
+ * for Android Studio / VS Code style diagnostics and `.txt` export.
  */
 object OrbitLogger {
 
-    private const val MAX_ENTRIES = 1000
+    private const val MAX_ENTRIES = 2000
     private val lock = Any()
     private var nextId = 1L
     private val entries = ArrayDeque<OrbitLogEntry>(MAX_ENTRIES)
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+    private val logcatStarted = AtomicBoolean(false)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _logs = MutableStateFlow<List<OrbitLogEntry>>(emptyList())
     val logs: StateFlow<List<OrbitLogEntry>> = _logs.asStateFlow()
@@ -52,7 +65,7 @@ object OrbitLogger {
 
     fun allow(tag: String, message: String) = log(OrbitLogLevel.ALLOW, tag, message)
 
-    fun log(level: OrbitLogLevel, tag: String, message: String) {
+    fun log(level: OrbitLogLevel, tag: String, message: String, isLogcat: Boolean = false) {
         val entry = synchronized(lock) {
             if (entries.size >= MAX_ENTRIES) {
                 entries.removeFirst()
@@ -63,18 +76,66 @@ object OrbitLogger {
                 level = level,
                 tag = tag,
                 message = message,
+                isLogcat = isLogcat,
             )
             entries.addLast(item)
             _logs.value = entries.toList()
             item
         }
-        runCatching {
-            when (level) {
-                OrbitLogLevel.ERROR -> Log.e("Orbit/$tag", entry.message)
-                OrbitLogLevel.WARN -> Log.w("Orbit/$tag", entry.message)
-                else -> Log.i("Orbit/$tag", "${level.label}: ${entry.message}")
+        if (!isLogcat) {
+            runCatching {
+                when (level) {
+                    OrbitLogLevel.ERROR -> Log.e("Orbit/$tag", entry.message)
+                    OrbitLogLevel.WARN -> Log.w("Orbit/$tag", entry.message)
+                    else -> Log.i("Orbit/$tag", "${level.label}: ${entry.message}")
+                }
             }
         }
+    }
+
+    /**
+     * Streams this app process's own `logcat` (GeckoView, WebExtension, System, JNI/Rust)
+     * into [logs] in real time without requiring `READ_LOGS` permission.
+     */
+    fun startLogcatCapture() {
+        if (!logcatStarted.compareAndSet(false, true)) return
+        ioScope.launch {
+            runCatching {
+                val pid = Process.myPid()
+                val proc = Runtime.getRuntime().exec(arrayOf("logcat", "-v", "time", "--pid=$pid"))
+                BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        parseLogcatLine(line)?.let { (level, tag, msg) ->
+                            if (!tag.startsWith("Orbit/")) {
+                                log(level, tag, msg, isLogcat = true)
+                            }
+                        }
+                    }
+                }
+            }.onFailure { err ->
+                log(OrbitLogLevel.WARN, "Logcat", "Logcat stream unavailable: ${err.message}")
+            }
+        }
+    }
+
+    private fun parseLogcatLine(line: String): Triple<OrbitLogLevel, String, String>? {
+        val trimmed = line.trim()
+        if (trimmed.isEmpty() || trimmed.startsWith("---------")) return null
+        val match = LOGCAT_TIME_REGEX.matchEntire(trimmed)
+        if (match == null) {
+            return Triple(OrbitLogLevel.DEBUG, "System", trimmed)
+        }
+        val level = when (match.groupValues[1]) {
+            "E", "F" -> OrbitLogLevel.ERROR
+            "W" -> OrbitLogLevel.WARN
+            "I" -> OrbitLogLevel.INFO
+            "D" -> OrbitLogLevel.DEBUG
+            else -> OrbitLogLevel.VERBOSE
+        }
+        val tag = match.groupValues[2].trim().ifEmpty { "System" }
+        val msg = match.groupValues[3].trim()
+        return Triple(level, tag, msg)
     }
 
     fun clear() {
@@ -102,4 +163,6 @@ object OrbitLogger {
             }
         }
     }
+
+    private val LOGCAT_TIME_REGEX = Regex("""^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}\s+([VDIWEF])/([^(:]+)(?:\(\s*\d+\))?:\s*(.*)$""")
 }

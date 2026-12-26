@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.ContentBlocking
@@ -130,6 +131,10 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     @Volatile
     private var adblockAggressive: Boolean = false
     @Volatile
+    private var fastBlockedHosts: List<String> = emptyList()
+    @Volatile
+    private var hasComplexAdblockRules: Boolean = false
+    @Volatile
     private var onAdblockMatched: (() -> Unit)? = null
     @Volatile
     private var currentDisableImages: Boolean = false
@@ -200,7 +205,16 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                                             override fun onPortMessage(
                                                 message: Any,
                                                 port: WebExtension.Port,
-                                            ) = Unit
+                                            ) {
+                                                val obj = message as? JSONObject ?: return
+                                                if (obj.optString("action") == "adblockBlocked") {
+                                                    val type = obj.optString("type", "other")
+                                                    val url = obj.optString("url")
+                                                    val src = obj.optString("sourceUrl")
+                                                    OrbitLogger.block("Adblock", "$type | $url (from $src)")
+                                                    onAdblockMatched?.invoke()
+                                                }
+                                            }
 
                                             override fun onDisconnect(port: WebExtension.Port) {
                                                 OrbitLogger.w("WebReq", "orbitSaver port disconnected")
@@ -210,11 +224,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                                             }
                                         },
                                     )
-                                    port.postMessage(
-                                        JSONObject()
-                                            .put("disableImages", currentDisableImages)
-                                            .put("adblockEnabled", adblockEnabled),
-                                    )
+                                    port.postMessage(buildSaverConfigJson())
                                 }
                             },
                             "orbitSaver",
@@ -1052,9 +1062,21 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         adblockEnabled = enabled
         adblockAggressive = aggressive
         onAdblockMatched = onBlocked
+        val hostList = ArrayList<String>()
+        var complex = false
+        for (rule in rules) {
+            val match = SIMPLE_HOST_RULE_REGEX.matchEntire(rule.trim())
+            if (match != null) {
+                hostList.add(match.groupValues[1].lowercase())
+            } else {
+                complex = true
+            }
+        }
+        fastBlockedHosts = hostList
+        hasComplexAdblockRules = complex
         OrbitLogger.i(
             "Adblock",
-            "Config: enabled=$enabled aggressive=$aggressive rules=${rules.size} native=${adblockBridge.isNativeAvailable}",
+            "Config: enabled=$enabled aggressive=$aggressive rules=${rules.size} fastHosts=${hostList.size} complex=$complex native=${adblockBridge.isNativeAvailable}",
         )
         if (enabled && rules.isNotEmpty()) {
             val rulesSnapshot = rules.toList()
@@ -1065,11 +1087,18 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 OrbitLogger.i("Adblock", "Engine rebuilt with ${rulesSnapshot.size} rules in ${elapsed}ms")
             }
         }
-        saverPort?.postMessage(
-            JSONObject()
-                .put("disableImages", currentDisableImages)
-                .put("adblockEnabled", adblockEnabled),
-        )
+        saverPort?.postMessage(buildSaverConfigJson())
+    }
+
+    private fun buildSaverConfigJson(): JSONObject {
+        val hostsArray = JSONArray()
+        fastBlockedHosts.forEach { hostsArray.put(it) }
+        return JSONObject()
+            .put("disableImages", currentDisableImages)
+            .put("adblockEnabled", adblockEnabled)
+            .put("adblockAggressive", adblockAggressive)
+            .put("hasComplexRules", hasComplexAdblockRules)
+            .put("blockedHosts", hostsArray)
     }
 
     override fun refreshExtensions() {
@@ -1384,6 +1413,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     }
 
     companion object {
+        private val SIMPLE_HOST_RULE_REGEX = Regex("""^\|\|([a-zA-Z0-9.-]+)\^$""")
+
         @Volatile
         private var sharedRuntime: GeckoRuntime? = null
 
