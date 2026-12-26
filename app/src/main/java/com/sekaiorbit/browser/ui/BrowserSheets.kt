@@ -96,6 +96,7 @@ import com.sekaiorbit.browser.data.DownloadEntry
 import com.sekaiorbit.browser.data.HistoryItem
 import com.sekaiorbit.browser.data.OrbitProfile
 import com.sekaiorbit.browser.engine.EngineContextMenuRequest
+import com.sekaiorbit.browser.engine.EngineExtension
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.engine.EngineTabsState
 import com.sekaiorbit.browser.security.UrlInputResolver
@@ -316,6 +317,7 @@ fun OverflowMenuSheetContent(
     bookmarksCount: Int,
     historyCount: Int,
     downloadsCount: Int,
+    installedExtensions: List<EngineExtension>,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onReload: () -> Unit,
@@ -507,7 +509,7 @@ fun OverflowMenuSheetContent(
                 Triple(Icons.Filled.Explore, "Reader Mode", onOpenReaderMode),
             Triple(Icons.Filled.Search, "Find in page", onOpenFindInPage) to
                 Triple(Icons.Filled.Translate, "Translate", onOpenTranslate),
-            Triple(Icons.Filled.Extension, "Extensions", onOpenExtensions) to
+            Triple(Icons.Filled.Extension, "Extensions (${installedExtensions.size})", onOpenExtensions) to
                 Triple(Icons.Filled.VisibilityOff, "Private tab", onOpenPrivateTab),
             Triple(Icons.Filled.LinkOff, "Copy clean link", onCopyCleanLink) to
                 Triple(Icons.Filled.Share, "Print / PDF", onPrintPage),
@@ -537,6 +539,16 @@ fun OverflowMenuSheetContent(
         HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
 
         // Bottom settings shortcuts
+        if (installedExtensions.isNotEmpty()) {
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.Extension, contentDescription = null) },
+                headlineContent = { Text("Installed Extensions (${installedExtensions.size})") },
+                supportingContent = {
+                    Text(installedExtensions.joinToString(", ") { it.name })
+                },
+                modifier = Modifier.clickable(onClick = onOpenExtensions),
+            )
+        }
         ListItem(
             leadingContent = { Icon(Icons.Filled.Palette, contentDescription = null) },
             headlineContent = { Text("Appearance") },

@@ -300,11 +300,18 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                     val contentDisposition = response.headers.entries
                         .firstOrNull { it.key.equals("content-disposition", ignoreCase = true) }?.value
                     val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-                    _downloadRequest.value = EngineDownloadRequest(
-                        url = url,
-                        fileName = fileName,
-                        mimeType = mimeType
-                    )
+                    val isXpi = mimeType?.contains("application/x-xpinstall", ignoreCase = true) == true ||
+                        url.substringBefore('?').endsWith(".xpi", ignoreCase = true) ||
+                        fileName.endsWith(".xpi", ignoreCase = true)
+                    if (isXpi) {
+                        installExtension(url)
+                    } else {
+                        _downloadRequest.value = EngineDownloadRequest(
+                            url = url,
+                            fileName = fileName,
+                            mimeType = mimeType
+                        )
+                    }
                 } finally {
                     runCatching { response.body?.close() }
                 }
@@ -1253,6 +1260,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                         .build()
                     val runtimeSettings = GeckoRuntimeSettings.Builder()
                         .contentBlocking(contentBlockingSettings)
+                        .extensionsWebAPIEnabled(true)
                         .build()
                     GeckoRuntime.create(appContext, runtimeSettings).also { sharedRuntime = it }
                 }

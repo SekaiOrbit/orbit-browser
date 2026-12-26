@@ -641,6 +641,7 @@ fun BrowserApp(
                                 bookmarksCount = bookmarks.size,
                                 historyCount = history.size,
                                 downloadsCount = downloads.size,
+                                installedExtensions = installedExtensions,
                                 onBack = {
                                     engineAdapter.goBack()
                                     activeSheet = null

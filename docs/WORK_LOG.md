@@ -255,4 +255,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: test on phone.
+- Open problems / next step: enable direct Mozilla Add-ons Store inline `.xpi` installation.
+
+## 2026-12-26, Antigravity, Direct Mozilla Add-ons Store extension install
+- What changed: enabled `extensionsWebAPIEnabled(true)` on `GeckoRuntimeSettings.Builder` (`mozAddonManager`) and intercepted `.xpi` / `application/x-xpinstall` responses in `GeckoEngineAdapter.onExternalResponse` to call `installExtension(url)` directly (triggering the native permission prompt) instead of downloading to local storage; added installed extensions summary in `OverflowMenuSheetContent`.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: test installing Dark Reader or uBlock Origin directly from `addons.mozilla.org` on phone.
