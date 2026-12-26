@@ -108,6 +108,7 @@ data class BrowserSettings(
     val disableImages: Boolean = false,
     val disableAutoplay: Boolean = false,
     val videoPlayerEnabled: Boolean = true,
+    val backgroundPlayback: Boolean = true,
     val autoPip: Boolean = true,
     val videoDoubleTapSeek: Boolean = true,
     val videoHoldSpeed2x: Boolean = true,
@@ -565,6 +566,7 @@ class BrowserStorage(context: Context) {
                     disableImages = obj.optBoolean(FIELD_DISABLE_IMAGES, false),
                     disableAutoplay = obj.optBoolean(FIELD_DISABLE_AUTOPLAY, false),
                     videoPlayerEnabled = obj.optBoolean(FIELD_VIDEO_PLAYER_ENABLED, true),
+                    backgroundPlayback = obj.optBoolean(FIELD_BACKGROUND_PLAYBACK, true),
                     autoPip = obj.optBoolean(FIELD_AUTO_PIP, true),
                     videoDoubleTapSeek = obj.optBoolean(FIELD_VIDEO_DOUBLE_TAP_SEEK, true),
                     videoHoldSpeed2x = obj.optBoolean(FIELD_VIDEO_HOLD_SPEED_2X, true),
@@ -642,6 +644,7 @@ class BrowserStorage(context: Context) {
             put(FIELD_DISABLE_IMAGES, settings.disableImages)
             put(FIELD_DISABLE_AUTOPLAY, settings.disableAutoplay)
             put(FIELD_VIDEO_PLAYER_ENABLED, settings.videoPlayerEnabled)
+            put(FIELD_BACKGROUND_PLAYBACK, settings.backgroundPlayback)
             put(FIELD_AUTO_PIP, settings.autoPip)
             put(FIELD_VIDEO_DOUBLE_TAP_SEEK, settings.videoDoubleTapSeek)
             put(FIELD_VIDEO_HOLD_SPEED_2X, settings.videoHoldSpeed2x)
@@ -794,6 +797,7 @@ class BrowserStorage(context: Context) {
         private const val FIELD_DISABLE_IMAGES = "disableImages"
         private const val FIELD_DISABLE_AUTOPLAY = "disableAutoplay"
         private const val FIELD_VIDEO_PLAYER_ENABLED = "videoPlayerEnabled"
+        private const val FIELD_BACKGROUND_PLAYBACK = "backgroundPlayback"
         private const val FIELD_AUTO_PIP = "autoPip"
         private const val FIELD_VIDEO_DOUBLE_TAP_SEEK = "videoDoubleTapSeek"
         private const val FIELD_VIDEO_HOLD_SPEED_2X = "videoHoldSpeed2x"

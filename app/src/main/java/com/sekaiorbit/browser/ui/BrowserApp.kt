@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -161,10 +162,12 @@ fun BrowserApp(
     websiteBlockerRepository: WebsiteBlockerRepository,
     backupRepository: BackupRepository,
     adblockRepository: AdblockRepository,
+    onEnterPip: () -> Unit = {},
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
     val tabThumbnails by engineAdapter.tabThumbnails.collectAsState()
+    val mediaState by engineAdapter.mediaState.collectAsState()
     val activePrompt by engineAdapter.activePrompt.collectAsState()
     val downloadRequest by engineAdapter.downloadRequest.collectAsState()
     val contextMenuRequest by engineAdapter.contextMenuRequest.collectAsState()
@@ -411,6 +414,7 @@ fun BrowserApp(
                             isSecure = pageState.isSecure,
                             isPrivate = pageState.isPrivate,
                             isLoading = pageState.isLoading,
+                            showPipButton = mediaState.isActive || pageState.isFullScreen,
                             compactToolbar = settings.compactToolbar,
                             toolbarAtBottom = settings.toolbarAtBottom,
                             tabCount = tabsState.tabs.size,
@@ -459,6 +463,7 @@ fun BrowserApp(
                                 focusManager.clearFocus()
                                 engineAdapter.newTab(settings.homePageUrl)
                             },
+                            onEnterPip = onEnterPip,
                             onOpenSiteInfo = { activeSheet = ActiveSheet.SITE_INFO },
                             onOpenMenu = {
                                 focusManager.clearFocus()
@@ -922,6 +927,7 @@ fun BrowserApp(
                             disableImages = updated.disableImages,
                             disableAutoplay = updated.disableAutoplay,
                         )
+                        engineAdapter.setBackgroundPlaybackEnabled(updated.backgroundPlayback)
                         engineAdapter.applySitePermissionPolicy(
                             EngineSitePermissionPolicy(
                                 locationMode = updated.permLocation.name,
@@ -1216,6 +1222,7 @@ private fun BrowserTopBar(
     isSecure: Boolean,
     isPrivate: Boolean,
     isLoading: Boolean,
+    showPipButton: Boolean,
     compactToolbar: Boolean,
     toolbarAtBottom: Boolean,
     tabCount: Int,
@@ -1230,6 +1237,7 @@ private fun BrowserTopBar(
     onStop: () -> Unit,
     onOpenTabs: () -> Unit,
     onNewTab: () -> Unit,
+    onEnterPip: () -> Unit,
     onOpenSiteInfo: () -> Unit,
     onOpenMenu: () -> Unit,
 ) {
@@ -1296,6 +1304,18 @@ private fun BrowserTopBar(
                         text = tabCount.toString(),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (showPipButton) {
+                IconButton(
+                    onClick = onEnterPip,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PictureInPictureAlt,
+                        contentDescription = "Picture-in-Picture",
                     )
                 }
             }

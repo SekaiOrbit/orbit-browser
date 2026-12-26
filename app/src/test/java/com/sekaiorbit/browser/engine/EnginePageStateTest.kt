@@ -80,6 +80,16 @@ class EnginePageStateTest {
             override val tabsState: StateFlow<EngineTabsState> = _tabsState.asStateFlow()
             override val tabThumbnails: StateFlow<Map<String, Bitmap>> =
                 MutableStateFlow<Map<String, Bitmap>>(emptyMap()).asStateFlow()
+            override val mediaState: StateFlow<EngineMediaState> =
+                MutableStateFlow(EngineMediaState()).asStateFlow()
+
+            override fun setBackgroundPlaybackEnabled(enabled: Boolean) = Unit
+
+            override fun mediaPlay() = Unit
+
+            override fun mediaPause() = Unit
+
+            override fun mediaStop() = Unit
 
             override fun captureActiveTabThumbnail() = Unit
 

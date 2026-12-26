@@ -1018,6 +1018,16 @@ private fun VideoPlayerSettingsPage(
         SettingsCardGroup {
             SettingsSwitchRow(
                 icon = Icons.Filled.PlayCircle,
+                title = "Background playback",
+                subtitle = "Keep audio and video playing when switching apps or locking screen",
+                checked = settings.backgroundPlayback,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(backgroundPlayback = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.PlayCircle,
                 title = "Enhanced Video Gestures",
                 subtitle = "Enable fullscreen gestures on HTML5 videos",
                 checked = settings.videoPlayerEnabled,

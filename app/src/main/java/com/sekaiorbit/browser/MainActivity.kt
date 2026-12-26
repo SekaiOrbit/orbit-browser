@@ -19,6 +19,7 @@ import com.sekaiorbit.browser.engine.EngineAdapter
 import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.engine.FilePickerRequest
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
+import com.sekaiorbit.browser.media.MediaPlaybackService
 import com.sekaiorbit.browser.security.ExternalLinkValidator
 import com.sekaiorbit.browser.ui.BrowserApp
 import kotlinx.coroutines.launch
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
             disableImages = initialSettings.disableImages,
             disableAutoplay = initialSettings.disableAutoplay,
         )
+        engineAdapter.setBackgroundPlaybackEnabled(initialSettings.backgroundPlayback)
         engineAdapter.applySitePermissionPolicy(
             EngineSitePermissionPolicy(
                 locationMode = initialSettings.permLocation.name,
@@ -122,6 +124,25 @@ class MainActivity : ComponentActivity() {
             engineAdapter.loadUrl(externalUrl ?: initialSettings.homePageUrl)
         }
 
+        MediaPlaybackService.onPlayAction = { engineAdapter.mediaPlay() }
+        MediaPlaybackService.onPauseAction = { engineAdapter.mediaPause() }
+        MediaPlaybackService.onStopAction = { engineAdapter.mediaStop() }
+        lifecycleScope.launch {
+            engineAdapter.mediaState.collect { media ->
+                val bgEnabled = browserStorage.settings.value.backgroundPlayback
+                if (media.isActive && bgEnabled) {
+                    MediaPlaybackService.sync(
+                        context = this@MainActivity,
+                        title = media.title.ifBlank { engineAdapter.pageState.value.title },
+                        artist = media.artist,
+                        isPlaying = media.isPlaying,
+                    )
+                } else {
+                    MediaPlaybackService.stop(this@MainActivity)
+                }
+            }
+        }
+
         setContent {
             BrowserApp(
                 engineAdapter = engineAdapter,
@@ -130,16 +151,24 @@ class MainActivity : ComponentActivity() {
                 websiteBlockerRepository = websiteBlockerRepository,
                 backupRepository = backupRepository,
                 adblockRepository = adblockRepository,
+                onEnterPip = { enterPipIfSupported() },
             )
+        }
+    }
+
+    private fun enterPipIfSupported() {
+        runCatching {
+            enterPictureInPictureMode(PictureInPictureParams.Builder().build())
         }
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (browserStorage.settings.value.autoPip && engineAdapter.pageState.value.isFullScreen) {
-            runCatching {
-                enterPictureInPictureMode(PictureInPictureParams.Builder().build())
-            }
+        val settings = browserStorage.settings.value
+        val shouldAutoPip = settings.autoPip &&
+            (engineAdapter.pageState.value.isFullScreen || engineAdapter.mediaState.value.isPlaying)
+        if (shouldAutoPip) {
+            enterPipIfSupported()
         }
     }
 

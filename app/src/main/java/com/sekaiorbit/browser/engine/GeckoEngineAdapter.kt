@@ -30,6 +30,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.GeckoViewPrintDocumentAdapter
+import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtensionController
@@ -74,6 +75,13 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private val _tabThumbnails = MutableStateFlow<Map<String, Bitmap>>(emptyMap())
     override val tabThumbnails: StateFlow<Map<String, Bitmap>> = _tabThumbnails.asStateFlow()
+
+    private val _mediaState = MutableStateFlow(EngineMediaState())
+    override val mediaState: StateFlow<EngineMediaState> = _mediaState.asStateFlow()
+
+    private var activeGeckoMediaSession: MediaSession? = null
+    @Volatile
+    private var backgroundPlaybackEnabled: Boolean = true
 
     private val _activePrompt = MutableStateFlow<EnginePromptRequest?>(null)
     override val activePrompt: StateFlow<EnginePromptRequest?> = _activePrompt.asStateFlow()
@@ -455,6 +463,57 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
         session.permissionDelegate = createPermissionDelegate()
         session.promptDelegate = createPromptDelegate()
+
+        session.mediaSessionDelegate = object : MediaSession.Delegate {
+            override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
+                activeGeckoMediaSession = mediaSession
+                val title = tabs.firstOrNull { it.id == tabId }?.state?.title.orEmpty()
+                _mediaState.value = _mediaState.value.copy(
+                    isActive = true,
+                    title = _mediaState.value.title.ifBlank { title },
+                )
+            }
+
+            override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) {
+                if (activeGeckoMediaSession == mediaSession) {
+                    activeGeckoMediaSession = null
+                }
+                _mediaState.value = EngineMediaState()
+            }
+
+            override fun onMetadata(
+                session: GeckoSession,
+                mediaSession: MediaSession,
+                meta: MediaSession.Metadata,
+            ) {
+                activeGeckoMediaSession = mediaSession
+                _mediaState.value = _mediaState.value.copy(
+                    isActive = true,
+                    title = meta.title.orEmpty().ifBlank {
+                        tabs.firstOrNull { it.id == tabId }?.state?.title.orEmpty()
+                    },
+                    artist = meta.artist.orEmpty(),
+                )
+            }
+
+            override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
+                activeGeckoMediaSession = mediaSession
+                val fallbackTitle = tabs.firstOrNull { it.id == tabId }?.state?.title.orEmpty()
+                _mediaState.value = _mediaState.value.copy(
+                    isActive = true,
+                    isPlaying = true,
+                    title = _mediaState.value.title.ifBlank { fallbackTitle },
+                )
+            }
+
+            override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
+                _mediaState.value = _mediaState.value.copy(isPlaying = false)
+            }
+
+            override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
+                _mediaState.value = _mediaState.value.copy(isPlaying = false, isActive = false)
+            }
+        }
 
         val record = TabRecord(id = tabId, session = session, isPrivate = isPrivate)
         readerExtension?.let { attachReaderDelegate(record, it) }
@@ -1214,12 +1273,36 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         runtime.storageController.clearData(StorageController.ClearFlags.ALL)
     }
 
+    override fun setBackgroundPlaybackEnabled(enabled: Boolean) {
+        backgroundPlaybackEnabled = enabled
+    }
+
+    override fun mediaPlay() {
+        activeGeckoMediaSession?.play()
+    }
+
+    override fun mediaPause() {
+        activeGeckoMediaSession?.pause()
+    }
+
+    override fun mediaStop() {
+        activeGeckoMediaSession?.stop()
+        _mediaState.value = EngineMediaState()
+    }
+
     override fun onForeground() {
         activeTabRecord()?.session?.setActive(true)
     }
 
     override fun onBackground() {
-        tabs.forEach { it.session.setActive(false) }
+        tabs.forEach { record ->
+            val keepMediaAlive = backgroundPlaybackEnabled &&
+                record.id == activeTabId &&
+                (_mediaState.value.isPlaying || _mediaState.value.isActive)
+            if (!keepMediaAlive) {
+                record.session.setActive(false)
+            }
+        }
     }
 
     override fun onTrimMemory() {

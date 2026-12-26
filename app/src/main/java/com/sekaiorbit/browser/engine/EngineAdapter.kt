@@ -171,6 +171,16 @@ data class EngineSitePermissionPolicy(
 )
 
 /**
+ * Active HTML5/Web MediaSession state exposed by the engine.
+ */
+data class EngineMediaState(
+    val isActive: Boolean = false,
+    val isPlaying: Boolean = false,
+    val title: String = "",
+    val artist: String = "",
+)
+
+/**
  * Engine boundary for the browser. All code outside `engine/` talks to the
  * web engine exclusively through this interface.
  */
@@ -186,6 +196,21 @@ interface EngineAdapter {
 
     /** Cached preview thumbnails keyed by tab ID. */
     val tabThumbnails: StateFlow<Map<String, Bitmap>>
+
+    /** Active media playback state for background playback & PiP. */
+    val mediaState: StateFlow<EngineMediaState>
+
+    /** Enables or disables keeping active media tabs alive in the background. */
+    fun setBackgroundPlaybackEnabled(enabled: Boolean)
+
+    /** Resumes active media playback. */
+    fun mediaPlay()
+
+    /** Pauses active media playback. */
+    fun mediaPause()
+
+    /** Stops active media playback. */
+    fun mediaStop()
 
     /** Captures a preview thumbnail of the currently visible tab. */
     fun captureActiveTabThumbnail()

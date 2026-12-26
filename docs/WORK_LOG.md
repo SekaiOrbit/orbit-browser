@@ -262,4 +262,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: test installing Dark Reader or uBlock Origin directly from `addons.mozilla.org` on phone.
+- Open problems / next step: add background audio/video playback service and PiP controls.
+
+## 2026-12-26, Antigravity, Background media playback service & PiP toolbar button
+- What changed: added `MediaPlaybackService` (foreground `mediaPlayback` service with `MediaSession` and Play/Pause/Stop notification controls); added `EngineMediaState`, `MediaSession.Delegate`, `setBackgroundPlaybackEnabled`, `mediaPlay/Pause/Stop`, and background `session.setActive(true)` retention for playing media in `GeckoEngineAdapter`; added `backgroundPlayback` setting, toolbar Picture-in-Picture button (`Icons.Filled.PictureInPictureAlt`) when media is active, and `onUserLeaveHint` auto-PiP when playing or fullscreen.
+- Files: app/src/main/AndroidManifest.xml, app/src/main/java/com/sekaiorbit/browser/media/MediaPlaybackService.kt, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: test background playback, media notification controls, and PiP on phone.
