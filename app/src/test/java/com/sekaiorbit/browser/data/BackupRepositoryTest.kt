@@ -1,6 +1,5 @@
 package com.sekaiorbit.browser.data
 
-import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,9 +8,9 @@ class BackupRepositoryTest {
 
     @Test
     fun isValidBackupSchema_acceptsV1AndRejectsUnknown() {
-        assertTrue(BackupRepository.isValidBackupSchema(JSONObject().put("schema", BackupRepository.SCHEMA_V1)))
-        assertFalse(BackupRepository.isValidBackupSchema(JSONObject().put("schema", "other_v1")))
-        assertFalse(BackupRepository.isValidBackupSchema(JSONObject()))
+        assertTrue(BackupRepository.isValidBackupSchema("""{"schema":"${BackupRepository.SCHEMA_V1}"}"""))
+        assertFalse(BackupRepository.isValidBackupSchema("""{"schema":"other_v1"}"""))
+        assertFalse(BackupRepository.isValidBackupSchema("{}"))
     }
 
     @Test

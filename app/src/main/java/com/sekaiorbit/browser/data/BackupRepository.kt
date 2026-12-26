@@ -68,8 +68,9 @@ class BackupRepository(
     }
 
     fun restoreFromJsonString(raw: String): Boolean {
+        if (!isValidBackupSchema(raw)) return false
         val root = runCatching { JSONObject(raw) }.getOrNull() ?: return false
-        if (!isValidBackupSchema(root)) return false
+        if (root.optString("schema") != SCHEMA_V1) return false
 
         val prefsObj = root.optJSONObject("prefs")
         if (prefsObj != null) {
@@ -214,8 +215,9 @@ class BackupRepository(
     companion object {
         const val SCHEMA_V1 = "orbit_browser_backup_v1"
 
-        fun isValidBackupSchema(root: JSONObject): Boolean {
-            return root.optString("schema") == SCHEMA_V1
+        fun isValidBackupSchema(rawJson: String): Boolean {
+            return Regex("\"schema\"\\s*:\\s*\"${Regex.escape(SCHEMA_V1)}\"")
+                .containsMatchIn(rawJson)
         }
 
         fun isAutoBackupDue(settings: BackupSettings, nowMs: Long): Boolean {
