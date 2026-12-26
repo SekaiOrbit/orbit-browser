@@ -39,9 +39,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -201,6 +202,7 @@ fun BrowserApp(
 
     var addressText by remember { mutableStateOf(displayHost) }
     var isAddressFocused by remember { mutableStateOf(false) }
+    var focusSearchRequested by remember { mutableStateOf(false) }
     var tabSlideDirection by remember { mutableIntStateOf(1) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
     var showTabsScreen by remember { mutableStateOf(false) }
@@ -362,27 +364,46 @@ fun BrowserApp(
         colorPalette = settings.colorPalette,
     ) {
         Surface(
-            modifier = if (pageState.isFullScreen) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier
-                    .fillMaxSize()
-                    .systemBarsPadding()
-                    .imePadding()
-            },
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxSize(),
         ) {
             Scaffold(
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0),
+                modifier = if (pageState.isFullScreen) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .imePadding()
+                },
             ) { innerPadding ->
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
                 ) {
+                    val isHomePage = pageState.currentUrl.isBlank() || pageState.currentUrl == "about:blank"
+                    val showToolbar = !pageState.isFullScreen && (!isHomePage || isAddressFocused || focusSearchRequested)
+
+                    LaunchedEffect(focusSearchRequested, showToolbar) {
+                        if (focusSearchRequested && showToolbar) {
+                            urlFocusRequester.requestFocus()
+                            focusSearchRequested = false
+                        }
+                    }
+
                     val renderToolbar: @Composable () -> Unit = {
-                        BrowserTopBar(
+                        Box(
+                            modifier = if (!settings.toolbarAtBottom && !pageState.isFullScreen) {
+                                Modifier.statusBarsPadding()
+                            } else {
+                                Modifier
+                            },
+                        ) {
+                            BrowserTopBar(
                             addressText = addressText,
                             displayHost = displayHost,
                             isFocused = isAddressFocused,
@@ -444,6 +465,7 @@ fun BrowserApp(
                                 activeSheet = ActiveSheet.MENU
                             },
                         )
+                        }
                     }
 
                     val renderProgress: @Composable () -> Unit = {
@@ -480,7 +502,7 @@ fun BrowserApp(
                         }
                     }
 
-                    if (!pageState.isFullScreen && !settings.toolbarAtBottom) {
+                    if (showToolbar && !settings.toolbarAtBottom) {
                         renderToolbar()
                         renderProgress()
                         if (showFindBar) {
@@ -503,12 +525,17 @@ fun BrowserApp(
                         renderSuggestions()
                     }
 
-                    val isHomePage = pageState.currentUrl.isBlank() || pageState.currentUrl == "about:blank"
-
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .weight(1f),
+                            .weight(1f)
+                            .then(
+                                if (!isHomePage && !pageState.isFullScreen && (!showToolbar || settings.toolbarAtBottom)) {
+                                    Modifier.statusBarsPadding()
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     ) {
                         AndroidView(
                             modifier = Modifier.fillMaxSize(),
@@ -520,10 +547,16 @@ fun BrowserApp(
                                 settings = settings,
                                 shortcuts = shortcuts,
                                 bookmarks = bookmarks,
-                                onSearchTap = { urlFocusRequester.requestFocus() },
+                                tabCount = tabsState.tabs.size,
+                                onSearchTap = { focusSearchRequested = true },
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
+                                onOpenTabs = {
+                                    engineAdapter.captureActiveTabThumbnail()
+                                    showTabsScreen = true
+                                },
+                                onOpenMenu = { activeSheet = ActiveSheet.MENU },
                                 onOpenPrivateTab = {
                                     engineAdapter.newTab("about:blank", isPrivate = true)
                                 },
@@ -555,7 +588,7 @@ fun BrowserApp(
                         }
                     }
 
-                    if (!pageState.isFullScreen && settings.toolbarAtBottom) {
+                    if (showToolbar && settings.toolbarAtBottom) {
                         renderSuggestions()
                         if (showFindBar) {
                             FindInPageBar(

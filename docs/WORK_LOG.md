@@ -248,4 +248,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/data/FaviconCache.kt, app/src/main/java/com/sekaiorbit/browser/ui/SiteFavicon.kt, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/java/com/sekaiorbit/browser/ui/TabsScreen.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
+- Open problems / next step: remove white status bar strip and hide duplicate toolbar on Home screen.
+
+## 2026-12-26, Antigravity, Edge-to-edge status bar & single Home search bar
+- What changed: removed outer `systemBarsPadding()` white status bar strip in `BrowserApp.kt` so `HomePage` wallpaper and `MaterialTheme.colorScheme.background` render edge-to-edge behind the transparent status bar; hid the extra `BrowserTopBar` when `isHomePage && !isAddressFocused` so only the Home screen search bar is visible (and appears focused when tapped); added Tabs count badge and Profile/Menu button to `HomePage.kt` bottom bar.
+- Files: app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
 - Open problems / next step: test on phone.

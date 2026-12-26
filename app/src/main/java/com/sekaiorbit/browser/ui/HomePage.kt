@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
@@ -80,10 +83,13 @@ fun HomePage(
     settings: BrowserSettings,
     shortcuts: List<HomeShortcut>,
     bookmarks: List<BookmarkItem>,
+    tabCount: Int,
     onSearchTap: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenTabs: () -> Unit,
+    onOpenMenu: () -> Unit,
     onOpenPrivateTab: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHomepageSettings: () -> Unit,
@@ -143,7 +149,8 @@ fun HomePage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
@@ -314,31 +321,55 @@ fun HomePage(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HomeQuickActionTile(
-                        icon = Icons.Filled.Search,
-                        label = "Search",
-                        hasWallpaper = hasWallpaper,
-                        onClick = onSearchTap,
-                    )
-                    HomeQuickActionTile(
-                        icon = Icons.Filled.History,
-                        label = "History",
-                        hasWallpaper = hasWallpaper,
-                        onClick = onOpenHistory,
-                    )
-                    HomeQuickActionTile(
-                        icon = Icons.Filled.Download,
-                        label = "Downloads",
-                        hasWallpaper = hasWallpaper,
-                        onClick = onOpenDownloads,
-                    )
-                    HomeQuickActionTile(
-                        icon = Icons.Filled.Settings,
-                        label = "Settings",
-                        hasWallpaper = hasWallpaper,
-                        onClick = onOpenSettings,
-                    )
+                    IconButton(onClick = onSearchTap) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = "Search",
+                            tint = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    IconButton(onClick = onOpenHistory) {
+                        Icon(
+                            imageVector = Icons.Filled.History,
+                            contentDescription = "History",
+                            tint = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    IconButton(onClick = onOpenDownloads) {
+                        Icon(
+                            imageVector = Icons.Filled.Download,
+                            contentDescription = "Downloads",
+                            tint = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    IconButton(onClick = onOpenTabs) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .border(
+                                    width = 1.6.dp,
+                                    color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    shape = RoundedCornerShape(6.dp),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = tabCount.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                    IconButton(onClick = onOpenMenu) {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = "Menu & Profile",
+                            tint = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
 
