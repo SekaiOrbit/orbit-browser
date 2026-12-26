@@ -73,33 +73,31 @@ pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_n
     handle: jlong,
     url: JString,
 ) -> jstring {
-    let empty = || {
-        env.new_string("")
-            .map(|s| s.into_raw())
-            .unwrap_or(std::ptr::null_mut())
+    let css = if handle == 0 {
+        String::new()
+    } else {
+        let engine = unsafe { &*(handle as *const Engine) };
+        let url_str = env
+            .get_string(&url)
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if url_str.is_empty() {
+            String::new()
+        } else {
+            let res = engine.url_cosmetic_resources(&url_str);
+            if res.hide_selectors.is_empty() {
+                String::new()
+            } else {
+                let selectors: Vec<&str> = res
+                    .hide_selectors
+                    .iter()
+                    .map(|s| s.as_str())
+                    .take(2000)
+                    .collect();
+                format!("{} {{ display: none !important; }}", selectors.join(", "))
+            }
+        }
     };
-    if handle == 0 {
-        return empty();
-    }
-    let engine = unsafe { &*(handle as *const Engine) };
-    let url_str = env
-        .get_string(&url)
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    if url_str.is_empty() {
-        return empty();
-    }
-    let res = engine.url_cosmetic_resources(&url_str);
-    if res.hide_selectors.is_empty() {
-        return empty();
-    }
-    let selectors: Vec<&str> = res
-        .hide_selectors
-        .iter()
-        .map(|s| s.as_str())
-        .take(2000)
-        .collect();
-    let css = format!("{} {{ display: none !important; }}", selectors.join(", "));
     env.new_string(css)
         .map(|s| s.into_raw())
         .unwrap_or(std::ptr::null_mut())
