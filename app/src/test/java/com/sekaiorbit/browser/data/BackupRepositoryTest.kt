@@ -1,5 +1,6 @@
 package com.sekaiorbit.browser.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,5 +55,22 @@ class BackupRepositoryTest {
                 now,
             ),
         )
+    }
+
+    @Test
+    fun backupCrypto_encryptsAndDecryptsRoundTrip() {
+        val plain = """{"schema":"${BackupRepository.SCHEMA_V1}","bookmarks":["https://example.com"]}"""
+        val encrypted = BackupCrypto.encrypt(plain, "correct-horse-battery-staple")
+        assertTrue(BackupCrypto.isEncryptedBackup(encrypted))
+        assertFalse(BackupCrypto.isEncryptedBackup(plain))
+        val decrypted = BackupCrypto.decrypt(encrypted, "correct-horse-battery-staple")
+        assertEquals(plain, decrypted)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun backupCrypto_rejectsWrongPassword() {
+        val plain = """{"schema":"${BackupRepository.SCHEMA_V1}"}"""
+        val encrypted = BackupCrypto.encrypt(plain, "right-password")
+        BackupCrypto.decrypt(encrypted, "wrong-password")
     }
 }

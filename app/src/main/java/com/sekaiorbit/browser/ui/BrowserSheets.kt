@@ -40,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
@@ -349,6 +350,7 @@ fun OverflowMenuSheetContent(
     onOpenTranslate: () -> Unit,
     onPrintPage: () -> Unit,
     onCopyCleanLink: () -> Unit,
+    onAddToHomeScreen: () -> Unit = {},
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -534,6 +536,7 @@ fun OverflowMenuSheetContent(
                 Triple(Icons.Filled.Share, "Print / PDF", onPrintPage),
             Triple(Icons.Filled.VideoLibrary, "Media ($capturedMediaCount)", onOpenMediaCapture) to
                 Triple(Icons.Filled.ManageSearch, "Web Grabber", onOpenGrabber),
+            Triple(Icons.Filled.AddToHomeScreen, "Add to Home", onAddToHomeScreen) to null,
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             gridRows.forEach { (left, right) ->

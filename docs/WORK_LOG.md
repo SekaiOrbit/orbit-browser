@@ -382,3 +382,11 @@ Entry format:
 - Tested: Head Reviewer verified after fixing duplicate `@OptIn`, `tab.state.title`, and `isSafeHttpUrl` on custom search templates; CI skipped for intermediate step per owner workflow.
 - Decisions made: none.
 - Open problems / next step: proceed to Step 8 (Long Screenshot, Web App Shortcuts, Encrypted Backups & Crash Report Screen).
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 8: Encrypted Backups, Add to Home Screen & Tab Crash Screen
+- What changed: added AES-256-GCM + PBKDF2WithHmacSHA256 `BackupCrypto.kt` and password-encrypted export/restore in `BackupRepository.kt` (with unit tests in `BackupRepositoryTest.kt`) and `BackupRestoreScreen.kt`; added `"Add to Home"` pinned web shortcut (`ShortcutManager.requestPinShortcut` with `isSafeHttpUrl`) in `BrowserSheets.kt` and `BrowserApp.kt`; added `TabCrashedOverlay` (`Reload Tab` + `View Crash Logs`) in `BrowserApp.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BackupCrypto.kt, app/src/main/java/com/sekaiorbit/browser/data/BackupRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/BackupRepositoryTest.kt, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/ui/BackupRestoreScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer verified after removing duplicate password field in Auto backup section; triggering full GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify final CI build and test on phone.

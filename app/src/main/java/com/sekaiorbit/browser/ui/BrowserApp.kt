@@ -5,6 +5,9 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon as AndroidIcon
 import android.net.Uri
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -64,8 +67,10 @@ import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -74,6 +79,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -118,12 +124,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.sekaiorbit.browser.R
 import com.sekaiorbit.browser.data.AdmDownloadManager
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserSettings
@@ -696,9 +704,20 @@ fun BrowserApp(
                                 },
                                 onOpenUrl = { url -> engineAdapter.loadUrl(url) },
                             )
-                        } else if (pageState.isCrashed || pageState.loadError != null) {
+                        } else if (pageState.isCrashed) {
+                            TabCrashedOverlay(
+                                onReloadTab = { engineAdapter.reload() },
+                                onViewCrashLogs = {
+                                    initialSettingsPage = SettingsPage.LOGS
+                                    showSettingsScreen = true
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(24.dp),
+                            )
+                        } else if (pageState.loadError != null) {
                             PageErrorOverlay(
-                                isCrashed = pageState.isCrashed,
+                                isCrashed = false,
                                 errorMessage = pageState.loadError,
                                 onReload = { engineAdapter.reload() },
                                 modifier = Modifier
@@ -842,6 +861,19 @@ fun BrowserApp(
                                     activeSheet = null
                                     coroutineScope.launch {
                                         snackbarHostState.showSnackbar("Clean link copied")
+                                    }
+                                },
+                                onAddToHomeScreen = {
+                                    activeSheet = null
+                                    val feedback = pinWebShortcut(
+                                        context = context,
+                                        title = pageState.title,
+                                        url = pageState.currentUrl,
+                                    )
+                                    if (feedback != null) {
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(feedback)
+                                        }
                                     }
                                 },
                                 onOpenBookmarks = { activeSheet = ActiveSheet.BOOKMARKS },
@@ -1275,11 +1307,11 @@ fun BrowserApp(
                     onClearProfileAvatar = {
                         browserStorage.clearProfileAvatar()
                     },
-                    onExportBackupUri = { uri ->
-                        backupRepository.exportToDocumentUri(uri)
+                    onExportBackupUri = { uri, password ->
+                        backupRepository.exportToUri(uri, password)
                     },
-                    onRestoreBackupUri = { uri ->
-                        backupRepository.restoreFromDocumentUri(uri)
+                    onRestoreBackupUri = { uri, password ->
+                        backupRepository.restoreFromUri(uri, password)
                     },
                     onPickBackupFolderUri = { uri ->
                         backupRepository.setBackupFolderTreeUri(uri)
@@ -2150,6 +2182,54 @@ private fun DownloadConfirmationDialog(
 }
 
 @Composable
+private fun TabCrashedOverlay(
+    onReloadTab: () -> Unit,
+    onViewCrashLogs: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(36.dp),
+            )
+            Text(
+                text = "Tab Crashed",
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                text = "This tab stopped unexpectedly. Reload the tab or check the crash logs for details.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = onReloadTab) {
+                    Text("Reload Tab")
+                }
+                OutlinedButton(onClick = onViewCrashLogs) {
+                    Text("View Crash Logs")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun PageErrorOverlay(
     isCrashed: Boolean,
     errorMessage: String?,
@@ -2376,6 +2456,31 @@ private fun resolveOmnibarInput(
     } else {
         "$template$encoded"
     }
+}
+
+private fun pinWebShortcut(
+    context: Context,
+    title: String,
+    url: String,
+): String? {
+    if (!BrowserStorage.isSafeHttpUrl(url)) {
+        return "Open a webpage to add it to Home"
+    }
+    val shortcutManager = context.getSystemService(ShortcutManager::class.java)
+    if (shortcutManager == null || !shortcutManager.isRequestPinShortcutSupported) {
+        return "Home screen shortcuts are not supported by your launcher"
+    }
+    val parsedUri = Uri.parse(url)
+    val label = title.trim().ifBlank { parsedUri.host ?: url }
+    val launchIntent = Intent(Intent.ACTION_VIEW, parsedUri).setPackage(context.packageName)
+    val shortcutInfo = ShortcutInfo.Builder(context, "orbit_web_${url.hashCode()}")
+        .setShortLabel(label)
+        .setLongLabel(label)
+        .setIcon(AndroidIcon.createWithResource(context, R.mipmap.ic_launcher))
+        .setIntent(launchIntent)
+        .build()
+    val requested = shortcutManager.requestPinShortcut(shortcutInfo, null)
+    return if (requested) null else "Couldn't add shortcut to Home"
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

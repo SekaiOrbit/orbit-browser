@@ -10,14 +10,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -29,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.data.BackupSettings
 import java.text.SimpleDateFormat
@@ -42,18 +50,20 @@ import kotlin.math.roundToInt
 @Composable
 fun BackupRestoreContent(
     backupSettings: BackupSettings,
-    onExportBackupUri: (Uri) -> Boolean,
-    onRestoreBackupUri: (Uri) -> Boolean,
+    onExportBackupUri: (Uri, String?) -> Boolean,
+    onRestoreBackupUri: (Uri, String?) -> Boolean,
     onPickBackupFolderUri: (Uri) -> Unit,
     onUpdateBackupSettings: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var backupPassword by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
-            val ok = onExportBackupUri(uri)
+            val ok = onExportBackupUri(uri, backupPassword.takeIf { it.isNotBlank() })
             statusMessage = if (ok) "Backup saved" else "Failed to write backup"
         }
     }
@@ -62,8 +72,8 @@ fun BackupRestoreContent(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val ok = onRestoreBackupUri(uri)
-            statusMessage = if (ok) "Backup restored" else "Invalid or unreadable backup file"
+            val ok = onRestoreBackupUri(uri, backupPassword.takeIf { it.isNotBlank() })
+            statusMessage = if (ok) "Backup restored" else "Invalid password or unreadable backup file"
         }
     }
 
@@ -108,6 +118,35 @@ fun BackupRestoreContent(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
+                OutlinedTextField(
+                    value = backupPassword,
+                    onValueChange = { backupPassword = it },
+                    label = { Text("Backup Password (optional)") },
+                    placeholder = { Text("Leave blank for unencrypted JSON") },
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) {
+                                    Icons.Filled.VisibilityOff
+                                } else {
+                                    Icons.Filled.Visibility
+                                },
+                                contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

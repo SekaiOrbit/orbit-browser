@@ -1489,7 +1489,7 @@ class BrowserStorage(context: Context) {
             )
         }
 
-        private fun isSafeHttpUrl(url: String): Boolean {
+        fun isSafeHttpUrl(url: String): Boolean {
             if (url.isBlank() || url.any { it.isISOControl() }) return false
             val lower = url.lowercase(Locale.ROOT)
             val afterScheme = when {

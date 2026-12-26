@@ -43,11 +43,18 @@ class BackupRepository(
         return payload.toString(2)
     }
 
-    fun exportToDocumentUri(uri: Uri): Boolean {
+    fun exportToDocumentUri(uri: Uri): Boolean = exportToUri(uri, password = null)
+
+    fun exportToUri(uri: Uri, password: String? = null): Boolean {
         return runCatching {
             val json = buildBackupJsonString()
+            val content = if (!password.isNullOrBlank()) {
+                BackupCrypto.encrypt(json, password)
+            } else {
+                json
+            }
             appContext.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                out.write(json.toByteArray(Charsets.UTF_8))
+                out.write(content.toByteArray(Charsets.UTF_8))
                 out.flush()
             } ?: return false
             browserStorage.updateProfile { it.copy(backupCount = it.backupCount + 1) }
@@ -58,12 +65,20 @@ class BackupRepository(
         }.getOrDefault(false)
     }
 
-    fun restoreFromDocumentUri(uri: Uri): Boolean {
+    fun restoreFromDocumentUri(uri: Uri): Boolean = restoreFromUri(uri, password = null)
+
+    fun restoreFromUri(uri: Uri, password: String? = null): Boolean {
         return runCatching {
             val raw = appContext.contentResolver.openInputStream(uri)?.use { input ->
                 input.readBytes().toString(Charsets.UTF_8)
             } ?: return false
-            restoreFromJsonString(raw)
+            val json = if (BackupCrypto.isEncryptedBackup(raw)) {
+                if (password.isNullOrBlank()) return false
+                BackupCrypto.decrypt(raw, password)
+            } else {
+                raw
+            }
+            restoreFromJsonString(json)
         }.getOrDefault(false)
     }
 
