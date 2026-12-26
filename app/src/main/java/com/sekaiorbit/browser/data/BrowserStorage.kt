@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -18,7 +19,17 @@ import java.util.UUID
 data class BookmarkItem(
     val url: String,
     val title: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val folderId: String? = null,
+)
+
+/**
+ * A user-created folder for organizing bookmarks.
+ */
+data class BookmarkFolder(
+    val id: String,
+    val name: String,
+    val createdAtMs: Long = System.currentTimeMillis(),
 )
 
 /**
@@ -54,6 +65,25 @@ enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
     STARTPAGE("Startpage", "https://www.startpage.com/sp/search?query="),
     BRAVE("Brave", "https://search.brave.com/search?q="),
     GOOGLE("Google", "https://www.google.com/search?q="),
+}
+
+/**
+ * A user-defined custom search engine template (e.g. `https://example.com/search?q=%s`).
+ */
+data class CustomSearchEngine(
+    val id: String,
+    val name: String,
+    val queryUrlTemplate: String,
+)
+
+/**
+ * Per-site cookie storage policy.
+ */
+enum class SiteCookiePolicy(val label: String) {
+    DEFAULT("Default"),
+    ALLOW("Allow"),
+    BLOCK("Block"),
+    SESSION_ONLY("Session only"),
 }
 
 /**
@@ -105,6 +135,9 @@ data class BrowserSettings(
     val toolbarAtBottom: Boolean = false,
     val compactToolbar: Boolean = false,
     val searchEngine: SearchEngine = SearchEngine.DUCKDUCKGO,
+    val customSearchEngines: List<CustomSearchEngine> = emptyList(),
+    val selectedCustomSearchId: String? = null,
+    val showTabStrip: Boolean = false,
     val homePageUrl: String = DEFAULT_HOME_PAGE,
     val homepageImagePath: String? = null,
     val homepageDimming: Float = 0.35f,
@@ -222,6 +255,9 @@ class BrowserStorage(context: Context) {
     private val _bookmarks = MutableStateFlow(loadBookmarks())
     val bookmarks: StateFlow<List<BookmarkItem>> = _bookmarks.asStateFlow()
 
+    private val _bookmarkFolders = MutableStateFlow(loadBookmarkFolders())
+    val bookmarkFolders: StateFlow<List<BookmarkFolder>> = _bookmarkFolders.asStateFlow()
+
     private val _history = MutableStateFlow(loadHistory())
     val history: StateFlow<List<HistoryItem>> = _history.asStateFlow()
 
@@ -236,6 +272,9 @@ class BrowserStorage(context: Context) {
 
     private val _backupSettings = MutableStateFlow(loadBackupSettings())
     val backupSettings: StateFlow<BackupSettings> = _backupSettings.asStateFlow()
+
+    private val _siteCookiePolicies = MutableStateFlow(loadSiteCookiePolicies())
+    val siteCookiePolicies: StateFlow<Map<String, SiteCookiePolicy>> = _siteCookiePolicies.asStateFlow()
 
     /**
      * Adds [url] to bookmarks if absent, or removes it if already present.
@@ -268,6 +307,114 @@ class BrowserStorage(context: Context) {
             next
         }
         updatedList?.let(::saveBookmarks)
+    }
+
+    /**
+     * Creates and persists a new [BookmarkFolder].
+     */
+    fun addBookmarkFolder(name: String): BookmarkFolder {
+        val cleanName = name.trim().ifBlank { "New Folder" }
+        val folder = BookmarkFolder(
+            id = UUID.randomUUID().toString(),
+            name = cleanName,
+        )
+        var updatedList: List<BookmarkFolder>? = null
+        _bookmarkFolders.update { current ->
+            (current + folder).also { updatedList = it }
+        }
+        updatedList?.let(::saveBookmarkFolders)
+        return folder
+    }
+
+    /**
+     * Deletes the folder matching [folderId] and moves its child bookmarks back to root (`folderId = null`).
+     */
+    fun deleteBookmarkFolder(folderId: String) {
+        val target = folderId.trim()
+        if (target.isBlank()) return
+        var foldersChanged = false
+        var updatedFolders: List<BookmarkFolder>? = null
+        _bookmarkFolders.update { current ->
+            val next = current.filterNot { it.id == target }
+            if (next.size != current.size) {
+                foldersChanged = true
+                updatedFolders = next
+            }
+            next
+        }
+        if (foldersChanged) {
+            updatedFolders?.let(::saveBookmarkFolders)
+        }
+
+        var bookmarksChanged = false
+        var updatedBookmarks: List<BookmarkItem>? = null
+        _bookmarks.update { current ->
+            val next = clearBookmarkFolderInList(current, target)
+            if (next !== current) {
+                bookmarksChanged = true
+                updatedBookmarks = next
+            }
+            next
+        }
+        if (bookmarksChanged) {
+            updatedBookmarks?.let(::saveBookmarks)
+        }
+    }
+
+    /**
+     * Moves any bookmark matching [url] into [folderId] (or root when `null`).
+     */
+    fun moveBookmarkToFolder(url: String, folderId: String?) {
+        var updatedList: List<BookmarkItem>? = null
+        _bookmarks.update { current ->
+            val next = moveBookmarkToFolderInList(current, url, folderId)
+            if (next !== current) {
+                updatedList = next
+            }
+            next
+        }
+        updatedList?.let(::saveBookmarks)
+    }
+
+    /**
+     * Exports all bookmarks and folders in standard Netscape Bookmark HTML format.
+     */
+    fun exportBookmarksHtml(): String {
+        return exportBookmarksToHtml(_bookmarks.value, _bookmarkFolders.value)
+    }
+
+    /**
+     * Imports safe `http`/`https` bookmarks from Netscape Bookmark HTML and returns the imported count.
+     */
+    fun importBookmarksHtml(html: String): Int {
+        var importedCount = 0
+        var updatedList: List<BookmarkItem>? = null
+        _bookmarks.update { current ->
+            val (merged, count) = mergeImportedBookmarks(current, html)
+            importedCount = count
+            if (count > 0) {
+                updatedList = merged
+            }
+            merged
+        }
+        updatedList?.let(::saveBookmarks)
+        return importedCount
+    }
+
+    /**
+     * Sets the per-site cookie policy for [host] (normalized). Setting [SiteCookiePolicy.DEFAULT]
+     * removes any explicit override for that host.
+     */
+    fun setSiteCookiePolicy(host: String, policy: SiteCookiePolicy) {
+        var updatedMap: Map<String, SiteCookiePolicy>? = null
+        _siteCookiePolicies.update { current ->
+            val next = updateSiteCookiePoliciesMap(current, host, policy)
+            if (next !== current) {
+                updatedMap = next
+            }
+            next
+        }
+        updatedMap?.let(::saveSiteCookiePolicies)
     }
 
     /**
@@ -359,10 +506,12 @@ class BrowserStorage(context: Context) {
         val obj = JSONObject()
         prefs.getString(KEY_SETTINGS, null)?.let { obj.put(KEY_SETTINGS, it) }
         prefs.getString(KEY_BOOKMARKS, null)?.let { obj.put(KEY_BOOKMARKS, it) }
+        prefs.getString(KEY_BOOKMARK_FOLDERS, null)?.let { obj.put(KEY_BOOKMARK_FOLDERS, it) }
         prefs.getString(KEY_HISTORY, null)?.let { obj.put(KEY_HISTORY, it) }
         prefs.getString(KEY_SHORTCUTS, null)?.let { obj.put(KEY_SHORTCUTS, it) }
         prefs.getString(KEY_PROFILE, null)?.let { obj.put(KEY_PROFILE, it) }
         prefs.getString(KEY_BACKUP_SETTINGS, null)?.let { obj.put(KEY_BACKUP_SETTINGS, it) }
+        prefs.getString(KEY_SITE_COOKIE_POLICIES, null)?.let { obj.put(KEY_SITE_COOKIE_POLICIES, it) }
         return obj
     }
 
@@ -374,10 +523,12 @@ class BrowserStorage(context: Context) {
         listOf(
             KEY_SETTINGS,
             KEY_BOOKMARKS,
+            KEY_BOOKMARK_FOLDERS,
             KEY_HISTORY,
             KEY_SHORTCUTS,
             KEY_PROFILE,
             KEY_BACKUP_SETTINGS,
+            KEY_SITE_COOKIE_POLICIES,
         ).forEach { key ->
             if (obj.has(key)) {
                 editor.putString(key, obj.optString(key))
@@ -386,10 +537,12 @@ class BrowserStorage(context: Context) {
         editor.apply()
         _settings.value = loadSettings()
         _bookmarks.value = loadBookmarks()
+        _bookmarkFolders.value = loadBookmarkFolders()
         _history.value = loadHistory()
         _shortcuts.value = loadShortcuts()
         _profile.value = loadProfile()
         _backupSettings.value = loadBackupSettings()
+        _siteCookiePolicies.value = loadSiteCookiePolicies()
     }
 
     /**
@@ -473,7 +626,8 @@ class BrowserStorage(context: Context) {
                             BookmarkItem(
                                 url = url,
                                 title = obj.optString(FIELD_TITLE, url),
-                                createdAt = obj.optLong(FIELD_CREATED_AT, 0L)
+                                createdAt = obj.optLong(FIELD_CREATED_AT, 0L),
+                                folderId = obj.optString(FIELD_FOLDER_ID, "").ifBlank { null },
                             )
                         )
                     }
@@ -490,10 +644,48 @@ class BrowserStorage(context: Context) {
                     put(FIELD_URL, item.url)
                     put(FIELD_TITLE, item.title)
                     put(FIELD_CREATED_AT, item.createdAt)
+                    put(FIELD_FOLDER_ID, item.folderId ?: "")
                 }
             )
         }
         prefs.edit().putString(KEY_BOOKMARKS, array.toString()).apply()
+    }
+
+    private fun loadBookmarkFolders(): List<BookmarkFolder> {
+        val raw = prefs.getString(KEY_BOOKMARK_FOLDERS, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList(array.length()) {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString(FIELD_ID, "").trim()
+                    val name = obj.optString(FIELD_NAME, "").trim()
+                    if (id.isNotBlank() && name.isNotBlank()) {
+                        add(
+                            BookmarkFolder(
+                                id = id,
+                                name = name,
+                                createdAtMs = obj.optLong(FIELD_CREATED_AT_MS, 0L),
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveBookmarkFolders(folders: List<BookmarkFolder>) {
+        val array = JSONArray()
+        for (folder in folders) {
+            array.put(
+                JSONObject().apply {
+                    put(FIELD_ID, folder.id)
+                    put(FIELD_NAME, folder.name)
+                    put(FIELD_CREATED_AT_MS, folder.createdAtMs)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_BOOKMARK_FOLDERS, array.toString()).apply()
     }
 
     private fun loadHistory(): List<HistoryItem> {
@@ -566,6 +758,11 @@ class BrowserStorage(context: Context) {
                 }
                 val wallpaperPath = obj.optString(FIELD_HOMEPAGE_IMAGE_PATH, "")
                     .takeIf { it.isNotBlank() && File(it).exists() }
+                val customSearchEngines = parseCustomSearchEngines(
+                    obj.optJSONArray(FIELD_CUSTOM_SEARCH_ENGINES)
+                )
+                val selectedCustomSearchId = obj.optString(FIELD_SELECTED_CUSTOM_SEARCH_ID, "")
+                    .ifBlank { null }
 
                 BrowserSettings(
                     httpsOnly = obj.optBoolean(FIELD_HTTPS_ONLY, true),
@@ -587,6 +784,9 @@ class BrowserStorage(context: Context) {
                     toolbarAtBottom = obj.optBoolean(FIELD_TOOLBAR_AT_BOTTOM, false),
                     compactToolbar = obj.optBoolean(FIELD_COMPACT_TOOLBAR, false),
                     searchEngine = searchEngine,
+                    customSearchEngines = customSearchEngines,
+                    selectedCustomSearchId = selectedCustomSearchId,
+                    showTabStrip = obj.optBoolean(FIELD_SHOW_TAB_STRIP, false),
                     homePageUrl = homePageUrl,
                     homepageImagePath = wallpaperPath,
                     homepageDimming = obj.optDouble(FIELD_HOMEPAGE_DIMMING, 0.35).toFloat().coerceIn(0f, 0.85f),
@@ -683,6 +883,22 @@ class BrowserStorage(context: Context) {
             put(FIELD_TOOLBAR_AT_BOTTOM, settings.toolbarAtBottom)
             put(FIELD_COMPACT_TOOLBAR, settings.compactToolbar)
             put(FIELD_SEARCH_ENGINE, settings.searchEngine.name)
+            put(
+                FIELD_CUSTOM_SEARCH_ENGINES,
+                JSONArray().apply {
+                    settings.customSearchEngines.forEach { engine ->
+                        put(
+                            JSONObject().apply {
+                                put(FIELD_ID, engine.id)
+                                put(FIELD_NAME, engine.name)
+                                put(FIELD_QUERY_URL_TEMPLATE, engine.queryUrlTemplate)
+                            }
+                        )
+                    }
+                }
+            )
+            put(FIELD_SELECTED_CUSTOM_SEARCH_ID, settings.selectedCustomSearchId ?: "")
+            put(FIELD_SHOW_TAB_STRIP, settings.showTabStrip)
             put(FIELD_HOME_PAGE_URL, settings.homePageUrl)
             put(FIELD_HOMEPAGE_IMAGE_PATH, settings.homepageImagePath ?: "")
             put(FIELD_HOMEPAGE_DIMMING, settings.homepageDimming.toDouble())
@@ -841,17 +1057,49 @@ class BrowserStorage(context: Context) {
         prefs.edit().putString(KEY_BACKUP_SETTINGS, obj.toString()).apply()
     }
 
+    private fun loadSiteCookiePolicies(): Map<String, SiteCookiePolicy> {
+        val raw = prefs.getString(KEY_SITE_COOKIE_POLICIES, null) ?: return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            buildMap {
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val rawKey = keys.next()
+                    val host = normalizeSiteHost(rawKey)
+                    if (host.isBlank()) continue
+                    val policyName = obj.optString(rawKey, "")
+                    val policy = runCatching { SiteCookiePolicy.valueOf(policyName) }.getOrNull()
+                    if (policy != null && policy != SiteCookiePolicy.DEFAULT) {
+                        put(host, policy)
+                    }
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun saveSiteCookiePolicies(policies: Map<String, SiteCookiePolicy>) {
+        val obj = JSONObject()
+        for ((host, policy) in policies) {
+            if (policy != SiteCookiePolicy.DEFAULT && host.isNotBlank()) {
+                obj.put(host, policy.name)
+            }
+        }
+        prefs.edit().putString(KEY_SITE_COOKIE_POLICIES, obj.toString()).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "orbit_browser_storage"
         private const val WALLPAPER_FILE_NAME = "homepage_wallpaper.jpg"
         private const val AVATAR_FILE_NAME = "orbit_profile_avatar.jpg"
         private const val LEGACY_DEFAULT_HOME_PAGE = "https://en.m.wikipedia.org"
         private const val KEY_BOOKMARKS = "bookmarks"
+        private const val KEY_BOOKMARK_FOLDERS = "bookmark_folders"
         private const val KEY_HISTORY = "history"
         private const val KEY_SETTINGS = "settings"
         private const val KEY_SHORTCUTS = "home_shortcuts"
         private const val KEY_PROFILE = "orbit_profile"
         private const val KEY_BACKUP_SETTINGS = "orbit_backup_settings"
+        private const val KEY_SITE_COOKIE_POLICIES = "site_cookie_policies"
         private const val KEY_HTTPS_ONLY = "https_only"
         private const val KEY_TRACKER_BLOCKING = "tracker_blocking"
 
@@ -859,6 +1107,8 @@ class BrowserStorage(context: Context) {
         private const val FIELD_URL = "url"
         private const val FIELD_TITLE = "title"
         private const val FIELD_CREATED_AT = "createdAt"
+        private const val FIELD_CREATED_AT_MS = "createdAtMs"
+        private const val FIELD_FOLDER_ID = "folderId"
         private const val FIELD_VISITED_AT = "visitedAt"
 
         private const val FIELD_HTTPS_ONLY = "httpsOnly"
@@ -909,6 +1159,10 @@ class BrowserStorage(context: Context) {
         private const val FIELD_TOOLBAR_AT_BOTTOM = "toolbarAtBottom"
         private const val FIELD_COMPACT_TOOLBAR = "compactToolbar"
         private const val FIELD_SEARCH_ENGINE = "searchEngine"
+        private const val FIELD_CUSTOM_SEARCH_ENGINES = "customSearchEngines"
+        private const val FIELD_SELECTED_CUSTOM_SEARCH_ID = "selectedCustomSearchId"
+        private const val FIELD_SHOW_TAB_STRIP = "showTabStrip"
+        private const val FIELD_QUERY_URL_TEMPLATE = "queryUrlTemplate"
         private const val FIELD_HOME_PAGE_URL = "homePageUrl"
         private const val FIELD_HOMEPAGE_IMAGE_PATH = "homepageImagePath"
         private const val FIELD_HOMEPAGE_DIMMING = "homepageDimming"
@@ -964,6 +1218,27 @@ class BrowserStorage(context: Context) {
         ): SitePermissionMode {
             val raw = obj.optString(field, default.name)
             return runCatching { SitePermissionMode.valueOf(raw) }.getOrDefault(default)
+        }
+
+        private fun parseCustomSearchEngines(array: JSONArray?): List<CustomSearchEngine> {
+            if (array == null) return emptyList()
+            return buildList(array.length()) {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString(FIELD_ID, "").trim()
+                    val name = obj.optString(FIELD_NAME, "").trim()
+                    val template = obj.optString(FIELD_QUERY_URL_TEMPLATE, "").trim()
+                    if (id.isNotBlank() && name.isNotBlank() && isSafeHttpUrl(template)) {
+                        add(
+                            CustomSearchEngine(
+                                id = id,
+                                name = name,
+                                queryUrlTemplate = template,
+                            )
+                        )
+                    }
+                }
+            }
         }
 
         private val DEFAULT_SHORTCUTS = listOf(
@@ -1034,6 +1309,218 @@ class BrowserStorage(context: Context) {
                 listOf(updatedEntry) + list
             }
             return updatedList.take(maxSize)
+        }
+
+        private val BOOKMARK_LINK_REGEX = Regex(
+            pattern = """<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>(.*?)</a>""",
+            options = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+        )
+        private val HTML_TAG_REGEX = Regex("<[^>]+>")
+
+        /**
+         * Pure helper that clears [folderId] from any [BookmarkItem] referencing it,
+         * moving those bookmarks back to root (`folderId = null`).
+         */
+        fun clearBookmarkFolderInList(
+            list: List<BookmarkItem>,
+            folderId: String,
+        ): List<BookmarkItem> {
+            val target = folderId.trim()
+            if (target.isBlank() || list.none { it.folderId == target }) return list
+            return list.map { item ->
+                if (item.folderId == target) item.copy(folderId = null) else item
+            }
+        }
+
+        /**
+         * Pure helper that moves any bookmark matching [url] into [folderId] (or root when `null`).
+         */
+        fun moveBookmarkToFolderInList(
+            list: List<BookmarkItem>,
+            url: String,
+            folderId: String?,
+        ): List<BookmarkItem> {
+            val targetUrl = url.trim()
+            if (targetUrl.isBlank()) return list
+            val normalizedFolderId = folderId?.trim()?.ifBlank { null }
+            var changed = false
+            val updated = list.map { item ->
+                if (item.url == targetUrl && item.folderId != normalizedFolderId) {
+                    changed = true
+                    item.copy(folderId = normalizedFolderId)
+                } else {
+                    item
+                }
+            }
+            return if (changed) updated else list
+        }
+
+        /**
+         * Exports [bookmarks] and [folders] to standard Netscape Bookmark HTML format.
+         */
+        fun exportBookmarksToHtml(
+            bookmarks: List<BookmarkItem>,
+            folders: List<BookmarkFolder> = emptyList(),
+        ): String {
+            val folderIds = folders.mapTo(HashSet()) { it.id }
+            val byFolder = bookmarks.groupBy { item ->
+                item.folderId?.takeIf { it in folderIds }
+            }
+
+            return buildString {
+                appendLine("<!DOCTYPE NETSCAPE-Bookmark-file-1>")
+                appendLine("<!-- This is an automatically generated file.")
+                appendLine("     It will be read and overwritten.")
+                appendLine("     DO NOT EDIT! -->")
+                appendLine("""<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">""")
+                appendLine("<TITLE>Bookmarks</TITLE>")
+                appendLine("<H1>Bookmarks</H1>")
+                appendLine("<DL><p>")
+
+                for (item in byFolder[null].orEmpty()) {
+                    appendBookmarkAnchor(this, item, indent = "    ")
+                }
+
+                for (folder in folders) {
+                    val addDateSec = (folder.createdAtMs / 1000L).coerceAtLeast(0L)
+                    appendLine("""    <DT><H3 ADD_DATE="$addDateSec">${escapeHtml(folder.name)}</H3>""")
+                    appendLine("    <DL><p>")
+                    for (item in byFolder[folder.id].orEmpty()) {
+                        appendBookmarkAnchor(this, item, indent = "        ")
+                    }
+                    appendLine("    </DL><p>")
+                }
+
+                append("</DL><p>")
+            }
+        }
+
+        /**
+         * Parses `<A HREF="...">Title</A>` links from Netscape Bookmark HTML,
+         * allowing only safe `http` and `https` URLs.
+         */
+        fun parseBookmarksHtml(
+            html: String,
+            timestamp: Long = System.currentTimeMillis(),
+        ): List<BookmarkItem> {
+            if (html.isBlank()) return emptyList()
+            val seenUrls = HashSet<String>()
+            return buildList {
+                for (match in BOOKMARK_LINK_REGEX.findAll(html)) {
+                    val rawHref = match.groupValues[1]
+                        .ifEmpty { match.groupValues[2] }
+                        .ifEmpty { match.groupValues[3] }
+                    val url = decodeHtmlEntities(rawHref).trim()
+                    if (!isSafeHttpUrl(url) || !seenUrls.add(url)) continue
+
+                    val rawTitle = match.groupValues[4].replace(HTML_TAG_REGEX, "")
+                    val title = decodeHtmlEntities(rawTitle).trim().ifBlank { url }
+                    add(
+                        BookmarkItem(
+                            url = url,
+                            title = title,
+                            createdAt = timestamp,
+                        )
+                    )
+                }
+            }
+        }
+
+        /**
+         * Merges safe `http`/`https` bookmarks parsed from [html] into [existing],
+         * skipping URLs already present, and returns the updated list and imported count.
+         */
+        fun mergeImportedBookmarks(
+            existing: List<BookmarkItem>,
+            html: String,
+            timestamp: Long = System.currentTimeMillis(),
+        ): Pair<List<BookmarkItem>, Int> {
+            val parsed = parseBookmarksHtml(html, timestamp)
+            if (parsed.isEmpty()) return existing to 0
+
+            val existingUrls = existing.mapTo(HashSet()) { it.url }
+            val newItems = parsed.filter { it.url !in existingUrls }
+            if (newItems.isEmpty()) return existing to 0
+
+            return (newItems + existing) to newItems.size
+        }
+
+        /**
+         * Normalizes a host or URL string to a lowercase host key without scheme, port, or path.
+         */
+        fun normalizeSiteHost(host: String): String {
+            val trimmed = host.trim().lowercase(Locale.ROOT)
+            if (trimmed.isBlank()) return ""
+            val withoutScheme = if ("://" in trimmed) trimmed.substringAfter("://") else trimmed
+            val authority = withoutScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+            val withoutUserInfo = authority.substringAfterLast('@')
+            val withoutPort = if (withoutUserInfo.startsWith("[")) {
+                withoutUserInfo.substringBefore(']') + "]"
+            } else {
+                withoutUserInfo.substringBefore(':')
+            }
+            return withoutPort.trim('.')
+        }
+
+        /**
+         * Pure helper that updates a per-site cookie policy map for [host].
+         * Setting [SiteCookiePolicy.DEFAULT] removes any explicit override for that host.
+         */
+        fun updateSiteCookiePoliciesMap(
+            current: Map<String, SiteCookiePolicy>,
+            host: String,
+            policy: SiteCookiePolicy,
+        ): Map<String, SiteCookiePolicy> {
+            val normalizedHost = normalizeSiteHost(host)
+            if (normalizedHost.isBlank()) return current
+
+            val existing = current[normalizedHost]
+            if (policy == SiteCookiePolicy.DEFAULT) {
+                return if (existing == null) current else current - normalizedHost
+            }
+            if (existing == policy) return current
+            return current + (normalizedHost to policy)
+        }
+
+        private fun appendBookmarkAnchor(sb: StringBuilder, item: BookmarkItem, indent: String) {
+            val addDateSec = (item.createdAt / 1000L).coerceAtLeast(0L)
+            sb.appendLine(
+                """$indent<DT><A HREF="${escapeHtml(item.url)}" ADD_DATE="$addDateSec">${escapeHtml(item.title)}</A>"""
+            )
+        }
+
+        private fun isSafeHttpUrl(url: String): Boolean {
+            if (url.isBlank() || url.any { it.isISOControl() }) return false
+            val lower = url.lowercase(Locale.ROOT)
+            val afterScheme = when {
+                lower.startsWith("https://") -> url.substring(8)
+                lower.startsWith("http://") -> url.substring(7)
+                else -> return false
+            }
+            return afterScheme.isNotBlank() && !afterScheme.startsWith("/")
+        }
+
+        private fun escapeHtml(text: String): String = buildString(text.length) {
+            for (ch in text) {
+                when (ch) {
+                    '&' -> append("&amp;")
+                    '<' -> append("&lt;")
+                    '>' -> append("&gt;")
+                    '"' -> append("&quot;")
+                    '\'' -> append("&#39;")
+                    else -> append(ch)
+                }
+            }
+        }
+
+        private fun decodeHtmlEntities(text: String): String {
+            return text
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
         }
     }
 }

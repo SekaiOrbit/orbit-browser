@@ -374,3 +374,11 @@ Entry format:
 - Tested: Head Reviewer approved; CI skipped for intermediate step per owner workflow.
 - Decisions made: none.
 - Open problems / next step: proceed to Step 7 (Bookmark Folders & HTML Import/Export, Custom Search Engines, Per-Site Cookies Control, Tab Strip).
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 7: Tab Strip, Bookmark Folders + HTML Import/Export, Custom Search & Site Cookies
+- What changed: added `BookmarkFolder`, `exportBookmarksHtml`, `importBookmarksHtml`, `CustomSearchEngine`, `showTabStrip`, and `SiteCookiePolicy` (`siteCookiePolicies`) in `BrowserStorage.kt` (with unit tests in `BrowserStorageTest.kt`); added `BrowserTabStrip`, folder chips + HTML import/export in `BookmarksSheetContent`, custom search engine manager in `SettingsSheet.kt`, and `Site Cookies` selector in `SiteInfoSheetContent`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer verified after fixing duplicate `@OptIn`, `tab.state.title`, and `isSafeHttpUrl` on custom search templates; CI skipped for intermediate step per owner workflow.
+- Decisions made: none.
+- Open problems / next step: proceed to Step 8 (Long Screenshot, Web App Shortcuts, Encrypted Backups & Crash Report Screen).

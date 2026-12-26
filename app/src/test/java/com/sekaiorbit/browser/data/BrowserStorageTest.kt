@@ -56,6 +56,9 @@ class BrowserStorageTest {
         assertFalse(defaults.appLockEnabled)
         assertTrue(defaults.incognitoKeyboard)
         assertFalse(defaults.autoClearClipboard)
+        assertEquals(emptyList<CustomSearchEngine>(), defaults.customSearchEngines)
+        assertNull(defaults.selectedCustomSearchId)
+        assertFalse(defaults.showTabStrip)
     }
 
     @Test
@@ -177,5 +180,127 @@ class BrowserStorageTest {
         assertEquals(200, history.size)
         assertEquals("https://example.com/250", history.first().url)
         assertEquals("https://example.com/51", history.last().url)
+    }
+
+    @Test
+    fun bookmarkFoldersAndMoveToFolderWorkCorrectly() {
+        val folder = BookmarkFolder(id = "folder-1", name = "Reading", createdAtMs = 1000L)
+        assertEquals("folder-1", folder.id)
+        assertEquals("Reading", folder.name)
+        assertEquals(1000L, folder.createdAtMs)
+
+        val bookmarks = listOf(
+            BookmarkItem(url = "https://example.com", title = "Example", createdAt = 100L),
+            BookmarkItem(url = "https://orbit.dev", title = "Orbit", createdAt = 200L),
+        )
+        assertNull(bookmarks[0].folderId)
+
+        val moved = BrowserStorage.moveBookmarkToFolderInList(
+            bookmarks,
+            "https://example.com",
+            folder.id
+        )
+        assertEquals(folder.id, moved[0].folderId)
+        assertNull(moved[1].folderId)
+
+        val cleared = BrowserStorage.clearBookmarkFolderInList(moved, folder.id)
+        assertNull(cleared[0].folderId)
+        assertNull(cleared[1].folderId)
+    }
+
+    @Test
+    fun exportAndImportBookmarksHtmlFiltersUnsafeSchemes() {
+        val folder = BookmarkFolder(id = "f1", name = "Tech & News", createdAtMs = 5_000L)
+        val bookmarks = listOf(
+            BookmarkItem(url = "https://example.com", title = "Example", createdAt = 1_000L),
+            BookmarkItem(
+                url = "https://orbit.dev/docs?a=1&b=2",
+                title = "Orbit <Docs>",
+                createdAt = 2_000L,
+                folderId = "f1"
+            ),
+        )
+
+        val exported = BrowserStorage.exportBookmarksToHtml(bookmarks, listOf(folder))
+        assertTrue(exported.contains("<!DOCTYPE NETSCAPE-Bookmark-file-1>"))
+        assertTrue(exported.contains("""<H3 ADD_DATE="5">Tech &amp; News</H3>"""))
+        assertTrue(exported.contains("""<A HREF="https://orbit.dev/docs?a=1&amp;b=2" ADD_DATE="2">Orbit &lt;Docs&gt;</A>"""))
+
+        val maliciousHtml = """
+            <!DOCTYPE NETSCAPE-Bookmark-file-1>
+            <DL><p>
+                <DT><A HREF="https://safe.example.org">Safe Site</A>
+                <DT><A HREF="http://legacy.example.org">Legacy HTTP</A>
+                <DT><A HREF="javascript:alert(1)">XSS</A>
+                <DT><A HREF="JAVASCRIPT:void(0)">XSS Upper</A>
+                <DT><A HREF="file:///etc/passwd">Local File</A>
+                <DT><A HREF="intent://scan/#Intent;end">Intent</A>
+                <DT><A HREF="data:text/html,<script>alert(1)</script>">Data</A>
+            </DL><p>
+        """.trimIndent()
+
+        val parsed = BrowserStorage.parseBookmarksHtml(maliciousHtml, timestamp = 9_999L)
+        assertEquals(2, parsed.size)
+        assertEquals("https://safe.example.org", parsed[0].url)
+        assertEquals("Safe Site", parsed[0].title)
+        assertEquals("http://legacy.example.org", parsed[1].url)
+        assertEquals("Legacy HTTP", parsed[1].title)
+
+        val (merged, importedCount) = BrowserStorage.mergeImportedBookmarks(
+            existing = listOf(BookmarkItem("https://safe.example.org", "Existing", 1L)),
+            html = maliciousHtml,
+            timestamp = 9_999L
+        )
+        assertEquals(1, importedCount)
+        assertEquals(2, merged.size)
+    }
+
+    @Test
+    fun customSearchEngineStoresTemplateAndSelection() {
+        val engine = CustomSearchEngine(
+            id = "custom-1",
+            name = "Kagi",
+            queryUrlTemplate = "https://kagi.com/search?q=%s"
+        )
+        val settings = BrowserSettings(
+            customSearchEngines = listOf(engine),
+            selectedCustomSearchId = engine.id,
+            showTabStrip = true,
+        )
+        assertEquals(1, settings.customSearchEngines.size)
+        assertEquals("https://kagi.com/search?q=%s", settings.customSearchEngines.first().queryUrlTemplate)
+        assertEquals("custom-1", settings.selectedCustomSearchId)
+        assertTrue(settings.showTabStrip)
+    }
+
+    @Test
+    fun siteCookiePolicyNormalizesHostsAndUpdatesMap() {
+        assertEquals("Default", SiteCookiePolicy.DEFAULT.label)
+        assertEquals("Allow", SiteCookiePolicy.ALLOW.label)
+        assertEquals("Block", SiteCookiePolicy.BLOCK.label)
+        assertEquals("Session only", SiteCookiePolicy.SESSION_ONLY.label)
+
+        assertEquals("example.com", BrowserStorage.normalizeSiteHost("  https://Example.COM:8443/path?x=1  "))
+
+        val afterAllow = BrowserStorage.updateSiteCookiePoliciesMap(
+            emptyMap(),
+            "Example.COM",
+            SiteCookiePolicy.ALLOW
+        )
+        assertEquals(mapOf("example.com" to SiteCookiePolicy.ALLOW), afterAllow)
+
+        val afterSession = BrowserStorage.updateSiteCookiePoliciesMap(
+            afterAllow,
+            "https://example.com/login",
+            SiteCookiePolicy.SESSION_ONLY
+        )
+        assertEquals(mapOf("example.com" to SiteCookiePolicy.SESSION_ONLY), afterSession)
+
+        val afterDefault = BrowserStorage.updateSiteCookiePoliciesMap(
+            afterSession,
+            "example.com",
+            SiteCookiePolicy.DEFAULT
+        )
+        assertTrue(afterDefault.isEmpty())
     }
 }

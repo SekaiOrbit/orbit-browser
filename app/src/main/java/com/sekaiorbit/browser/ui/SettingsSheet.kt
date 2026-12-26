@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Cookie
@@ -103,6 +104,7 @@ import com.sekaiorbit.browser.data.AdmConfig
 import com.sekaiorbit.browser.data.BackupSettings
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.ColorPalette
+import com.sekaiorbit.browser.data.CustomSearchEngine
 import com.sekaiorbit.browser.data.DohProvider
 import com.sekaiorbit.browser.data.OrbitProfile
 import com.sekaiorbit.browser.data.SearchEngine
@@ -113,6 +115,7 @@ import com.sekaiorbit.browser.data.WebsiteBlockerState
 import com.sekaiorbit.browser.security.UrlInputResolver
 import com.sekaiorbit.browser.ui.theme.ORBIT_50_ACCENTS
 import com.sekaiorbit.browser.ui.theme.SURFACE_INTENSITIES
+import java.util.UUID
 
 enum class SettingsPage {
     HUB,
@@ -834,6 +837,7 @@ private fun BrowserSettingsPage(
 ) {
     var homeInput by remember(settings.homePageUrl) { mutableStateOf(settings.homePageUrl) }
     var savedFeedback by remember { mutableStateOf(false) }
+    var showAddCustomSearchDialog by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSectionHeader("Default Search Engine")
@@ -847,12 +851,127 @@ private fun BrowserSettingsPage(
             ) {
                 SearchEngine.entries.forEach { engine ->
                     FilterChip(
-                        selected = settings.searchEngine == engine,
-                        onClick = { onUpdateSettings { it.copy(searchEngine = engine) } },
+                        selected = settings.selectedCustomSearchId == null && settings.searchEngine == engine,
+                        onClick = {
+                            onUpdateSettings {
+                                it.copy(
+                                    searchEngine = engine,
+                                    selectedCustomSearchId = null,
+                                )
+                            }
+                        },
                         label = { Text(engine.label) },
                     )
                 }
+                settings.customSearchEngines.forEach { custom ->
+                    FilterChip(
+                        selected = settings.selectedCustomSearchId == custom.id,
+                        onClick = {
+                            onUpdateSettings {
+                                it.copy(selectedCustomSearchId = custom.id)
+                            }
+                        },
+                        label = { Text(custom.name) },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = {
+                                    onUpdateSettings { current ->
+                                        val remaining = current.customSearchEngines.filterNot { it.id == custom.id }
+                                        val nextSelectedId = if (current.selectedCustomSearchId == custom.id) {
+                                            null
+                                        } else {
+                                            current.selectedCustomSearchId
+                                        }
+                                        current.copy(
+                                            customSearchEngines = remaining,
+                                            selectedCustomSearchId = nextSelectedId,
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.size(18.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Delete ${custom.name}",
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                        },
+                    )
+                }
             }
+            SettingsCardDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = { showAddCustomSearchDialog = true }) {
+                    Text("+ Add Custom Search")
+                }
+            }
+        }
+
+        if (showAddCustomSearchDialog) {
+            var customName by remember { mutableStateOf("") }
+            var customTemplate by remember { mutableStateOf("") }
+            val trimmedName = customName.trim()
+            val trimmedTemplate = customTemplate.trim()
+            val isTemplateValid = trimmedTemplate.contains("%s") &&
+                (trimmedTemplate.startsWith("https://") || trimmedTemplate.startsWith("http://"))
+
+            AlertDialog(
+                onDismissRequest = { showAddCustomSearchDialog = false },
+                title = { Text("Add Custom Search Engine") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = customName,
+                            onValueChange = { customName = it },
+                            label = { Text("Name") },
+                            placeholder = { Text("e.g. Wikipedia") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = customTemplate,
+                            onValueChange = { customTemplate = it },
+                            label = { Text("Query URL template") },
+                            placeholder = { Text("https://example.com/search?q=%s") },
+                            supportingText = { Text("Use %s where the search query goes") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = trimmedName.isNotEmpty() && isTemplateValid,
+                        onClick = {
+                            val created = CustomSearchEngine(
+                                id = UUID.randomUUID().toString(),
+                                name = trimmedName,
+                                queryUrlTemplate = trimmedTemplate,
+                            )
+                            onUpdateSettings { current ->
+                                current.copy(
+                                    customSearchEngines = current.customSearchEngines + created,
+                                    selectedCustomSearchId = created.id,
+                                )
+                            }
+                            showAddCustomSearchDialog = false
+                        },
+                    ) {
+                        Text("Add")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddCustomSearchDialog = false }) {
+                        Text("Cancel")
+                    }
+                },
+            )
         }
 
         SettingsSectionHeader("Home Page")
@@ -1008,6 +1127,16 @@ private fun LookAndFeelSettingsPage(
                 checked = settings.compactToolbar,
                 onCheckedChange = { checked ->
                     onUpdateSettings { it.copy(compactToolbar = checked) }
+                },
+            )
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Layers,
+                title = "Show Tab Strip",
+                subtitle = "Display a horizontal bar of open tabs",
+                checked = settings.showTabStrip,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(showTabStrip = checked) }
                 },
             )
         }

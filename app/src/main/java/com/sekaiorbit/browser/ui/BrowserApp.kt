@@ -33,6 +33,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,11 +45,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -121,11 +126,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.sekaiorbit.browser.data.AdmDownloadManager
 import com.sekaiorbit.browser.data.BackupRepository
+import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DohProvider
 import com.sekaiorbit.browser.engine.EnginePrivacyPolicy
 import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.data.DownloadRepository
+import com.sekaiorbit.browser.data.SiteCookiePolicy
 import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.data.WebGrabberRepository
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
@@ -136,7 +143,9 @@ import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.security.UrlInputResolver
 import com.sekaiorbit.browser.ui.theme.OrbitBrowserTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -199,6 +208,8 @@ fun BrowserApp(
     val admTasks by admDownloadManager.tasks.collectAsState()
     val admConfig by admDownloadManager.config.collectAsState()
     val bookmarks by browserStorage.bookmarks.collectAsState()
+    val bookmarkFolders by browserStorage.bookmarkFolders.collectAsState()
+    val siteCookiePolicies by browserStorage.siteCookiePolicies.collectAsState()
     val history by browserStorage.history.collectAsState()
     val settings by browserStorage.settings.collectAsState()
     val shortcuts by browserStorage.shortcuts.collectAsState()
@@ -517,9 +528,9 @@ fun BrowserApp(
                             onAddressChange = { addressText = it },
                             onFocusChange = { isAddressFocused = it },
                             onSubmitAddress = {
-                                val resolvedUrl = UrlInputResolver.resolve(
+                                val resolvedUrl = resolveOmnibarInput(
                                     addressText,
-                                    settings.searchEngine.searchUrlTemplate,
+                                    settings,
                                 )
                                 addressText = resolvedUrl
                                 engineAdapter.loadUrl(resolvedUrl)
@@ -583,9 +594,9 @@ fun BrowserApp(
                                 clipboardText = clipboardText,
                                 suggestions = suggestions,
                                 onPasteAndGo = { raw ->
-                                    val resolved = UrlInputResolver.resolve(
+                                    val resolved = resolveOmnibarInput(
                                         raw,
-                                        settings.searchEngine.searchUrlTemplate,
+                                        settings,
                                     )
                                     engineAdapter.loadUrl(resolved)
                                     focusManager.clearFocus()
@@ -598,8 +609,21 @@ fun BrowserApp(
                         }
                     }
 
+                    val renderTabStrip: @Composable () -> Unit = {
+                        if (settings.showTabStrip && !pageState.isFullScreen && !isHomePage) {
+                            BrowserTabStrip(
+                                tabs = tabsState.tabs,
+                                activeTabId = tabsState.activeTabId,
+                                onSelectTab = { id -> engineAdapter.selectTab(id) },
+                                onCloseTab = { id -> engineAdapter.closeTab(id) },
+                                onNewTab = { engineAdapter.newTab(settings.homePageUrl) },
+                            )
+                        }
+                    }
+
                     if (showToolbar && !settings.toolbarAtBottom) {
                         renderToolbar()
+                        renderTabStrip()
                         renderProgress()
                         if (showFindBar) {
                             FindInPageBar(
@@ -704,6 +728,7 @@ fun BrowserApp(
                             )
                         }
                         renderProgress()
+                        renderTabStrip()
                         renderToolbar()
                     }
                 }
@@ -861,12 +886,64 @@ fun BrowserApp(
 
                         ActiveSheet.BOOKMARKS -> BookmarksSheetContent(
                             bookmarks = bookmarks,
+                            folders = bookmarkFolders,
                             onOpenUrl = { url ->
                                 engineAdapter.loadUrl(url)
                                 activeSheet = null
                             },
                             onRemoveBookmark = { url ->
                                 browserStorage.removeBookmark(url)
+                            },
+                            onCreateFolder = { name ->
+                                browserStorage.addBookmarkFolder(name)
+                            },
+                            onDeleteFolder = { folderId ->
+                                browserStorage.deleteBookmarkFolder(folderId)
+                            },
+                            onMoveToFolder = { url, folderId ->
+                                browserStorage.moveBookmarkToFolder(url, folderId)
+                            },
+                            onExportHtml = { uri ->
+                                val html = browserStorage.exportBookmarksHtml()
+                                coroutineScope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                                                stream.write(html.toByteArray(Charsets.UTF_8))
+                                            } ?: error("Cannot open destination")
+                                        }
+                                    }
+                                    snackbarHostState.showSnackbar(
+                                        if (result.isSuccess) {
+                                            "Bookmarks exported"
+                                        } else {
+                                            "Failed to export bookmarks"
+                                        },
+                                    )
+                                }
+                            },
+                            onImportHtml = { uri ->
+                                coroutineScope.launch {
+                                    val html = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                                                it.readText()
+                                            } ?: error("Cannot read file")
+                                        }
+                                    }.getOrNull()
+                                    if (html == null) {
+                                        snackbarHostState.showSnackbar("Failed to import bookmarks")
+                                    } else {
+                                        val count = browserStorage.importBookmarksHtml(html)
+                                        snackbarHostState.showSnackbar(
+                                            if (count > 0) {
+                                                "Imported $count bookmark(s)"
+                                            } else {
+                                                "No new bookmarks imported"
+                                            },
+                                        )
+                                    }
+                                }
                             },
                         )
 
@@ -1006,13 +1083,23 @@ fun BrowserApp(
                             },
                         )
 
-                        ActiveSheet.SITE_INFO -> SiteInfoSheetContent(
-                            currentUrl = pageState.currentUrl,
-                            isSecure = pageState.isSecure,
-                            isPrivate = pageState.isPrivate,
-                            javaScriptEnabled = settings.javaScriptEnabled,
-                            desktopMode = settings.desktopMode,
-                            trackerBlocking = settings.trackerBlocking,
+                        ActiveSheet.SITE_INFO -> {
+                            val normalizedHost = BrowserStorage.normalizeSiteHost(pageState.currentUrl)
+                            val currentCookiePolicy = siteCookiePolicies[normalizedHost]
+                                ?: SiteCookiePolicy.DEFAULT
+                            SiteInfoSheetContent(
+                                currentUrl = pageState.currentUrl,
+                                isSecure = pageState.isSecure,
+                                isPrivate = pageState.isPrivate,
+                                javaScriptEnabled = settings.javaScriptEnabled,
+                                desktopMode = settings.desktopMode,
+                                trackerBlocking = settings.trackerBlocking,
+                                cookiePolicy = currentCookiePolicy,
+                                onChangeCookiePolicy = { policy ->
+                                    if (normalizedHost.isNotBlank()) {
+                                        browserStorage.setSiteCookiePolicy(normalizedHost, policy)
+                                    }
+                                },
                             onToggleJavaScript = { enabled ->
                                 browserStorage.updateSettings { it.copy(javaScriptEnabled = enabled) }
                                 val updated = browserStorage.settings.value
@@ -1048,7 +1135,8 @@ fun BrowserApp(
                                 initialSettingsPage = SettingsPage.WEBSITE_BLOCKER
                                 showSettingsScreen = true
                             },
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -2153,6 +2241,140 @@ private fun FindInPageBar(
                 Icon(Icons.Filled.Close, contentDescription = "Close find bar")
             }
         }
+    }
+}
+
+@Composable
+private fun BrowserTabStrip(
+    tabs: List<EngineTab>,
+    activeTabId: String?,
+    onSelectTab: (String) -> Unit,
+    onCloseTab: (String) -> Unit,
+    onNewTab: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(
+                items = tabs,
+                key = { it.id },
+            ) { tab ->
+                val isActive = tab.id == activeTabId
+                Surface(
+                    onClick = { onSelectTab(tab.id) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isActive) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 10.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (tab.isPrivate) {
+                            Icon(
+                                imageVector = Icons.Filled.VisibilityOff,
+                                contentDescription = "Private tab",
+                                modifier = Modifier.size(13.dp),
+                                tint = if (isActive) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                        Text(
+                            text = tab.state.title.ifBlank { tab.state.currentUrl.ifBlank { "New Tab" } },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isActive) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 140.dp),
+                        )
+                        IconButton(
+                            onClick = { onCloseTab(tab.id) },
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Close tab",
+                                modifier = Modifier.size(14.dp),
+                                tint = if (isActive) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "new_tab_button") {
+                IconButton(
+                    onClick = onNewTab,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "New tab",
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun resolveOmnibarInput(
+    input: String,
+    settings: BrowserSettings,
+): String {
+    val customEngine = settings.selectedCustomSearchId?.let { id ->
+        settings.customSearchEngines.firstOrNull { it.id == id }
+    }
+    if (customEngine == null) {
+        return UrlInputResolver.resolve(input, settings.searchEngine.searchUrlTemplate)
+    }
+    val trimmed = input.trim()
+    val template = customEngine.queryUrlTemplate.trim()
+    if (!BrowserStorage.isSafeHttpUrl(template)) {
+        return UrlInputResolver.resolve(input, settings.searchEngine.searchUrlTemplate)
+    }
+    if (trimmed.isEmpty()) {
+        return UrlInputResolver.resolve("", template.replace("%s", ""))
+    }
+    val lower = trimmed.lowercase()
+    val isBlockedScheme = listOf("javascript:", "file:", "intent:", "content:").any { lower.startsWith(it) }
+    val isDirectHttp = !isBlockedScheme && (lower.startsWith("http://") || lower.startsWith("https://"))
+    val isDomainLike = !isBlockedScheme &&
+        !trimmed.any { it.isWhitespace() } &&
+        (trimmed.contains('.') || lower.startsWith("localhost"))
+    if (isDirectHttp || isDomainLike) {
+        return UrlInputResolver.resolve(trimmed, settings.searchEngine.searchUrlTemplate)
+    }
+    val encoded = Uri.encode(trimmed)
+    return if (template.contains("%s")) {
+        template.replace("%s", encoded)
+    } else {
+        "$template$encoded"
     }
 }
 

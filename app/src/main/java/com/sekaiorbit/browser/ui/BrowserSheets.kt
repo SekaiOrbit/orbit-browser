@@ -3,6 +3,8 @@ package com.sekaiorbit.browser.ui
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -12,6 +14,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +48,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
@@ -62,13 +67,16 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -76,6 +84,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,10 +103,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.R
+import com.sekaiorbit.browser.data.BookmarkFolder
 import com.sekaiorbit.browser.data.BookmarkItem
 import com.sekaiorbit.browser.data.DownloadEntry
 import com.sekaiorbit.browser.data.HistoryItem
 import com.sekaiorbit.browser.data.OrbitProfile
+import com.sekaiorbit.browser.data.SiteCookiePolicy
 import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineExtension
 import com.sekaiorbit.browser.engine.EngineExtensionAction
@@ -753,30 +764,140 @@ private fun SheetGridActionTile(
     }
 }
 
+private sealed interface BookmarkFolderFilter {
+    data object All : BookmarkFolderFilter
+    data object Root : BookmarkFolderFilter
+    data class Folder(val folderId: String) : BookmarkFolderFilter
+}
+
 /**
- * Bookmarks bottom sheet list.
+ * Bookmarks bottom sheet list with folder organization and HTML import/export.
  */
 @Composable
 fun BookmarksSheetContent(
     bookmarks: List<BookmarkItem>,
+    folders: List<BookmarkFolder> = emptyList(),
     onOpenUrl: (String) -> Unit,
     onRemoveBookmark: (String) -> Unit,
+    onCreateFolder: (String) -> Unit = {},
+    onDeleteFolder: (String) -> Unit = {},
+    onMoveToFolder: (url: String, folderId: String?) -> Unit = { _, _ -> },
+    onExportHtml: (Uri) -> Unit = {},
+    onImportHtml: (Uri) -> Unit = {},
 ) {
+    var selectedFilter by remember { mutableStateOf<BookmarkFolderFilter>(BookmarkFolderFilter.All) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var bookmarkToMove by remember { mutableStateOf<BookmarkItem?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/html"),
+    ) { uri ->
+        if (uri != null) {
+            onExportHtml(uri)
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            onImportHtml(uri)
+        }
+    }
+
+    val activeFilter = when (val filter = selectedFilter) {
+        is BookmarkFolderFilter.Folder -> {
+            if (folders.any { it.id == filter.folderId }) filter else BookmarkFolderFilter.All
+        }
+        else -> filter
+    }
+    val filteredBookmarks = remember(bookmarks, activeFilter) {
+        when (activeFilter) {
+            BookmarkFolderFilter.All -> bookmarks
+            BookmarkFolderFilter.Root -> bookmarks.filter { it.folderId == null }
+            is BookmarkFolderFilter.Folder -> bookmarks.filter { it.folderId == activeFilter.folderId }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
     ) {
-        Text(
-            text = "Bookmarks (${bookmarks.size})",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
-
-        if (bookmarks.isEmpty()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(
-                text = "No bookmarks yet",
+                text = "Bookmarks (${filteredBookmarks.size})",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { showCreateFolderDialog = true }) {
+                    Text("+ Folder")
+                }
+                TextButton(onClick = { importLauncher.launch(arrayOf("text/html", "*/*")) }) {
+                    Text("Import HTML")
+                }
+                TextButton(
+                    onClick = { exportLauncher.launch("orbit-bookmarks.html") },
+                    enabled = bookmarks.isNotEmpty(),
+                ) {
+                    Text("Export HTML")
+                }
+            }
+        }
+
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "filter_all") {
+                FilterChip(
+                    selected = activeFilter == BookmarkFolderFilter.All,
+                    onClick = { selectedFilter = BookmarkFolderFilter.All },
+                    label = { Text("All") },
+                )
+            }
+            item(key = "filter_root") {
+                FilterChip(
+                    selected = activeFilter == BookmarkFolderFilter.Root,
+                    onClick = { selectedFilter = BookmarkFolderFilter.Root },
+                    label = { Text("Root") },
+                )
+            }
+            items(
+                items = folders,
+                key = { it.id },
+            ) { folder ->
+                FilterChip(
+                    selected = activeFilter == BookmarkFolderFilter.Folder(folder.id),
+                    onClick = { selectedFilter = BookmarkFolderFilter.Folder(folder.id) },
+                    label = { Text(folder.name) },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { onDeleteFolder(folder.id) },
+                            modifier = Modifier.size(18.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Delete folder ${folder.name}",
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+
+        if (filteredBookmarks.isEmpty()) {
+            Text(
+                text = if (bookmarks.isEmpty()) "No bookmarks yet" else "No bookmarks in this folder",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 16.dp),
@@ -787,7 +908,7 @@ fun BookmarksSheetContent(
                 contentPadding = PaddingValues(bottom = 8.dp),
             ) {
                 items(
-                    items = bookmarks,
+                    items = filteredBookmarks,
                     key = { it.url },
                 ) { item ->
                     Surface(
@@ -817,6 +938,12 @@ fun BookmarksSheetContent(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            IconButton(onClick = { bookmarkToMove = item }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Folder,
+                                    contentDescription = "Move to folder",
+                                )
+                            }
                             IconButton(onClick = { onRemoveBookmark(item.url) }) {
                                 Icon(
                                     imageVector = Icons.Filled.Delete,
@@ -828,6 +955,74 @@ fun BookmarksSheetContent(
                 }
             }
         }
+    }
+
+    if (showCreateFolderDialog) {
+        var folderName by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showCreateFolderDialog = false },
+            title = { Text("New Bookmark Folder") },
+            text = {
+                OutlinedTextField(
+                    value = folderName,
+                    onValueChange = { folderName = it },
+                    label = { Text("Folder name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = folderName.trim().isNotEmpty(),
+                    onClick = {
+                        onCreateFolder(folderName.trim())
+                        showCreateFolderDialog = false
+                    },
+                ) {
+                    Text("Create")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateFolderDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+
+    bookmarkToMove?.let { target ->
+        AlertDialog(
+            onDismissRequest = { bookmarkToMove = null },
+            title = { Text("Move to Folder") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ListItem(
+                        headlineContent = { Text("Root (No folder)") },
+                        modifier = Modifier.clickable {
+                            onMoveToFolder(target.url, null)
+                            bookmarkToMove = null
+                        },
+                    )
+                    folders.forEach { folder ->
+                        ListItem(
+                            headlineContent = { Text(folder.name) },
+                            leadingContent = {
+                                Icon(imageVector = Icons.Filled.Folder, contentDescription = null)
+                            },
+                            modifier = Modifier.clickable {
+                                onMoveToFolder(target.url, folder.id)
+                                bookmarkToMove = null
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { bookmarkToMove = null }) {
+                    Text("Close")
+                }
+            },
+        )
     }
 }
 
@@ -1058,6 +1253,7 @@ fun ContextMenuSheetContent(
 /**
  * Per-site connection security & quick protection sheet opened by tapping the URL bar lock icon.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SiteInfoSheetContent(
     currentUrl: String,
@@ -1066,6 +1262,8 @@ fun SiteInfoSheetContent(
     javaScriptEnabled: Boolean,
     desktopMode: Boolean,
     trackerBlocking: Boolean,
+    cookiePolicy: SiteCookiePolicy = SiteCookiePolicy.DEFAULT,
+    onChangeCookiePolicy: (SiteCookiePolicy) -> Unit = {},
     onToggleJavaScript: (Boolean) -> Unit,
     onToggleDesktopMode: (Boolean) -> Unit,
     onToggleTrackerBlocking: (Boolean) -> Unit,
@@ -1144,6 +1342,31 @@ fun SiteInfoSheetContent(
                 Switch(checked = desktopMode, onCheckedChange = onToggleDesktopMode)
             },
         )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "Site Cookies",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            val isWebPage = currentUrl.isNotBlank() && currentUrl != "about:blank"
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SiteCookiePolicy.entries.forEach { policy ->
+                    FilterChip(
+                        selected = cookiePolicy == policy,
+                        enabled = isWebPage,
+                        onClick = { onChangeCookiePolicy(policy) },
+                        label = { Text(policy.label) },
+                    )
+                }
+            }
+        }
         ListItem(
             headlineContent = { Text("Website Blocker") },
             leadingContent = {
