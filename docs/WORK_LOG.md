@@ -286,3 +286,11 @@ Entry format:
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify filter lists download cleanly on phone.
+
+
+## 2026-12-26, Antigravity, Full in-app Live Logs & Diagnostics with .txt export
+- What changed: added thread-safe `OrbitLogger` ring-buffer logger (`OrbitLogger.kt`) with unit tests (`OrbitLoggerTest.kt`), created `LogsScreen.kt` (`LogsScreenContent`) with live tailing, pause/resume, category filters (`All`, `Adblock`, `Nav`, `Errors`), search, Copy, Share, Clear, and `.txt` export via `CreateDocument`; instrumented `GeckoEngineAdapter.kt` and `AdblockRepository.kt` to log engine init, `orbitSaver` port events, `orbitAdblock` blocks/rebuilds, navigation lifecycle/errors, and filter list downloads; wired `SettingsPage.LOGS` in `SettingsSheet.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/OrbitLogger.kt, app/src/test/java/com/sekaiorbit/browser/data/OrbitLoggerTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/LogsScreen.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/data/AdblockRepository.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: open Live Logs & Diagnostics on phone while loading `m.youtube.com` with Brave Standard Ad Blocker enabled and export/inspect the log.

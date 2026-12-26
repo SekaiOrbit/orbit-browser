@@ -119,6 +119,7 @@ enum class SettingsPage {
     TRANSLATIONS,
     VPN_PROXY,
     BACKUP_RESTORE,
+    LOGS,
     ABOUT,
 }
 
@@ -204,6 +205,7 @@ fun SettingsScreen(
         SettingsPage.TRANSLATIONS -> "Translations"
         SettingsPage.VPN_PROXY -> "VPN & Proxy"
         SettingsPage.BACKUP_RESTORE -> "Backup and restore"
+        SettingsPage.LOGS -> "Live Logs & Diagnostics"
         SettingsPage.ABOUT -> "About & Credits"
     }
 
@@ -242,14 +244,26 @@ fun SettingsScreen(
                 )
             }
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (currentPage) {
+            if (currentPage == SettingsPage.LOGS) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    LogsScreenContent(
+                        engineVersion = engineVersion,
+                        adblockSummary = "Adblock=${adblockState.mode.label}(${adblockState.activeRulesCount}) ETP=${settings.trackerBlocking}",
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when (currentPage) {
                     SettingsPage.HUB -> {
                         item {
                             OrbitProfileCard(
@@ -413,6 +427,13 @@ fun SettingsScreen(
                                     subtitle = "${AppBranding.APP_NAME} · GeckoView $engineVersion",
                                     onClick = { currentPage = SettingsPage.ABOUT },
                                 )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Code,
+                                    title = "Live Logs & Diagnostics",
+                                    subtitle = "View real-time adblock, navigation, and error logs + export .txt",
+                                    onClick = { currentPage = SettingsPage.LOGS },
+                                )
                             }
                         }
                     }
@@ -551,6 +572,13 @@ fun SettingsScreen(
                                         onUpdateSettings { it.copy(allowPopupsAndRedirects = !blocked) }
                                     },
                                 )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Code,
+                                    title = "Live Logs & Diagnostics",
+                                    subtitle = "Inspect real-time adblock/navigation logs & export .txt",
+                                    onClick = { currentPage = SettingsPage.LOGS },
+                                )
                             }
                         }
                     }
@@ -642,10 +670,12 @@ fun SettingsScreen(
                         }
                     }
 
+                    SettingsPage.LOGS -> Unit
                     SettingsPage.ABOUT -> {
                         item { AboutSettingsPage(engineVersion = engineVersion) }
                     }
                 }
+            }
             }
         }
     }
@@ -777,6 +807,8 @@ private fun HomepageSettingsPage(
                 },
             )
         }
+            }
+        }
     }
 }
 
@@ -858,6 +890,8 @@ private fun BrowserSettingsPage(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+            }
+        }
             }
         }
     }
@@ -966,6 +1000,8 @@ private fun LookAndFeelSettingsPage(
                 }
             }
         }
+            }
+        }
     }
 }
 
@@ -1063,6 +1099,8 @@ private fun PrivacySettingsPage(
                 onClick = onOpenVpnProxy,
             )
         }
+            }
+        }
     }
 }
 
@@ -1123,6 +1161,8 @@ private fun VideoPlayerSettingsPage(
                     onUpdateSettings { it.copy(videoHoldSpeed2x = checked) }
                 },
             )
+        }
+            }
         }
     }
 }
@@ -1212,6 +1252,8 @@ private fun TranslationsSettingsPage(
                 }
             }
         }
+            }
+        }
     }
 }
 
@@ -1287,6 +1329,8 @@ private fun AccessibilitySettingsPage(
                     onUpdateSettings { it.copy(forceZoom = checked) }
                 },
             )
+        }
+            }
         }
     }
 }
@@ -1594,6 +1638,8 @@ private fun DownloadsSettingsPage(
                 },
             )
         }
+            }
+        }
     }
 }
 
@@ -1634,6 +1680,8 @@ private fun DataSaverSettingsPage(
                     onUpdateSettings { it.copy(disableAutoplay = checked) }
                 },
             )
+        }
+            }
         }
     }
 }
@@ -1685,6 +1733,8 @@ private fun AboutSettingsPage(engineVersion: String) {
                 )
             }
         }
+            }
+        }
     }
 }
 
@@ -1734,6 +1784,8 @@ private fun SettingsIconBox(icon: ImageVector) {
                 modifier = Modifier.size(20.dp),
             )
         }
+            }
+        }
     }
 }
 
@@ -1760,6 +1812,8 @@ private fun SettingsNavRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+            }
         }
     }
 }
@@ -1820,6 +1874,8 @@ private fun SettingsInfoRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+            }
         }
     }
 }

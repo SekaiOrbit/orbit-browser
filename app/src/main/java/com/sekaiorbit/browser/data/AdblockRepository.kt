@@ -122,7 +122,9 @@ class AdblockRepository(context: Context) {
             var errorMsg: String? = null
             val urlsToTry = listOfNotNull(list.sourceUrl, list.fallbackUrl)
             var saved = false
+            OrbitLogger.i("FilterList", "Downloading ${list.title}...")
             for (url in urlsToTry) {
+                OrbitLogger.i("FilterList", "Trying $url")
                 val attempt = runCatching { fetchFilterRules(url) }
                 val rules = attempt.getOrNull()
                 if (rules != null && rules.isNotEmpty()) {
@@ -133,10 +135,13 @@ class AdblockRepository(context: Context) {
                         targetFile.writeText(tempFile.readText())
                         tempFile.delete()
                     }
+                    OrbitLogger.i("FilterList", "Saved ${rules.size} rules for ${list.title}")
                     saved = true
                     break
                 } else {
-                    errorMsg = attempt.exceptionOrNull()?.message ?: "Empty filter list"
+                    val ex = attempt.exceptionOrNull()
+                    errorMsg = ex?.message ?: "Empty filter list"
+                    OrbitLogger.e("FilterList", "Failed $url", ex)
                 }
             }
             _state.update {
@@ -218,6 +223,7 @@ class AdblockRepository(context: Context) {
         val rules = collectActiveRules(_state.value)
         _compiledRules.value = rules
         _state.update { it.copy(activeRulesCount = rules.size) }
+        OrbitLogger.i("FilterList", "Compiled ${rules.size} active rules (mode=${_state.value.mode})")
     }
 
     private fun collectActiveRules(current: AdblockState): List<String> {

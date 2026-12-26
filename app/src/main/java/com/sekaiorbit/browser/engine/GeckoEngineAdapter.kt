@@ -10,6 +10,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.view.View
 import android.webkit.URLUtil
+import com.sekaiorbit.browser.data.OrbitLogger
 import com.sekaiorbit.browser.security.BraveAdblockBridge
 import com.sekaiorbit.browser.security.DomainBlocker
 import com.sekaiorbit.browser.security.ExternalLinkValidator
@@ -183,66 +184,77 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             }
         runtime.webExtensionController
             .ensureBuiltIn("resource://android/assets/reader/", "reader@orbit.browser")
-            .accept { ext ->
-                if (ext != null) {
-                    readerExtension = ext
-                    tabs.forEach { attachReaderDelegate(it, ext) }
-                    ext.setMessageDelegate(
-                        object : WebExtension.MessageDelegate {
-                            override fun onConnect(port: WebExtension.Port) {
-                                saverPort = port
-                                port.setDelegate(
-                                    object : WebExtension.PortDelegate {
-                                        override fun onPortMessage(
-                                            message: Any,
-                                            port: WebExtension.Port,
-                                        ) = Unit
+            .accept(
+                { ext ->
+                    if (ext != null) {
+                        OrbitLogger.i("Engine", "Built-in extension loaded (adblockNative=${adblockBridge.isNativeAvailable})")
+                        readerExtension = ext
+                        tabs.forEach { attachReaderDelegate(it, ext) }
+                        ext.setMessageDelegate(
+                            object : WebExtension.MessageDelegate {
+                                override fun onConnect(port: WebExtension.Port) {
+                                    OrbitLogger.i("WebReq", "orbitSaver port connected (adblock=$adblockEnabled)")
+                                    saverPort = port
+                                    port.setDelegate(
+                                        object : WebExtension.PortDelegate {
+                                            override fun onPortMessage(
+                                                message: Any,
+                                                port: WebExtension.Port,
+                                            ) = Unit
 
-                                        override fun onDisconnect(port: WebExtension.Port) {
-                                            if (saverPort == port) {
-                                                saverPort = null
+                                            override fun onDisconnect(port: WebExtension.Port) {
+                                                OrbitLogger.w("WebReq", "orbitSaver port disconnected")
+                                                if (saverPort == port) {
+                                                    saverPort = null
+                                                }
                                             }
-                                        }
-                                    },
-                                )
-                                port.postMessage(
-                                    JSONObject()
-                                        .put("disableImages", currentDisableImages)
-                                        .put("adblockEnabled", adblockEnabled),
-                                )
-                            }
-                        },
-                        "orbitSaver",
-                    )
-                    ext.setMessageDelegate(
-                        object : WebExtension.MessageDelegate {
-                            override fun onMessage(
-                                nativeApp: String,
-                                message: Any,
-                                sender: WebExtension.MessageSender,
-                            ): GeckoResult<Any>? {
-                                val obj = message as? JSONObject ?: return null
-                                val url = obj.optString("url")
-                                val sourceUrl = obj.optString("sourceUrl")
-                                val reqType = obj.optString("type", "other")
-                                val blocked = adblockEnabled &&
-                                    BraveAdblockBridge.shouldEvaluateRequest(
-                                        url = url,
-                                        sourceUrl = sourceUrl,
-                                        requestType = reqType,
-                                        aggressive = adblockAggressive,
-                                    ) &&
-                                    adblockBridge.shouldBlock(url, sourceUrl, reqType)
-                                if (blocked) {
-                                    onAdblockMatched?.invoke()
+                                        },
+                                    )
+                                    port.postMessage(
+                                        JSONObject()
+                                            .put("disableImages", currentDisableImages)
+                                            .put("adblockEnabled", adblockEnabled),
+                                    )
                                 }
-                                return GeckoResult.fromValue(JSONObject().put("block", blocked))
-                            }
-                        },
-                        "orbitAdblock",
-                    )
-                }
-            }
+                            },
+                            "orbitSaver",
+                        )
+                        ext.setMessageDelegate(
+                            object : WebExtension.MessageDelegate {
+                                override fun onMessage(
+                                    nativeApp: String,
+                                    message: Any,
+                                    sender: WebExtension.MessageSender,
+                                ): GeckoResult<Any>? {
+                                    val obj = message as? JSONObject ?: return null
+                                    val url = obj.optString("url")
+                                    val sourceUrl = obj.optString("sourceUrl")
+                                    val reqType = obj.optString("type", "other")
+                                    val evaluated = adblockEnabled &&
+                                        BraveAdblockBridge.shouldEvaluateRequest(
+                                            url = url,
+                                            sourceUrl = sourceUrl,
+                                            requestType = reqType,
+                                            aggressive = adblockAggressive,
+                                        )
+                                    val blocked = evaluated && adblockBridge.shouldBlock(url, sourceUrl, reqType)
+                                    if (blocked) {
+                                        OrbitLogger.block("Adblock", "$reqType | $url (from $sourceUrl)")
+                                        onAdblockMatched?.invoke()
+                                    }
+                                    return GeckoResult.fromValue(JSONObject().put("block", blocked))
+                                }
+                            },
+                            "orbitAdblock",
+                        )
+                    } else {
+                        OrbitLogger.e("Engine", "ensureBuiltIn reader@orbit.browser returned null")
+                    }
+                },
+                { err ->
+                    OrbitLogger.e("Engine", "Failed to load built-in extension", err)
+                },
+            )
         refreshExtensions()
     }
 
@@ -257,6 +269,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
+                OrbitLogger.i("Nav", "PageStart: $url")
                 updateTabState(tabId) {
                     it.copy(
                         currentUrl = url,
@@ -275,6 +288,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
+                OrbitLogger.i("Nav", "PageStop (success=$success)")
                 updateTabState(tabId) {
                     it.copy(
                         progress = if (success) 100 else it.progress,
@@ -409,6 +423,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 return when (ExternalLinkValidator.classifyOutgoingUri(request.uri, request.hasUserGesture)) {
                     OutgoingLinkDecision.ALLOW_IN_ENGINE -> {
                         if (domainBlockerEnabled && DomainBlocker.isUrlBlocked(request.uri, blockedDomains)) {
+                            OrbitLogger.block("SiteBlocker", "main_frame | ${request.uri}")
                             updateTabState(tabId) {
                                 it.copy(
                                     loadError = "Blocked by Website Blocker: ${Uri.parse(request.uri).host ?: request.uri}",
@@ -426,6 +441,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                             ) &&
                             adblockBridge.shouldBlock(request.uri, request.triggerUri.orEmpty(), "main_frame")
                         ) {
+                            OrbitLogger.block("Adblock", "main_frame | ${request.uri}")
                             onAdblockMatched?.invoke()
                             updateTabState(tabId) {
                                 it.copy(
@@ -472,9 +488,11 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                 uri: String?,
                 error: WebRequestError
             ): GeckoResult<String>? {
+                val formatted = formatLoadError(uri, error)
+                OrbitLogger.e("Nav", "LoadError ($uri): $formatted [code=${error.code}, cat=${error.category}]")
                 updateTabState(tabId) {
                     it.copy(
-                        loadError = formatLoadError(uri, error),
+                        loadError = formatted,
                         isLoading = false
                     )
                 }
@@ -1034,10 +1052,17 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         adblockEnabled = enabled
         adblockAggressive = aggressive
         onAdblockMatched = onBlocked
+        OrbitLogger.i(
+            "Adblock",
+            "Config: enabled=$enabled aggressive=$aggressive rules=${rules.size} native=${adblockBridge.isNativeAvailable}",
+        )
         if (enabled && rules.isNotEmpty()) {
             val rulesSnapshot = rules.toList()
             adblockScope.launch {
+                val startMs = System.currentTimeMillis()
                 adblockBridge.rebuildEngine(rulesSnapshot)
+                val elapsed = System.currentTimeMillis() - startMs
+                OrbitLogger.i("Adblock", "Engine rebuilt with ${rulesSnapshot.size} rules in ${elapsed}ms")
             }
         }
         saverPort?.postMessage(
