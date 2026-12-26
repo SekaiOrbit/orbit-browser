@@ -26,6 +26,7 @@ enum class AdblockFilterList(
     val title: String,
     val description: String,
     val sourceUrl: String,
+    val fallbackUrl: String? = null,
     val defaultEnabled: Boolean,
 ) {
     EASYLIST(
@@ -33,6 +34,7 @@ enum class AdblockFilterList(
         title = "EasyList",
         description = "Primary ad-blocking filter list",
         sourceUrl = "https://easylist.to/easylist/easylist.txt",
+        fallbackUrl = "https://easylist-downloads.adblockplus.org/easylist.txt",
         defaultEnabled = true,
     ),
     EASYPRIVACY(
@@ -40,13 +42,15 @@ enum class AdblockFilterList(
         title = "EasyPrivacy",
         description = "Blocks analytics, telemetry, and tracking scripts",
         sourceUrl = "https://easylist.to/easylist/easyprivacy.txt",
+        fallbackUrl = "https://easylist-downloads.adblockplus.org/easyprivacy.txt",
         defaultEnabled = true,
     ),
     PETER_LOWE(
         id = "peter_lowe",
         title = "Peter Lowe's List",
         description = "Compact list of ad and tracking servers",
-        sourceUrl = "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0",
+        sourceUrl = "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
+        fallbackUrl = "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0",
         defaultEnabled = true,
     ),
     FANBOY_ANNOYANCE(
@@ -54,6 +58,7 @@ enum class AdblockFilterList(
         title = "Fanboy's Annoyance List",
         description = "Blocks cookie banners, popups, and social widgets",
         sourceUrl = "https://secure.fanboy.co.nz/fanboy-annoyance.txt",
+        fallbackUrl = "https://easylist-downloads.adblockplus.org/fanboy-annoyance.txt",
         defaultEnabled = false,
     ),
 }
@@ -68,6 +73,7 @@ data class AdblockState(
     val customRules: List<String> = emptyList(),
     val blockedCount: Long = 0L,
     val activeRulesCount: Int = AdblockRepository.BUILTIN_STARTER_RULES.size,
+    val lastError: String? = null,
 )
 
 /**
@@ -106,35 +112,77 @@ class AdblockRepository(context: Context) {
 
     fun downloadFilterList(list: AdblockFilterList) {
         if (list in _state.value.downloadingLists) return
-        _state.update { it.copy(downloadingLists = it.downloadingLists + list) }
+        _state.update {
+            it.copy(
+                downloadingLists = it.downloadingLists + list,
+                lastError = null,
+            )
+        }
         scope.launch {
-            runCatching {
-                val conn = (URL(list.sourceUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15_000
-                    readTimeout = 25_000
-                }
-                try {
-                    val rules = conn.inputStream.bufferedReader().useLines { lines ->
-                        lines.map { it.trim() }
-                            .filter { isValidFilterRule(it) }
-                            .take(MAX_RULES_PER_LIST)
-                            .toList()
+            var errorMsg: String? = null
+            val urlsToTry = listOfNotNull(list.sourceUrl, list.fallbackUrl)
+            var saved = false
+            for (url in urlsToTry) {
+                val attempt = runCatching { fetchFilterRules(url) }
+                val rules = attempt.getOrNull()
+                if (rules != null && rules.isNotEmpty()) {
+                    val targetFile = File(listsDir, "${list.id}.txt")
+                    val tempFile = File(listsDir, "${list.id}.txt.tmp")
+                    tempFile.writeText(rules.joinToString("\n"))
+                    if (!tempFile.renameTo(targetFile)) {
+                        targetFile.writeText(tempFile.readText())
+                        tempFile.delete()
                     }
-                    if (rules.isNotEmpty()) {
-                        File(listsDir, "${list.id}.txt").writeText(rules.joinToString("\n"))
-                    }
-                } finally {
-                    conn.disconnect()
+                    saved = true
+                    break
+                } else {
+                    errorMsg = attempt.exceptionOrNull()?.message ?: "Empty filter list"
                 }
             }
             _state.update {
                 it.copy(
                     downloadingLists = it.downloadingLists - list,
                     downloadedLists = scanDownloadedLists(),
+                    lastError = if (saved) null else "Failed to download ${list.title}: ${errorMsg ?: "Network error"}",
                 )
             }
             refreshCompiledRules()
         }
+    }
+
+    private fun fetchFilterRules(initialUrl: String): List<String> {
+        var currentUrl = initialUrl
+        repeat(4) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 20_000
+                readTimeout = 45_000
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile) OrbitBrowser/1.0")
+                setRequestProperty("Accept", "text/plain, */*")
+            }
+            try {
+                val code = conn.responseCode
+                if (code in 300..399) {
+                    val next = conn.getHeaderField("Location")
+                    if (!next.isNullOrBlank()) {
+                        currentUrl = URL(URL(currentUrl), next).toString()
+                        return@repeat
+                    }
+                }
+                if (code !in 200..299) {
+                    throw IllegalStateException("HTTP $code")
+                }
+                return conn.inputStream.bufferedReader().useLines { lines ->
+                    lines.map { it.trim() }
+                        .filter { isValidFilterRule(it) }
+                        .take(MAX_RULES_PER_LIST)
+                        .toList()
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }
+        throw IllegalStateException("Too many redirects")
     }
 
     fun addCustomRule(rawRule: String): Boolean {

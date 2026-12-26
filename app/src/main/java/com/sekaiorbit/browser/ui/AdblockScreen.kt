@@ -97,7 +97,9 @@ fun AdblockSettingsContent(
                                 onClick = { onSetMode(mode) },
                                 label = {
                                     Text(
-                                        if (mode == AdblockMode.STANDARD) "Standard (Recommended)" else mode.label,
+                                        text = if (mode == AdblockMode.STANDARD) "Standard" else mode.label,
+                                        maxLines = 1,
+                                        softWrap = false,
                                     )
                                 },
                             )
@@ -123,6 +125,20 @@ fun AdblockSettingsContent(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
+        if (!state.lastError.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = state.lastError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        }
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,

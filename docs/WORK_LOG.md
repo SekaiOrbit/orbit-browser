@@ -278,3 +278,11 @@ Entry format:
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify `m.youtube.com` loads with Brave Standard Ad Blocker enabled and confirm mutual-exclusion toggles on phone.
+
+
+## 2026-12-26, Antigravity, Filter list download reliability & error reporting
+- What changed: added `User-Agent`, redirect handling, `fallbackUrl` mirrors (`easylist-downloads.adblockplus.org` and Peter Lowe plaintext), atomic temp-file writes, and `lastError` surfacing in `AdblockRepository.kt` and `AdblockScreen.kt`; also fixed `Aggressive` chip text wrapping on `AdblockScreen.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/AdblockRepository.kt, app/src/main/java/com/sekaiorbit/browser/ui/AdblockScreen.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify filter lists download cleanly on phone.
