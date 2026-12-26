@@ -146,6 +146,16 @@ data class EngineExtension(
 )
 
 /**
+ * Toolbar browser or page action exposed by an installed WebExtension.
+ */
+data class EngineExtensionAction(
+    val extensionId: String,
+    val title: String,
+    val badgeText: String? = null,
+    val isPageAction: Boolean = false,
+)
+
+/**
  * Permission prompt emitted when installing a WebExtension.
  */
 data class EngineExtensionInstallPrompt(
@@ -296,6 +306,12 @@ interface EngineAdapter {
     /** Active extension install permission prompt, if any. */
     val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?>
 
+    /** Toolbar actions (browser/page actions) registered by installed extensions. */
+    val extensionActions: StateFlow<List<EngineExtensionAction>>
+
+    /** Title of the currently open extension popup, or null when closed. */
+    val extensionPopupTitle: StateFlow<String?>
+
     /** Refreshes [installedExtensions] from the engine. */
     fun refreshExtensions()
 
@@ -313,6 +329,15 @@ interface EngineAdapter {
 
     /** Opens the options page for an installed extension if it provides one. */
     fun openExtensionOptions(extensionId: String)
+
+    /** Triggers the action/popup for an extension, falling back to its options page. */
+    fun openExtensionPopup(extensionId: String)
+
+    /** Closes any currently open extension popup session. */
+    fun closeExtensionPopup()
+
+    /** Creates and returns the Android View that renders the active extension popup session. */
+    fun createExtensionPopupView(context: Context): View
 
     /** Checks for and applies updates for all installed extensions. */
     fun updateAllExtensions()

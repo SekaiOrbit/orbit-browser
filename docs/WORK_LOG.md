@@ -366,3 +366,11 @@ Entry format:
 - Tested: Head Reviewer approved; triggering full GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify final CI build and test all ClintGecko features on phone.
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 6: Extension Popups & Overflow Menu Extensions Panel
+- What changed: wired `WebExtension.ActionDelegate` (`onBrowserAction`, `onPageAction`, `onTogglePopup`), `openExtensionPopup`, `closeExtensionPopup`, and `createExtensionPopupView` in `EngineAdapter.kt` and `GeckoEngineAdapter.kt` (with `EnginePageStateTest.kt` coverage); added a tappable Extensions strip with badge text in `OverflowMenuSheetContent` (`BrowserSheets.kt`) and an interactive `ModalBottomSheet` popup `GeckoView` host in `BrowserApp.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; CI skipped for intermediate step per owner workflow.
+- Decisions made: none.
+- Open problems / next step: proceed to Step 7 (Bookmark Folders & HTML Import/Export, Custom Search Engines, Per-Site Cookies Control, Tab Strip).

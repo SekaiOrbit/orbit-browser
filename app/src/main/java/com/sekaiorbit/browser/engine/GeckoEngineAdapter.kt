@@ -123,7 +123,18 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     override val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?> =
         _extensionInstallPrompt.asStateFlow()
 
+    private val _extensionActions = MutableStateFlow<List<EngineExtensionAction>>(emptyList())
+    override val extensionActions: StateFlow<List<EngineExtensionAction>> =
+        _extensionActions.asStateFlow()
+
+    private val _extensionPopupTitle = MutableStateFlow<String?>(null)
+    override val extensionPopupTitle: StateFlow<String?> = _extensionPopupTitle.asStateFlow()
+
     private val loadedExtensions = mutableMapOf<String, WebExtension>()
+    private val browserActions = mutableMapOf<String, WebExtension.Action>()
+    private val extensionActionStates = mutableMapOf<String, EngineExtensionAction>()
+    private var popupSession: GeckoSession? = null
+    private var popupView: WeakReference<GeckoView>? = null
     private var readerExtension: WebExtension? = null
     private var saverPort: WebExtension.Port? = null
     @Volatile
@@ -1064,12 +1075,83 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         )
     }
 
+    private val extensionActionDelegate = object : WebExtension.ActionDelegate {
+        override fun onBrowserAction(
+            extension: WebExtension,
+            session: GeckoSession?,
+            action: WebExtension.Action,
+        ) {
+            if (extension.id == "reader@orbit.browser") return
+            browserActions[extension.id] = action
+            extensionActionStates[extension.id] = EngineExtensionAction(
+                extensionId = extension.id,
+                title = action.title?.takeIf { it.isNotBlank() }
+                    ?: extension.metaData?.name
+                    ?: extension.id,
+                badgeText = action.badgeText?.takeIf { it.isNotBlank() },
+                isPageAction = false,
+            )
+            _extensionActions.value = extensionActionStates.values.toList()
+        }
+
+        override fun onPageAction(
+            extension: WebExtension,
+            session: GeckoSession?,
+            action: WebExtension.Action,
+        ) {
+            if (extension.id == "reader@orbit.browser") return
+            if (extension.id in browserActions &&
+                extensionActionStates[extension.id]?.isPageAction == false
+            ) {
+                return
+            }
+            browserActions[extension.id] = action
+            extensionActionStates[extension.id] = EngineExtensionAction(
+                extensionId = extension.id,
+                title = action.title?.takeIf { it.isNotBlank() }
+                    ?: extension.metaData?.name
+                    ?: extension.id,
+                badgeText = action.badgeText?.takeIf { it.isNotBlank() },
+                isPageAction = true,
+            )
+            _extensionActions.value = extensionActionStates.values.toList()
+        }
+
+        override fun onTogglePopup(
+            extension: WebExtension,
+            action: WebExtension.Action,
+        ): GeckoResult<GeckoSession> {
+            closeExtensionPopup()
+            val session = GeckoSession().apply {
+                applySessionSettings(this)
+                contentDelegate = object : GeckoSession.ContentDelegate {
+                    override fun onCloseRequest(session: GeckoSession) {
+                        closeExtensionPopup()
+                    }
+                }
+            }
+            ensureSessionOpen(session)
+            popupSession = session
+            popupView?.get()?.setSession(session)
+            _extensionPopupTitle.value = action.title?.takeIf { it.isNotBlank() }
+                ?: extension.metaData?.name
+                ?: extension.id
+            return GeckoResult.fromValue(session)
+        }
+    }
+
     override fun refreshExtensions() {
         runtime.webExtensionController.list().accept(
             { list ->
                 val items = list.orEmpty().filter { it.id != "reader@orbit.browser" }
                 loadedExtensions.clear()
-                items.forEach { loadedExtensions[it.id] = it }
+                items.forEach { ext ->
+                    loadedExtensions[ext.id] = ext
+                    ext.setActionDelegate(extensionActionDelegate)
+                }
+                browserActions.keys.retainAll(loadedExtensions.keys)
+                extensionActionStates.keys.retainAll(loadedExtensions.keys)
+                _extensionActions.value = extensionActionStates.values.toList()
                 _installedExtensions.value = items.map { ext ->
                     val meta = ext.metaData
                     EngineExtension(
@@ -1131,6 +1213,35 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     override fun openExtensionOptions(extensionId: String) {
         val url = loadedExtensions[extensionId]?.metaData?.optionsPageUrl ?: return
         newTab(url)
+    }
+
+    override fun openExtensionPopup(extensionId: String) {
+        val action = browserActions[extensionId]
+        if (action != null) {
+            action.click()
+        } else {
+            openExtensionOptions(extensionId)
+        }
+    }
+
+    override fun closeExtensionPopup() {
+        popupSession?.let { session ->
+            if (session.isOpen) {
+                session.close()
+            }
+        }
+        popupSession = null
+        _extensionPopupTitle.value = null
+    }
+
+    override fun createExtensionPopupView(context: Context): View {
+        val view = GeckoView(context)
+        popupView = WeakReference(view)
+        popupSession?.let { session ->
+            ensureSessionOpen(session)
+            view.setSession(session)
+        }
+        return view
     }
 
     override fun updateAllExtensions() {
@@ -1378,6 +1489,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         tabs.clear()
         activeTabId = null
         attachedView = null
+        closeExtensionPopup()
+        popupView = null
         promptQueue.clear()
         _activePrompt.value = null
         _androidPermissionRequest.value = null

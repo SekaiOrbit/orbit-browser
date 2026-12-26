@@ -193,6 +193,8 @@ fun BrowserApp(
     val readerArticle by engineAdapter.readerArticle.collectAsState()
     val installedExtensions by engineAdapter.installedExtensions.collectAsState()
     val extensionInstallPrompt by engineAdapter.extensionInstallPrompt.collectAsState()
+    val extensionActions by engineAdapter.extensionActions.collectAsState()
+    val extensionPopupTitle by engineAdapter.extensionPopupTitle.collectAsState()
     val downloads by downloadRepository.downloads.collectAsState()
     val admTasks by admDownloadManager.tasks.collectAsState()
     val admConfig by admDownloadManager.config.collectAsState()
@@ -736,6 +738,11 @@ fun BrowserApp(
                                 downloadsCount = downloads.size,
                                 capturedMediaCount = capturedMedia.size,
                                 installedExtensions = installedExtensions,
+                                extensionActions = extensionActions,
+                                onOpenExtensionPopup = { id ->
+                                    activeSheet = null
+                                    engineAdapter.openExtensionPopup(id)
+                                },
                                 onBack = {
                                     engineAdapter.goBack()
                                     activeSheet = null
@@ -1447,6 +1454,45 @@ fun BrowserApp(
                             engineAdapter.clearContextMenuRequest()
                         },
                     )
+                }
+            }
+
+            extensionPopupTitle?.let { popupTitle ->
+                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = { engineAdapter.closeExtensionPopup() },
+                    sheetState = sheetState,
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = popupTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { engineAdapter.closeExtensionPopup() }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Close extension popup",
+                                )
+                            }
+                        }
+                        HorizontalDivider()
+                        AndroidView(
+                            factory = { ctx -> engineAdapter.createExtensionPopupView(ctx) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(480.dp),
+                        )
+                    }
                 }
             }
             }

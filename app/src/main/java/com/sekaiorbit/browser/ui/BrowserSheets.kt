@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -99,6 +100,7 @@ import com.sekaiorbit.browser.data.HistoryItem
 import com.sekaiorbit.browser.data.OrbitProfile
 import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineExtension
+import com.sekaiorbit.browser.engine.EngineExtensionAction
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.engine.EngineTabsState
 import com.sekaiorbit.browser.security.UrlInputResolver
@@ -320,6 +322,8 @@ fun OverflowMenuSheetContent(
     downloadsCount: Int,
     capturedMediaCount: Int,
     installedExtensions: List<EngineExtension>,
+    extensionActions: List<EngineExtensionAction> = emptyList(),
+    onOpenExtensionPopup: (String) -> Unit = {},
     onBack: () -> Unit,
     onForward: () -> Unit,
     onReload: () -> Unit,
@@ -548,16 +552,89 @@ fun OverflowMenuSheetContent(
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
 
-        // Bottom settings shortcuts
+        // Extensions strip
+        val enabledExtensions = installedExtensions.filter { it.enabled }
         if (installedExtensions.isNotEmpty()) {
-            ListItem(
-                leadingContent = { Icon(Icons.Filled.Extension, contentDescription = null) },
-                headlineContent = { Text("Installed Extensions (${installedExtensions.size})") },
-                supportingContent = {
-                    Text(installedExtensions.joinToString(", ") { it.name })
-                },
-                modifier = Modifier.clickable(onClick = onOpenExtensions),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Extensions",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp),
+                ) {
+                    items(enabledExtensions, key = { it.id }) { ext ->
+                        val badgeText = extensionActions
+                            .firstOrNull { it.extensionId == ext.id }
+                            ?.badgeText
+                            ?.takeIf { it.isNotBlank() }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.clickable { onOpenExtensionPopup(ext.id) },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Extension,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = ext.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (badgeText != null) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                    ) {
+                                        Text(
+                                            text = badgeText,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item(key = "manage_extensions") {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.clickable(onClick = onOpenExtensions),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Settings,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                                Text(
+                                    text = "Manage",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
         ListItem(
             leadingContent = { Icon(Icons.Filled.Palette, contentDescription = null) },

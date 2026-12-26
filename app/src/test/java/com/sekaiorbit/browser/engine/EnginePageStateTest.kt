@@ -115,6 +115,10 @@ class EnginePageStateTest {
                 MutableStateFlow<List<EngineExtension>>(emptyList()).asStateFlow()
             override val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?> =
                 MutableStateFlow<EngineExtensionInstallPrompt?>(null).asStateFlow()
+            override val extensionActions: StateFlow<List<EngineExtensionAction>> =
+                MutableStateFlow<List<EngineExtensionAction>>(emptyList()).asStateFlow()
+            override val extensionPopupTitle: StateFlow<String?> =
+                MutableStateFlow<String?>(null).asStateFlow()
 
             override fun extractReaderArticle() = Unit
 
@@ -131,6 +135,14 @@ class EnginePageStateTest {
             override fun uninstallExtension(id: String) = Unit
 
             override fun openExtensionOptions(extensionId: String) = Unit
+
+            override fun openExtensionPopup(extensionId: String) = Unit
+
+            override fun closeExtensionPopup() = Unit
+
+            override fun createExtensionPopupView(context: Context): View {
+                throw UnsupportedOperationException("Not needed for state test")
+            }
 
             override fun updateAllExtensions() = Unit
 
@@ -316,5 +328,26 @@ class EnginePageStateTest {
             classifyCapturedMedia("https://cdn.example.com/subs/en.vtt", "text/vtt"),
         )
         assertNull(classifyCapturedMedia("https://cdn.example.com/index.html", "text/html"))
+    }
+
+    @Test
+    fun engineExtensionAction_defaultsAndFields() {
+        val browserAction = EngineExtensionAction(
+            extensionId = "ublock@example.org",
+            title = "uBlock Origin",
+        )
+        assertEquals("ublock@example.org", browserAction.extensionId)
+        assertEquals("uBlock Origin", browserAction.title)
+        assertNull(browserAction.badgeText)
+        assertFalse(browserAction.isPageAction)
+
+        val pageAction = EngineExtensionAction(
+            extensionId = "reader-helper@example.org",
+            title = "Reader Helper",
+            badgeText = "3",
+            isPageAction = true,
+        )
+        assertEquals("3", pageAction.badgeText)
+        assertTrue(pageAction.isPageAction)
     }
 }
