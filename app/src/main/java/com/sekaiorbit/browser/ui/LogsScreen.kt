@@ -146,73 +146,83 @@ fun LogsScreenContent(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     Text(
                         text = "${filteredLogs.size} / ${allLogs.size} lines",
                         style = MaterialTheme.typography.titleSmall,
                         fontFamily = FontFamily.Monospace,
                     )
                     Text(
-                        text = if (autoScroll) "Live tailing • Logcat + App" else "Paused • Logcat + App",
+                        text = if (autoScroll) "Live • Logcat + App" else "Paused • Logcat + App",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = { wrapLines = !wrapLines }) {
-                    Icon(
-                        imageVector = Icons.Filled.WrapText,
-                        contentDescription = if (wrapLines) "Switch to horizontal scroll" else "Wrap lines",
-                        tint = if (wrapLines) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { autoScroll = !autoScroll }) {
-                    Icon(
-                        imageVector = if (autoScroll) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (autoScroll) "Pause live scroll" else "Resume live scroll",
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        cm?.setPrimaryClip(ClipData.newPlainText("Orbit Logs", OrbitLogger.exportText(exportHeader)))
-                        statusMessage = "Copied ${allLogs.size} log lines"
-                    },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copy logs")
-                }
-                IconButton(
-                    onClick = {
-                        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-                        exportLauncher.launch("orbit-logs-$stamp.txt")
-                    },
-                ) {
-                    Icon(Icons.Filled.Download, contentDescription = "Export .txt")
-                }
-                IconButton(
-                    onClick = {
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "Orbit Browser Logs")
-                            putExtra(Intent.EXTRA_TEXT, OrbitLogger.exportText(exportHeader))
-                        }
-                        context.startActivity(Intent.createChooser(shareIntent, "Share logs"))
-                    },
-                ) {
-                    Icon(Icons.Filled.Share, contentDescription = "Share logs")
-                }
-                IconButton(
-                    onClick = {
-                        OrbitLogger.clear()
-                        statusMessage = "Logs cleared"
-                    },
-                ) {
-                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Clear logs")
+                    IconButton(onClick = { wrapLines = !wrapLines }) {
+                        Icon(
+                            imageVector = Icons.Filled.WrapText,
+                            contentDescription = if (wrapLines) "Switch to horizontal scroll" else "Wrap lines",
+                            tint = if (wrapLines) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { autoScroll = !autoScroll }) {
+                        Icon(
+                            imageVector = if (autoScroll) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (autoScroll) "Pause live scroll" else "Resume live scroll",
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cm?.setPrimaryClip(ClipData.newPlainText("Orbit Logs", OrbitLogger.exportText(exportHeader)))
+                            statusMessage = "Copied ${allLogs.size} log lines"
+                        },
+                    ) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = "Copy logs")
+                    }
+                    IconButton(
+                        onClick = {
+                            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                            exportLauncher.launch("orbit-logs-$stamp.txt")
+                        },
+                    ) {
+                        Icon(Icons.Filled.Download, contentDescription = "Export .txt")
+                    }
+                    IconButton(
+                        onClick = {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Orbit Browser Logs")
+                                putExtra(Intent.EXTRA_TEXT, OrbitLogger.exportText(exportHeader))
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "Share logs"))
+                        },
+                    ) {
+                        Icon(Icons.Filled.Share, contentDescription = "Share logs")
+                    }
+                    IconButton(
+                        onClick = {
+                            OrbitLogger.clear()
+                            statusMessage = "Logs cleared"
+                        },
+                    ) {
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Clear logs")
+                    }
                 }
             }
         }

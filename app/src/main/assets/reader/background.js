@@ -13,6 +13,7 @@
   const SECOND_LEVEL_TLDS = new Set(["co", "com", "org", "net", "gov", "edu", "ac"]);
   const STANDARD_SKIP_TYPES = new Set(["media", "font", "stylesheet", "websocket"]);
   const NATIVE_CHECK_TYPES = new Set(["script", "xmlhttprequest", "sub_frame", "image", "ping", "beacon"]);
+  const YT_AD_URL_PATTERN = /(\/pagead\/|\/api\/stats\/ads|\/get_midroll_info|\/ptracking|[?&]oad=|[?&]adformat=)/i;
 
   function extractHost(rawUrl) {
     if (!rawUrl) return "";
@@ -95,6 +96,22 @@
 
         const sourceUrl = details.documentUrl || details.originUrl || "";
         const reqHost = extractHost(details.url);
+        if (
+          (reqHost.endsWith("youtube.com") || reqHost.endsWith("googlevideo.com")) &&
+          YT_AD_URL_PATTERN.test(details.url)
+        ) {
+          if (port) {
+            try {
+              port.postMessage({
+                action: "adblockBlocked",
+                type: reqType,
+                url: details.url,
+                sourceUrl: sourceUrl,
+              });
+            } catch (_) {}
+          }
+          return { cancel: true };
+        }
         if (!adblockAggressive) {
           if (!sourceUrl || STANDARD_SKIP_TYPES.has(reqType)) {
             return {};
@@ -138,6 +155,15 @@
       { urls: ["<all_urls>"] },
       ["blocking"]
     );
+  }
+
+  if (browser.runtime && browser.runtime.onMessage) {
+    browser.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === "orbitGetAdblockState") {
+        return Promise.resolve({ adblockEnabled: adblockEnabled });
+      }
+      return undefined;
+    });
   }
 
   connect();

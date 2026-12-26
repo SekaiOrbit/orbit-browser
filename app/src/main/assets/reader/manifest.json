@@ -22,6 +22,11 @@
       "matches": ["http://*/*", "https://*/*"],
       "js": ["reader.js", "video.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": ["youtube_adblock.js"],
+      "run_at": "document_start"
     }
   ]
 }

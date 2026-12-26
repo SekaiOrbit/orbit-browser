@@ -302,3 +302,11 @@ Entry format:
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify `m.youtube.com` loads in 1-2s with Brave Standard Ad Blocker enabled and check Logcat + App logs in Live Logs & Diagnostics.
+
+
+## 2026-12-26, Antigravity, Fix Live Logs header layout, filter noisy logcat tags & block YouTube video ads
+- What changed: fixed `LogsScreen.kt` top bar layout (split line-count/status and the 6 action buttons into 2 rows so text never squishes vertically); filtered noisy Android SurfaceView/OEM `logcat` tags in `OrbitLogger.kt`; added synchronous YouTube ad-URL blocking in `background.js` plus `youtube_adblock.js` content script (`manifest.json`) to hide YouTube promoted/overlay ads and auto-skip `.ad-showing` video ads when Brave Ad Blocker is enabled.
+- Files: app/src/main/java/com/sekaiorbit/browser/ui/LogsScreen.kt, app/src/main/java/com/sekaiorbit/browser/data/OrbitLogger.kt, app/src/main/assets/reader/youtube_adblock.js, app/src/main/assets/reader/manifest.json, app/src/main/assets/reader/background.js, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify Live Logs UI and YouTube ad-free playback on phone.

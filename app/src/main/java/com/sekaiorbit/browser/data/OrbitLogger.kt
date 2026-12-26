@@ -107,7 +107,7 @@ object OrbitLogger {
                     while (true) {
                         val line = reader.readLine() ?: break
                         parseLogcatLine(line)?.let { (level, tag, msg) ->
-                            if (!tag.startsWith("Orbit/")) {
+                            if (!tag.startsWith("Orbit/") && tag !in NOISY_LOGCAT_TAGS) {
                                 log(level, tag, msg, isLogcat = true)
                             }
                         }
@@ -163,6 +163,23 @@ object OrbitLogger {
             }
         }
     }
+
+    private val NOISY_LOGCAT_TAGS = setOf(
+        "HardwareCodecCapability",
+        "BLASTBufferQueue",
+        "SurfaceView",
+        "ViewRootImplExtImpl",
+        "BufferQueueProducer",
+        "BufferQueueConsumer",
+        "OplusScrollToTopManager",
+        "OplusViewDragTouchViewHelper",
+        "OplusDisplayModeManager",
+        "OplusBracketLog",
+        "IJankManager",
+        "GeckoIdleService",
+        "QualityInfo",
+        "Quality",
+    )
 
     private val LOGCAT_TIME_REGEX = Regex("""^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}\s+([VDIWEF])/([^(:]+)(?:\(\s*\d+\))?:\s*(.*)$""")
 }
