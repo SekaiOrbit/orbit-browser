@@ -32,6 +32,24 @@ jobs:
         with:
           gradle-version: "9.9.4"
 
+      - name: Set up Rust & build adblock-rust (arm64-v8a)
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-linux-android
+          cargo test --manifest-path rust/orbit-adblock/Cargo.toml
+          NDK_DIR=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 | sort -V | tail -n1)
+          if [ -z "$NDK_DIR" ]; then
+            echo "Android NDK not found in $ANDROID_HOME/ndk"
+            exit 1
+          fi
+          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android29-clang"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android29-clang"
+          export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+          cargo build --release --target aarch64-linux-android --manifest-path rust/orbit-adblock/Cargo.toml
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          cp rust/orbit-adblock/target/aarch64-linux-android/release/liborbit_adblock.so app/src/main/jniLibs/arm64-v8a/liborbit_adblock.so
+
       - name: Run unit tests (play and full)
         run: gradle testPlayDebugUnitTest testFullDebugUnitTest
 

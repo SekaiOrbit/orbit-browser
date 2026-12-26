@@ -186,6 +186,12 @@ class EnginePageStateTest {
 
             override fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy) = Unit
 
+            override fun setAdblockRules(
+                enabled: Boolean,
+                rules: List<String>,
+                onBlocked: () -> Unit
+            ) = Unit
+
             override fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>) = Unit
 
             override fun printCurrentPage(activityContext: Context) = Unit

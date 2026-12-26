@@ -85,6 +85,10 @@ import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.branding.AppBranding
 import com.sekaiorbit.browser.data.BlockerCategory
+import androidx.compose.material.icons.filled.Shield
+import com.sekaiorbit.browser.data.AdblockFilterList
+import com.sekaiorbit.browser.data.AdblockMode
+import com.sekaiorbit.browser.data.AdblockState
 import com.sekaiorbit.browser.data.BackupSettings
 import com.sekaiorbit.browser.data.BrowserSettings
 import com.sekaiorbit.browser.data.ColorPalette
@@ -103,6 +107,7 @@ enum class SettingsPage {
     LOOK_AND_FEEL,
     ACCESSIBILITY,
     PRIVACY,
+    ADBLOCK,
     WEBSITE_BLOCKER,
     SITE_SETTINGS,
     DOWNLOADS,
@@ -126,11 +131,17 @@ fun SettingsScreen(
     bookmarksCount: Int,
     historyCount: Int,
     downloadsCount: Int,
+    adblockState: AdblockState,
     blockerState: WebsiteBlockerState,
     extensions: List<EngineExtension>,
     engineVersion: String,
     initialPage: SettingsPage = SettingsPage.HUB,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
+    onSetAdblockMode: (AdblockMode) -> Unit,
+    onToggleAdblockList: (AdblockFilterList, Boolean) -> Unit,
+    onDownloadAdblockList: (AdblockFilterList) -> Unit,
+    onAddAdblockCustomRule: (String) -> Boolean,
+    onRemoveAdblockCustomRule: (String) -> Unit,
     onUpdateProfileName: (String) -> Unit,
     onPickProfileAvatarUri: (Uri) -> Unit,
     onClearProfileAvatar: () -> Unit,
@@ -182,6 +193,7 @@ fun SettingsScreen(
         SettingsPage.LOOK_AND_FEEL -> "Look & Feel"
         SettingsPage.ACCESSIBILITY -> "Accessibility"
         SettingsPage.PRIVACY -> "Privacy & Security"
+        SettingsPage.ADBLOCK -> "Ad Blocker"
         SettingsPage.WEBSITE_BLOCKER -> "Website Blocker"
         SettingsPage.SITE_SETTINGS -> "Site Settings"
         SettingsPage.DOWNLOADS -> "Downloads"
@@ -323,6 +335,13 @@ fun SettingsScreen(
                                 )
                                 SettingsCardDivider()
                                 SettingsNavRow(
+                                    icon = Icons.Filled.Shield,
+                                    title = "Ad Blocker",
+                                    subtitle = "${adblockState.mode.label} • ${adblockState.blockedCount} blocked",
+                                    onClick = { currentPage = SettingsPage.ADBLOCK },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
                                     icon = Icons.Filled.Security,
                                     title = "Website Blocker",
                                     subtitle = if (blockerState.enabled) {
@@ -443,6 +462,19 @@ fun SettingsScreen(
                                 onOpenWebsiteBlocker = { currentPage = SettingsPage.WEBSITE_BLOCKER },
                                 onOpenVpnProxy = { currentPage = SettingsPage.VPN_PROXY },
                                 onRequestClearData = onRequestClearData,
+                            )
+                        }
+                    }
+
+                    SettingsPage.ADBLOCK -> {
+                        item {
+                            AdblockSettingsContent(
+                                state = adblockState,
+                                onSetMode = onSetAdblockMode,
+                                onToggleList = onToggleAdblockList,
+                                onDownloadList = onDownloadAdblockList,
+                                onAddCustomRule = onAddAdblockCustomRule,
+                                onRemoveCustomRule = onRemoveAdblockCustomRule,
                             )
                         }
                     }

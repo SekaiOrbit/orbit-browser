@@ -9,6 +9,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.view.View
 import android.webkit.URLUtil
+import com.sekaiorbit.browser.security.BraveAdblockBridge
 import com.sekaiorbit.browser.security.DomainBlocker
 import com.sekaiorbit.browser.security.ExternalLinkValidator
 import com.sekaiorbit.browser.security.OutgoingLinkDecision
@@ -105,6 +106,11 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val loadedExtensions = mutableMapOf<String, WebExtension>()
     private var readerExtension: WebExtension? = null
     private var saverPort: WebExtension.Port? = null
+    private val adblockBridge = BraveAdblockBridge()
+    @Volatile
+    private var adblockEnabled: Boolean = false
+    @Volatile
+    private var onAdblockMatched: (() -> Unit)? = null
     @Volatile
     private var currentDisableImages: Boolean = false
     @Volatile
@@ -181,11 +187,34 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                                     },
                                 )
                                 port.postMessage(
-                                    JSONObject().put("disableImages", currentDisableImages),
+                                    JSONObject()
+                                        .put("disableImages", currentDisableImages)
+                                        .put("adblockEnabled", adblockEnabled),
                                 )
                             }
                         },
                         "orbitSaver",
+                    )
+                    ext.setMessageDelegate(
+                        object : WebExtension.MessageDelegate {
+                            override fun onMessage(
+                                nativeApp: String,
+                                message: Any,
+                                sender: WebExtension.MessageSender,
+                            ): GeckoResult<Any>? {
+                                val obj = message as? JSONObject ?: return null
+                                val url = obj.optString("url")
+                                val sourceUrl = obj.optString("sourceUrl")
+                                val reqType = obj.optString("type", "other")
+                                val blocked = adblockEnabled &&
+                                    adblockBridge.shouldBlock(url, sourceUrl, reqType)
+                                if (blocked) {
+                                    onAdblockMatched?.invoke()
+                                }
+                                return GeckoResult.fromValue(JSONObject().put("block", blocked))
+                            }
+                        },
+                        "orbitAdblock",
                     )
                 }
             }
@@ -351,6 +380,16 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                             updateTabState(tabId) {
                                 it.copy(
                                     loadError = "Blocked by Website Blocker: ${Uri.parse(request.uri).host ?: request.uri}",
+                                    isLoading = false,
+                                )
+                            }
+                            return GeckoResult.fromValue(AllowOrDeny.DENY)
+                        }
+                        if (adblockEnabled && adblockBridge.shouldBlock(request.uri, request.triggerUri.orEmpty(), "main_frame")) {
+                            onAdblockMatched?.invoke()
+                            updateTabState(tabId) {
+                                it.copy(
+                                    loadError = "Blocked by Ad Blocker: ${Uri.parse(request.uri).host ?: request.uri}",
                                     isLoading = false,
                                 )
                             }
@@ -876,6 +915,19 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy) {
         currentSitePolicy = policy
+    }
+
+    override fun setAdblockRules(enabled: Boolean, rules: List<String>, onBlocked: () -> Unit) {
+        adblockEnabled = enabled
+        onAdblockMatched = onBlocked
+        if (enabled && rules.isNotEmpty()) {
+            adblockBridge.rebuildEngine(rules)
+        }
+        saverPort?.postMessage(
+            JSONObject()
+                .put("disableImages", currentDisableImages)
+                .put("adblockEnabled", adblockEnabled),
+        )
     }
 
     override fun refreshExtensions() {

@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.sekaiorbit.browser.data.AdblockRepository
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.data.DownloadRepository
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var browserStorage: BrowserStorage
     private lateinit var websiteBlockerRepository: WebsiteBlockerRepository
     private lateinit var backupRepository: BackupRepository
+    private lateinit var adblockRepository: AdblockRepository
     private var pendingPermissionRequest: AndroidPermissionRequest? = null
     private var pendingFilePickerRequest: FilePickerRequest? = null
 
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
         browserStorage = BrowserStorage(this)
         websiteBlockerRepository = WebsiteBlockerRepository(this)
         backupRepository = BackupRepository(this, browserStorage, websiteBlockerRepository)
+        adblockRepository = AdblockRepository(this)
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             backupRepository.runAutoBackupIfDue()
         }
@@ -126,6 +129,7 @@ class MainActivity : ComponentActivity() {
                 browserStorage = browserStorage,
                 websiteBlockerRepository = websiteBlockerRepository,
                 backupRepository = backupRepository,
+                adblockRepository = adblockRepository,
             )
         }
     }

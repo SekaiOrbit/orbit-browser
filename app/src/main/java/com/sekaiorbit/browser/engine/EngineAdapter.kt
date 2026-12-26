@@ -283,6 +283,9 @@ interface EngineAdapter {
     /** Applies default site permission and content policies to the engine. */
     fun applySitePermissionPolicy(policy: EngineSitePermissionPolicy)
 
+    /** Configures Brave `adblock-rust` filter rules and optional blocked-request callback. */
+    fun setAdblockRules(enabled: Boolean, rules: List<String>, onBlocked: () -> Unit = {})
+
     /** Updates the Website Blocker domain list and enabled flag. */
     fun setDomainBlocklist(enabled: Boolean, blockedDomains: Set<String>)
 

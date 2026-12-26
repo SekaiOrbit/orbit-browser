@@ -114,6 +114,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.sekaiorbit.browser.data.AdblockRepository
 import com.sekaiorbit.browser.data.BackupRepository
 import com.sekaiorbit.browser.data.BrowserStorage
 import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
@@ -158,6 +159,7 @@ fun BrowserApp(
     browserStorage: BrowserStorage,
     websiteBlockerRepository: WebsiteBlockerRepository,
     backupRepository: BackupRepository,
+    adblockRepository: AdblockRepository,
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
@@ -176,6 +178,8 @@ fun BrowserApp(
     val profile by browserStorage.profile.collectAsState()
     val backupSettings by browserStorage.backupSettings.collectAsState()
     val blockerState by websiteBlockerRepository.state.collectAsState()
+    val adblockState by adblockRepository.state.collectAsState()
+    val adblockRules by adblockRepository.compiledRules.collectAsState()
 
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
@@ -227,6 +231,14 @@ fun BrowserApp(
         engineAdapter.setDomainBlocklist(
             enabled = blockerState.enabled,
             blockedDomains = blockerState.activeBlockedDomains,
+        )
+    }
+
+    LaunchedEffect(adblockState.mode, adblockRules) {
+        engineAdapter.setAdblockRules(
+            enabled = adblockState.mode != com.sekaiorbit.browser.data.AdblockMode.OFF,
+            rules = adblockRules,
+            onBlocked = { adblockRepository.incrementBlockedCount() },
         )
     }
 
@@ -776,6 +788,7 @@ fun BrowserApp(
                     bookmarksCount = bookmarks.size,
                     historyCount = history.size,
                     downloadsCount = downloads.size,
+                    adblockState = adblockState,
                     blockerState = blockerState,
                     extensions = installedExtensions,
                     engineVersion = engineAdapter.engineVersion,
@@ -812,6 +825,13 @@ fun BrowserApp(
                             ),
                         )
                     },
+                    onSetAdblockMode = { mode -> adblockRepository.setMode(mode) },
+                    onToggleAdblockList = { list, enabled ->
+                        adblockRepository.toggleFilterList(list, enabled)
+                    },
+                    onDownloadAdblockList = { list -> adblockRepository.downloadFilterList(list) },
+                    onAddAdblockCustomRule = { rule -> adblockRepository.addCustomRule(rule) },
+                    onRemoveAdblockCustomRule = { rule -> adblockRepository.removeCustomRule(rule) },
                     onUpdateProfileName = { name ->
                         browserStorage.updateProfile { it.copy(name = name) }
                     },

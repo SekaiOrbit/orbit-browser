@@ -33,3 +33,7 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Rust build artifacts
+rust/orbit-adblock/target/
+app/src/main/jniLibs/

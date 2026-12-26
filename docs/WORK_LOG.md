@@ -220,4 +220,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: test on phone.
+- Open problems / next step: add Brave Rust adblock (`adblock-rust`) engine and Settings UI.
+
+## 2026-12-26, Antigravity, Brave Rust Ad Blocker (`adblock-rust`) + Settings UI
+- What changed: added `rust/orbit-adblock` crate (`adblock` MPL-2.0 + `jni` MIT/Apache-2.0) with Rust unit tests and JNI bridge (`BraveAdblockBridge.kt`); added `AdblockRepository.kt` (Off/Standard/Aggressive modes, EasyList, EasyPrivacy, Peter Lowe's List, Fanboy's Annoyance List, custom ABP filters, blocked counter) and unit tests (`AdblockRepositoryTest.kt`); created `AdblockScreen.kt` (`SettingsPage.ADBLOCK`); wired `orbitAdblock` native messaging in `background.js`, `GeckoEngineAdapter.kt`, `BrowserApp.kt`, and `MainActivity.kt`; added Rust `aarch64-linux-android` cross-compile step in `.github/workflows/android-ci.yml`; updated `CREDITS.md` and `.gitignore`.
+- Files: CREDITS.md, .gitignore, .github/workflows/android-ci.yml, rust/orbit-adblock/Cargo.toml, rust/orbit-adblock/src/lib.rs, app/src/main/assets/reader/background.js, app/src/main/java/com/sekaiorbit/browser/security/BraveAdblockBridge.kt, app/src/main/java/com/sekaiorbit/browser/data/AdblockRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/AdblockRepositoryTest.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/AdblockScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/MainActivity.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify Rust NDK build & unit tests in CI and test on phone.

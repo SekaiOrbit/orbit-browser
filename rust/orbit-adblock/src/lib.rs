@@ -1,0 +1,113 @@
+use adblock::engine::Engine;
+use adblock::lists::{FilterSet, ParseOptions};
+use adblock::request::Request;
+use jni::objects::{JClass, JObjectArray, JString};
+use jni::sys::{jboolean, jlong, JNI_FALSE, JNI_TRUE};
+use jni::JNIEnv;
+
+#[no_mangle]
+pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_nativeCreateEngine(
+    mut env: JNIEnv,
+    _class: JClass,
+    rules_array: JObjectArray,
+) -> jlong {
+    let len = env.get_array_length(&rules_array).unwrap_or(0);
+    let mut rules = Vec::with_capacity(len.max(0) as usize);
+    for i in 0..len {
+        if let Ok(obj) = env.get_object_array_element(&rules_array, i) {
+            let jstr = JString::from(obj);
+            if let Ok(s) = env.get_string(&jstr) {
+                rules.push(s.to_string_lossy().into_owned());
+            }
+        }
+    }
+
+    let mut filter_set = FilterSet::new(false);
+    filter_set.add_filters(&rules, ParseOptions::default());
+    let engine = Engine::from_filter_set(filter_set, true);
+    Box::into_raw(Box::new(engine)) as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_nativeCheckUrl(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    url: JString,
+    source_url: JString,
+    request_type: JString,
+) -> jboolean {
+    if handle == 0 {
+        return JNI_FALSE;
+    }
+    let engine = unsafe { &*(handle as *const Engine) };
+    let url_str = env
+        .get_string(&url)
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let source_str = env
+        .get_string(&source_url)
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let type_str = env
+        .get_string(&request_type)
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| "other".to_string());
+
+    let Ok(req) = Request::new(&url_str, &source_str, &type_str) else {
+        return JNI_FALSE;
+    };
+    let result = engine.check_network_request(&req);
+    if result.matched && result.exception.is_none() {
+        JNI_TRUE
+    } else {
+        JNI_FALSE
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_nativeDestroyEngine(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle != 0 {
+        unsafe {
+            drop(Box::from_raw(handle as *mut Engine));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blocks_matching_ad_rule_and_respects_exception() {
+        let rules = vec![
+            "||ads.example.com^".to_string(),
+            "@@||ads.example.com/allowed.js^".to_string(),
+        ];
+        let mut filter_set = FilterSet::new(false);
+        filter_set.add_filters(&rules, ParseOptions::default());
+        let engine = Engine::from_filter_set(filter_set, true);
+
+        let blocked = Request::new(
+            "https://ads.example.com/tracker.js",
+            "https://news.example.org/",
+            "script",
+        )
+        .unwrap();
+        let res_blocked = engine.check_network_request(&blocked);
+        assert!(res_blocked.matched && res_blocked.exception.is_none());
+
+        let allowed = Request::new(
+            "https://ads.example.com/allowed.js",
+            "https://news.example.org/",
+            "script",
+        )
+        .unwrap();
+        let res_allowed = engine.check_network_request(&allowed);
+        assert!(res_allowed.exception.is_some());
+    }
+}
