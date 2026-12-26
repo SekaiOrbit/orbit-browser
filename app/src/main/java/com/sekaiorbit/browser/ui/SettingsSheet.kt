@@ -218,13 +218,13 @@ fun SettingsScreen(
             ) {
                 when (currentPage) {
                     SettingsPage.HUB -> {
-                        item { SettingsSectionHeader("General") }
+                        item { SettingsSectionHeader("Browsing & Appearance") }
                         item {
                             SettingsCardGroup {
                                 SettingsNavRow(
                                     icon = Icons.Filled.Explore,
                                     title = "Browser",
-                                    subtitle = "Search engine, home page, toolbar position",
+                                    subtitle = "Default search engine (${settings.searchEngine.label}), home page",
                                     onClick = { currentPage = SettingsPage.BROWSER },
                                 )
                                 SettingsCardDivider()
@@ -238,7 +238,7 @@ fun SettingsScreen(
                                 SettingsNavRow(
                                     icon = Icons.Filled.Palette,
                                     title = "Look & Feel",
-                                    subtitle = "Theme, dynamic color, AMOLED black, compact bar",
+                                    subtitle = "Theme, color palette, AMOLED black, toolbar layout",
                                     onClick = { currentPage = SettingsPage.LOOK_AND_FEEL },
                                 )
                                 SettingsCardDivider()
@@ -248,21 +248,40 @@ fun SettingsScreen(
                                     subtitle = "Text size, automatic font sizing, zoom",
                                     onClick = { currentPage = SettingsPage.ACCESSIBILITY },
                                 )
-                                SettingsCardDivider()
+                            }
+                        }
+
+                        item { SettingsSectionHeader("Tools & Media") }
+                        item {
+                            SettingsCardGroup {
                                 SettingsNavRow(
                                     icon = Icons.Filled.Extension,
                                     title = "Extensions",
                                     subtitle = if (extensions.isEmpty()) {
-                                        "Install signed Firefox add-ons"
+                                        "Signed Firefox add-ons & Developer Mode"
                                     } else {
                                         "${extensions.size} installed"
                                     },
                                     onClick = { currentPage = SettingsPage.EXTENSIONS },
                                 )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.PlayCircle,
+                                    title = "Video Player",
+                                    subtitle = "Fullscreen gestures, 2x hold speed, auto Picture-in-Picture",
+                                    onClick = { currentPage = SettingsPage.VIDEO_PLAYER },
+                                )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Translate,
+                                    title = "Translations",
+                                    subtitle = "On-device page translation & target language",
+                                    onClick = { currentPage = SettingsPage.TRANSLATIONS },
+                                )
                             }
                         }
 
-                        item { SettingsSectionHeader("Protection") }
+                        item { SettingsSectionHeader("Privacy, Security & Network") }
                         item {
                             SettingsCardGroup {
                                 SettingsNavRow(
@@ -289,29 +308,40 @@ fun SettingsScreen(
                                     subtitle = "JavaScript, desktop mode, site permissions",
                                     onClick = { currentPage = SettingsPage.SITE_SETTINGS },
                                 )
+                                SettingsCardDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Filled.Lock,
+                                    title = "VPN & Proxy",
+                                    subtitle = if (settings.proxyEnabled && settings.proxyHost.isNotBlank()) {
+                                        "${settings.proxyType}: ${settings.proxyHost}:${settings.proxyPort}"
+                                    } else {
+                                        "Manual proxy & provider extensions"
+                                    },
+                                    onClick = { currentPage = SettingsPage.VPN_PROXY },
+                                )
                             }
                         }
 
-                        item { SettingsSectionHeader("Downloads & data") }
+                        item { SettingsSectionHeader("Downloads & Data") }
                         item {
                             SettingsCardGroup {
                                 SettingsNavRow(
                                     icon = Icons.Filled.Download,
                                     title = "Downloads",
-                                    subtitle = "Download folder and behavior",
+                                    subtitle = "Folder, quick download, Wi-Fi only, categorization",
                                     onClick = { currentPage = SettingsPage.DOWNLOADS },
                                 )
                                 SettingsCardDivider()
                                 SettingsNavRow(
                                     icon = Icons.Filled.Speed,
                                     title = "Data Saver",
-                                    subtitle = "Bandwidth and media controls",
+                                    subtitle = "Block images and autoplay to save mobile data",
                                     onClick = { currentPage = SettingsPage.DATA_SAVER },
                                 )
                             }
                         }
 
-                        item { SettingsSectionHeader("Advanced") }
+                        item { SettingsSectionHeader("About") }
                         item {
                             SettingsCardGroup {
                                 SettingsNavRow(
@@ -328,11 +358,7 @@ fun SettingsScreen(
                         item {
                             BrowserSettingsPage(
                                 settings = settings,
-                                extensionsCount = extensions.size,
                                 onUpdateSettings = onUpdateSettings,
-                                onOpenExtensions = { currentPage = SettingsPage.EXTENSIONS },
-                                onOpenVideoPlayer = { currentPage = SettingsPage.VIDEO_PLAYER },
-                                onOpenTranslations = { currentPage = SettingsPage.TRANSLATIONS },
                             )
                         }
                     }
@@ -609,11 +635,7 @@ private fun HomepageSettingsPage(
 @Composable
 private fun BrowserSettingsPage(
     settings: BrowserSettings,
-    extensionsCount: Int,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
-    onOpenExtensions: () -> Unit,
-    onOpenVideoPlayer: () -> Unit,
-    onOpenTranslations: () -> Unit,
 ) {
     var homeInput by remember(settings.homePageUrl) { mutableStateOf(settings.homePageUrl) }
     var savedFeedback by remember { mutableStateOf(false) }
@@ -689,55 +711,6 @@ private fun BrowserSettingsPage(
                 }
             }
         }
-
-        SettingsSectionHeader("Address Bar Position")
-        SettingsCardGroup {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = !settings.toolbarAtBottom,
-                    onClick = { onUpdateSettings { it.copy(toolbarAtBottom = false) } },
-                    label = { Text("Top") },
-                )
-                FilterChip(
-                    selected = settings.toolbarAtBottom,
-                    onClick = { onUpdateSettings { it.copy(toolbarAtBottom = true) } },
-                    label = { Text("Bottom") },
-                )
-            }
-        }
-
-        SettingsSectionHeader("Tools")
-        SettingsCardGroup {
-            SettingsNavRow(
-                icon = Icons.Filled.PlayCircle,
-                title = "Video player",
-                subtitle = "Double-tap seek, 2x hold speed, and auto Picture-in-Picture",
-                onClick = onOpenVideoPlayer,
-            )
-            SettingsCardDivider()
-            SettingsNavRow(
-                icon = Icons.Filled.Translate,
-                title = "Translations",
-                subtitle = "Translate web pages on your device",
-                onClick = onOpenTranslations,
-            )
-            SettingsCardDivider()
-            SettingsNavRow(
-                icon = Icons.Filled.Extension,
-                title = "Extensions",
-                subtitle = if (extensionsCount == 0) {
-                    "Signed Firefox add-ons & Developer Mode"
-                } else {
-                    "$extensionsCount installed"
-                },
-                onClick = onOpenExtensions,
-            )
-        }
     }
 }
 
@@ -769,7 +742,41 @@ private fun LookAndFeelSettingsPage(
             }
         }
 
-        SettingsSectionHeader("Colors & Toolbar")
+        SettingsSectionHeader("Toolbar Layout")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Address bar position", style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = !settings.toolbarAtBottom,
+                        onClick = { onUpdateSettings { it.copy(toolbarAtBottom = false) } },
+                        label = { Text("Top") },
+                    )
+                    FilterChip(
+                        selected = settings.toolbarAtBottom,
+                        onClick = { onUpdateSettings { it.copy(toolbarAtBottom = true) } },
+                        label = { Text("Bottom") },
+                    )
+                }
+            }
+            SettingsCardDivider()
+            SettingsSwitchRow(
+                icon = Icons.Filled.Home,
+                title = "Compact Toolbar",
+                subtitle = "Hide Reload/Stop button for a minimal bar",
+                checked = settings.compactToolbar,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(compactToolbar = checked) }
+                },
+            )
+        }
+
+        SettingsSectionHeader("Colors")
         SettingsCardGroup {
             SettingsSwitchRow(
                 icon = Icons.Filled.Palette,
@@ -788,16 +795,6 @@ private fun LookAndFeelSettingsPage(
                 checked = settings.amoledDark,
                 onCheckedChange = { checked ->
                     onUpdateSettings { it.copy(amoledDark = checked) }
-                },
-            )
-            SettingsCardDivider()
-            SettingsSwitchRow(
-                icon = Icons.Filled.Home,
-                title = "Compact Toolbar",
-                subtitle = "Hide Reload/Stop button for a minimal bar",
-                checked = settings.compactToolbar,
-                onCheckedChange = { checked ->
-                    onUpdateSettings { it.copy(compactToolbar = checked) }
                 },
             )
         }
