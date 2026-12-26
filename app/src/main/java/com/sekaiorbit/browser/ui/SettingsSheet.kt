@@ -676,7 +676,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            }
+        }
         }
     }
 }
@@ -807,8 +807,6 @@ private fun HomepageSettingsPage(
                 },
             )
         }
-            }
-        }
     }
 }
 
@@ -890,8 +888,6 @@ private fun BrowserSettingsPage(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-            }
-        }
             }
         }
     }
@@ -1000,8 +996,6 @@ private fun LookAndFeelSettingsPage(
                 }
             }
         }
-            }
-        }
     }
 }
 
@@ -1099,8 +1093,6 @@ private fun PrivacySettingsPage(
                 onClick = onOpenVpnProxy,
             )
         }
-            }
-        }
     }
 }
 
@@ -1161,8 +1153,6 @@ private fun VideoPlayerSettingsPage(
                     onUpdateSettings { it.copy(videoHoldSpeed2x = checked) }
                 },
             )
-        }
-            }
         }
     }
 }
@@ -1252,8 +1242,6 @@ private fun TranslationsSettingsPage(
                 }
             }
         }
-            }
-        }
     }
 }
 
@@ -1329,8 +1317,6 @@ private fun AccessibilitySettingsPage(
                     onUpdateSettings { it.copy(forceZoom = checked) }
                 },
             )
-        }
-            }
         }
     }
 }
@@ -1638,8 +1624,6 @@ private fun DownloadsSettingsPage(
                 },
             )
         }
-            }
-        }
     }
 }
 
@@ -1680,8 +1664,6 @@ private fun DataSaverSettingsPage(
                     onUpdateSettings { it.copy(disableAutoplay = checked) }
                 },
             )
-        }
-            }
         }
     }
 }
@@ -1733,8 +1715,6 @@ private fun AboutSettingsPage(engineVersion: String) {
                 )
             }
         }
-            }
-        }
     }
 }
 
@@ -1784,8 +1764,6 @@ private fun SettingsIconBox(icon: ImageVector) {
                 modifier = Modifier.size(20.dp),
             )
         }
-            }
-        }
     }
 }
 
@@ -1812,8 +1790,6 @@ private fun SettingsNavRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-            }
         }
     }
 }
@@ -1874,8 +1850,6 @@ private fun SettingsInfoRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-            }
         }
     }
 }
