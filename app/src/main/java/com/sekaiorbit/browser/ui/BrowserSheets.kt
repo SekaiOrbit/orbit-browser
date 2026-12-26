@@ -1,18 +1,23 @@
 package com.sekaiorbit.browser.ui
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,20 +27,38 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,20 +77,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sekaiorbit.browser.R
 import com.sekaiorbit.browser.data.BookmarkItem
 import com.sekaiorbit.browser.data.DownloadEntry
 import com.sekaiorbit.browser.data.HistoryItem
+import com.sekaiorbit.browser.data.OrbitProfile
 import com.sekaiorbit.browser.engine.EngineContextMenuRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.engine.EngineTabsState
 import com.sekaiorbit.browser.security.UrlInputResolver
+import java.io.File
 import kotlin.math.abs
 
 /**
@@ -274,6 +306,13 @@ fun OverflowMenuSheetContent(
     isLoading: Boolean,
     isBookmarked: Boolean,
     stripTrackingParams: Boolean,
+    profile: OrbitProfile,
+    autoBackupEnabled: Boolean,
+    vpnProxyEnabled: Boolean,
+    dataSaverEnabled: Boolean,
+    adblockEnabled: Boolean,
+    adblockBlockedCount: Long,
+    darkThemeEnabled: Boolean,
     bookmarksCount: Int,
     historyCount: Int,
     downloadsCount: Int,
@@ -282,6 +321,10 @@ fun OverflowMenuSheetContent(
     onReload: () -> Unit,
     onStop: () -> Unit,
     onToggleBookmark: () -> Unit,
+    onToggleVpnProxy: () -> Unit,
+    onToggleDataSaver: () -> Unit,
+    onToggleAdblock: () -> Unit,
+    onToggleDarkTheme: () -> Unit,
     onOpenFindInPage: () -> Unit,
     onOpenReaderMode: () -> Unit,
     onOpenTranslate: () -> Unit,
@@ -291,67 +334,52 @@ fun OverflowMenuSheetContent(
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenExtensions: () -> Unit,
+    onOpenPrivateTab: () -> Unit,
+    onOpenAppearance: () -> Unit,
+    onOpenBackupRestore: () -> Unit,
+    onOpenAdblockers: () -> Unit,
     onClearBrowsingData: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
+    val avatarBitmap = remember(profile.avatarPath) {
+        profile.avatarPath?.takeIf { it.isNotBlank() && File(it).exists() }?.let {
+            BitmapFactory.decodeFile(it)?.asImageBitmap()
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(
-                enabled = canGoBack,
-                onClick = onBack,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                )
+            IconButton(enabled = canGoBack, onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-
-            IconButton(
-                enabled = canGoForward,
-                onClick = onForward,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Forward",
-                )
+            IconButton(enabled = canGoForward, onClick = onForward) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Forward")
             }
-
-            IconButton(
-                onClick = if (isLoading) onStop else onReload,
-            ) {
+            IconButton(onClick = if (isLoading) onStop else onReload) {
                 Icon(
                     imageVector = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
                     contentDescription = if (isLoading) "Stop" else "Reload",
                 )
             }
-
-            IconButton(
-                enabled = currentUrl.isNotBlank(),
-                onClick = onToggleBookmark,
-            ) {
+            IconButton(enabled = currentUrl.isNotBlank(), onClick = onToggleBookmark) {
                 Icon(
                     imageVector = Icons.Filled.Star,
                     contentDescription = if (isBookmarked) "Remove bookmark" else "Add bookmark",
-                    tint = if (isBookmarked) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        LocalContentColor.current
-                    },
+                    tint = if (isBookmarked) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                 )
             }
-
             IconButton(
                 enabled = currentUrl.isNotBlank(),
                 onClick = {
@@ -367,59 +395,262 @@ fun OverflowMenuSheetContent(
                     context.startActivity(Intent.createChooser(shareIntent, "Share link"))
                 },
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Share,
-                    contentDescription = "Share",
-                )
+                Icon(Icons.Filled.Share, contentDescription = "Share")
             }
         }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        // Orbit Profile card
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape),
+                ) {
+                    if (avatarBitmap != null) {
+                        Image(
+                            bitmap = avatarBitmap,
+                            contentDescription = "Profile avatar",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = R.drawable.orbit_logo),
+                            contentDescription = "Orbit logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = profile.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "LV ${profile.level} • ${profile.activeMinutes}m active",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier.clickable(onClick = onOpenBackupRestore),
+                    ) {
+                        Text(
+                            text = if (autoBackupEnabled) "Auto backup on" else "Backup off",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+                IconButton(onClick = onClearBrowsingData) {
+                    Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear browsing data")
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                }
+            }
+        }
 
+        // 4 Circular quick-toggle tiles
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            SheetQuickToggleCircle(
+                icon = Icons.Filled.Lock,
+                label = "VPN",
+                active = vpnProxyEnabled,
+                onClick = onToggleVpnProxy,
+            )
+            SheetQuickToggleCircle(
+                icon = Icons.Filled.Speed,
+                label = "Data Saver",
+                active = dataSaverEnabled,
+                onClick = onToggleDataSaver,
+            )
+            SheetQuickToggleCircle(
+                icon = Icons.Filled.Shield,
+                label = "Ad Blocker",
+                active = adblockEnabled,
+                onClick = onToggleAdblock,
+            )
+            SheetQuickToggleCircle(
+                icon = Icons.Filled.WbSunny,
+                label = "Dark mode",
+                active = darkThemeEnabled,
+                onClick = onToggleDarkTheme,
+            )
+        }
+
+        // 2-column action grid
+        val gridRows = listOf(
+            Triple(Icons.Filled.Bookmark, "Bookmarks ($bookmarksCount)", onOpenBookmarks) to
+                Triple(Icons.Filled.Download, "Downloads ($downloadsCount)", onOpenDownloads),
+            Triple(Icons.Filled.History, "History ($historyCount)", onOpenHistory) to
+                Triple(Icons.Filled.Explore, "Reader Mode", onOpenReaderMode),
+            Triple(Icons.Filled.Search, "Find in page", onOpenFindInPage) to
+                Triple(Icons.Filled.Translate, "Translate", onOpenTranslate),
+            Triple(Icons.Filled.Extension, "Extensions", onOpenExtensions) to
+                Triple(Icons.Filled.VisibilityOff, "Private tab", onOpenPrivateTab),
+            Triple(Icons.Filled.LinkOff, "Copy clean link", onCopyCleanLink) to
+                Triple(Icons.Filled.Share, "Print / PDF", onPrintPage),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            gridRows.forEach { (left, right) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SheetGridActionTile(
+                        icon = left.first,
+                        label = left.second,
+                        onClick = left.third,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SheetGridActionTile(
+                        icon = right.first,
+                        label = right.second,
+                        onClick = right.third,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+
+        // Bottom settings shortcuts
         ListItem(
-            headlineContent = { Text("Find in page") },
-            modifier = Modifier.clickable(onClick = onOpenFindInPage),
+            leadingContent = { Icon(Icons.Filled.Palette, contentDescription = null) },
+            headlineContent = { Text("Appearance") },
+            supportingContent = { Text("Theme, palette, toolbar layout") },
+            modifier = Modifier.clickable(onClick = onOpenAppearance),
         )
         ListItem(
-            headlineContent = { Text("Reader Mode") },
-            modifier = Modifier.clickable(onClick = onOpenReaderMode),
+            leadingContent = { Icon(Icons.Filled.CloudUpload, contentDescription = null) },
+            headlineContent = { Text("Backup and restore") },
+            supportingContent = { Text("Export, restore, and auto backup") },
+            modifier = Modifier.clickable(onClick = onOpenBackupRestore),
         )
         ListItem(
-            headlineContent = { Text("Translate page") },
-            modifier = Modifier.clickable(onClick = onOpenTranslate),
+            leadingContent = { Icon(Icons.Filled.Shield, contentDescription = null) },
+            headlineContent = { Text("Ad Blocker & Blockers") },
+            supportingContent = { Text("$adblockBlockedCount ads & trackers blocked") },
+            modifier = Modifier.clickable(onClick = onOpenAdblockers),
         )
         ListItem(
-            headlineContent = { Text("Copy clean link") },
-            modifier = Modifier.clickable(onClick = onCopyCleanLink),
-        )
-        ListItem(
-            headlineContent = { Text("Print / Save as PDF") },
-            modifier = Modifier.clickable(onClick = onPrintPage),
-        )
-        ListItem(
-            headlineContent = { Text("Bookmarks ($bookmarksCount)") },
-            modifier = Modifier.clickable(onClick = onOpenBookmarks),
-        )
-        ListItem(
-            headlineContent = { Text("History ($historyCount)") },
-            modifier = Modifier.clickable(onClick = onOpenHistory),
-        )
-        ListItem(
-            headlineContent = { Text("Downloads ($downloadsCount)") },
-            modifier = Modifier.clickable(onClick = onOpenDownloads),
-        )
-        ListItem(
-            headlineContent = { Text("Extensions") },
-            modifier = Modifier.clickable(onClick = onOpenExtensions),
-        )
-        ListItem(
-            headlineContent = { Text("Clear browsing data") },
-            modifier = Modifier.clickable(onClick = onClearBrowsingData),
-        )
-        ListItem(
+            leadingContent = { Icon(Icons.Filled.Settings, contentDescription = null) },
             headlineContent = { Text("Settings & About") },
+            supportingContent = { Text("All preferences & GeckoView info") },
             modifier = Modifier.clickable(onClick = onOpenSettings),
         )
+    }
+}
+
+@Composable
+private fun SheetQuickToggleCircle(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (active) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            modifier = Modifier.size(52.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (active) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+        )
+        Text(
+            text = if (active) "On" else "Off",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (active) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+@Composable
+private fun SheetGridActionTile(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.height(52.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

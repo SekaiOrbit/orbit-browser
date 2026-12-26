@@ -234,4 +234,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
+- Open problems / next step: redesign overflow menu bottom sheet with profile card, circular quick-toggles, and 2-column action grid.
+
+## 2026-12-26, Antigravity, Modern Overflow Menu bottom sheet redesign
+- What changed: redesigned `OverflowMenuSheetContent` in `BrowserSheets.kt` and wired in `BrowserApp.kt` with the Orbit Profile header card (avatar, level, backup chip, clear data & settings icons), 4 circular quick-toggle pills (VPN, Data Saver, Ad Blocker, Dark mode), a 2-column rounded action tile grid (Bookmarks, Downloads, History, Reader Mode, Find in page, Translate, Extensions, Private tab, Copy clean link, Print/PDF), and bottom settings shortcuts (Appearance, Backup & restore, Ad Blocker & Blockers, Settings & About).
+- Files: app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
 - Open problems / next step: test on phone.

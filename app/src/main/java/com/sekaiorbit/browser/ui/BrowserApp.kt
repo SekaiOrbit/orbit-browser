@@ -612,6 +612,13 @@ fun BrowserApp(
                                 isLoading = pageState.isLoading,
                                 isBookmarked = isBookmarked,
                                 stripTrackingParams = settings.stripTrackingParams,
+                                profile = profile,
+                                autoBackupEnabled = backupSettings.autoBackupEnabled,
+                                vpnProxyEnabled = settings.proxyEnabled,
+                                dataSaverEnabled = settings.dataSaver,
+                                adblockEnabled = adblockState.mode != com.sekaiorbit.browser.data.AdblockMode.OFF,
+                                adblockBlockedCount = adblockState.blockedCount,
+                                darkThemeEnabled = darkTheme,
                                 bookmarksCount = bookmarks.size,
                                 historyCount = history.size,
                                 downloadsCount = downloads.size,
@@ -637,6 +644,32 @@ fun BrowserApp(
                                         pageState.title,
                                     )
                                     activeSheet = null
+                                },
+                                onToggleVpnProxy = {
+                                    activeSheet = null
+                                    initialSettingsPage = SettingsPage.VPN_PROXY
+                                    showSettingsScreen = true
+                                },
+                                onToggleDataSaver = {
+                                    browserStorage.updateSettings { it.copy(dataSaver = !it.dataSaver) }
+                                    val updated = browserStorage.settings.value
+                                    engineAdapter.applyDataSaverSettings(
+                                        dataSaver = updated.dataSaver,
+                                        disableImages = updated.disableImages,
+                                        disableAutoplay = updated.disableAutoplay,
+                                    )
+                                },
+                                onToggleAdblock = {
+                                    val nextMode = if (adblockState.mode == com.sekaiorbit.browser.data.AdblockMode.OFF) {
+                                        com.sekaiorbit.browser.data.AdblockMode.STANDARD
+                                    } else {
+                                        com.sekaiorbit.browser.data.AdblockMode.OFF
+                                    }
+                                    adblockRepository.setMode(nextMode)
+                                },
+                                onToggleDarkTheme = {
+                                    val nextTheme = if (darkTheme) ThemeMode.LIGHT else ThemeMode.DARK
+                                    browserStorage.updateSettings { it.copy(themeMode = nextTheme) }
                                 },
                                 onOpenFindInPage = {
                                     activeSheet = null
@@ -669,6 +702,25 @@ fun BrowserApp(
                                 onOpenExtensions = {
                                     activeSheet = null
                                     initialSettingsPage = SettingsPage.EXTENSIONS
+                                    showSettingsScreen = true
+                                },
+                                onOpenPrivateTab = {
+                                    activeSheet = null
+                                    engineAdapter.newTab("about:blank", isPrivate = true)
+                                },
+                                onOpenAppearance = {
+                                    activeSheet = null
+                                    initialSettingsPage = SettingsPage.LOOK_AND_FEEL
+                                    showSettingsScreen = true
+                                },
+                                onOpenBackupRestore = {
+                                    activeSheet = null
+                                    initialSettingsPage = SettingsPage.BACKUP_RESTORE
+                                    showSettingsScreen = true
+                                },
+                                onOpenAdblockers = {
+                                    activeSheet = null
+                                    initialSettingsPage = SettingsPage.ADBLOCK
                                     showSettingsScreen = true
                                 },
                                 onClearBrowsingData = {
