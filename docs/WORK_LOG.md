@@ -241,4 +241,11 @@ Entry format:
 - Files: app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
+- Open problems / next step: redesign Home screen, add web app favicons, and build full-screen Tab Management UI.
+
+## 2026-12-26, Antigravity, Web App Favicons, Home Screen & Tab Manager redesign
+- What changed: added `FaviconCache.kt` and `SiteFavicon.kt` (memory + disk cached website logos) so Home screen shortcuts and tab cards display real site icons; updated `HomePage.kt` with top 5-column favicon speed-dial grid, wallpaper center showcase, bottom search pill, and 2-pill Bookmarks/Private row; added `tabThumbnails` and `captureActiveTabThumbnail()` via `GeckoView.capturePixels()` in `engine/`; created full-screen `TabsScreen.kt` (`TabsManagerOverlay`) with Active/Private pill toggle, search filter, Grid/Carousel/List layout modes, live previews, and floating bottom bar; wired in `BrowserApp.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/FaviconCache.kt, app/src/main/java/com/sekaiorbit/browser/ui/SiteFavicon.kt, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/java/com/sekaiorbit/browser/ui/TabsScreen.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
 - Open problems / next step: test on phone.

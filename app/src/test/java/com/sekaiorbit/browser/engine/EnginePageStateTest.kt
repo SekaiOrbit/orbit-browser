@@ -1,6 +1,7 @@
 package com.sekaiorbit.browser.engine
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.view.View
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +78,10 @@ class EnginePageStateTest {
 
             private val _tabsState = MutableStateFlow(EngineTabsState())
             override val tabsState: StateFlow<EngineTabsState> = _tabsState.asStateFlow()
+            override val tabThumbnails: StateFlow<Map<String, Bitmap>> =
+                MutableStateFlow<Map<String, Bitmap>>(emptyMap()).asStateFlow()
+
+            override fun captureActiveTabThumbnail() = Unit
 
             override val activePrompt: StateFlow<EnginePromptRequest?> =
                 MutableStateFlow<EnginePromptRequest?>(null).asStateFlow()

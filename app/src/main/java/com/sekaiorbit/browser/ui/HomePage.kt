@@ -143,7 +143,6 @@ fun HomePage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -181,39 +180,38 @@ fun HomePage(
                     },
                     onAddClick = { showAddShortcutDialog = true },
                 )
-                Spacer(modifier = Modifier.height(20.dp))
             }
 
+            Spacer(modifier = Modifier.weight(1f))
+
             if (settings.showHomeGreeting) {
-                Image(
-                    painter = painterResource(id = R.drawable.orbit_logo),
-                    contentDescription = AppBranding.APP_NAME,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(16.dp)),
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (hasWallpaper) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = AppBranding.APP_NAME,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onBackground,
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-            } else if (hasWallpaper) {
-                Spacer(modifier = Modifier.height(140.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(bottom = 14.dp),
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.orbit_logo),
+                        contentDescription = AppBranding.APP_NAME,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp)),
+                    )
+                    Column {
+                        Text(
+                            text = greeting,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (hasWallpaper) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = AppBranding.APP_NAME,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (hasWallpaper) Color.White else MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
             }
 
             Surface(
@@ -225,7 +223,7 @@ fun HomePage(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
                     .clip(RoundedCornerShape(28.dp))
                     .clickable(onClick = onSearchTap),
             ) {
@@ -238,8 +236,8 @@ fun HomePage(
                     Icon(
                         imageVector = Icons.Filled.Search,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
@@ -253,16 +251,75 @@ fun HomePage(
             }
 
             if (settings.showHomeQuickActions) {
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Surface(
+                        onClick = onOpenBookmarks,
+                        shape = RoundedCornerShape(24.dp),
+                        color = if (hasWallpaper) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Bookmark,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Bookmarks", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    Surface(
+                        onClick = onOpenPrivateTab,
+                        shape = RoundedCornerShape(24.dp),
+                        color = if (hasWallpaper) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.VisibilityOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Private", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     HomeQuickActionTile(
-                        icon = Icons.Filled.Bookmark,
-                        label = "Bookmarks",
+                        icon = Icons.Filled.Search,
+                        label = "Search",
                         hasWallpaper = hasWallpaper,
-                        onClick = onOpenBookmarks,
+                        onClick = onSearchTap,
                     )
                     HomeQuickActionTile(
                         icon = Icons.Filled.History,
@@ -275,12 +332,6 @@ fun HomePage(
                         label = "Downloads",
                         hasWallpaper = hasWallpaper,
                         onClick = onOpenDownloads,
-                    )
-                    HomeQuickActionTile(
-                        icon = Icons.Filled.VisibilityOff,
-                        label = "Private",
-                        hasWallpaper = hasWallpaper,
-                        onClick = onOpenPrivateTab,
                     )
                     HomeQuickActionTile(
                         icon = Icons.Filled.Settings,
@@ -435,24 +486,16 @@ private fun ShortcutsGrid(
                                 .padding(vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (hasWallpaper) {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f)
+                            SiteFavicon(
+                                url = shortcut.url,
+                                title = shortcut.title,
+                                size = 50.dp,
+                                containerColor = if (hasWallpaper) {
+                                    Color.White.copy(alpha = 0.94f)
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerHigh
                                 },
-                                modifier = Modifier.size(50.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = shortcut.title.trim().firstOrNull()?.uppercase() ?: "?",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
+                            )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = shortcut.title,

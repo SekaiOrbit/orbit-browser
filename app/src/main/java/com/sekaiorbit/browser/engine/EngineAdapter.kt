@@ -1,6 +1,7 @@
 package com.sekaiorbit.browser.engine
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.view.View
 import kotlinx.coroutines.flow.StateFlow
@@ -182,6 +183,12 @@ interface EngineAdapter {
 
     /** Observable state of all open tabs and the active tab selection. */
     val tabsState: StateFlow<EngineTabsState>
+
+    /** Cached preview thumbnails keyed by tab ID. */
+    val tabThumbnails: StateFlow<Map<String, Bitmap>>
+
+    /** Captures a preview thumbnail of the currently visible tab. */
+    fun captureActiveTabThumbnail()
 
     /** Currently active web prompt or site-permission dialog request, if any. */
     val activePrompt: StateFlow<EnginePromptRequest?>

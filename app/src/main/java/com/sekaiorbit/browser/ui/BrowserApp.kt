@@ -163,6 +163,7 @@ fun BrowserApp(
 ) {
     val pageState by engineAdapter.pageState.collectAsState()
     val tabsState by engineAdapter.tabsState.collectAsState()
+    val tabThumbnails by engineAdapter.tabThumbnails.collectAsState()
     val activePrompt by engineAdapter.activePrompt.collectAsState()
     val downloadRequest by engineAdapter.downloadRequest.collectAsState()
     val contextMenuRequest by engineAdapter.contextMenuRequest.collectAsState()
@@ -202,6 +203,7 @@ fun BrowserApp(
     var isAddressFocused by remember { mutableStateOf(false) }
     var tabSlideDirection by remember { mutableIntStateOf(1) }
     var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
+    var showTabsScreen by remember { mutableStateOf(false) }
     var showSettingsScreen by remember { mutableStateOf(false) }
     var initialSettingsPage by remember { mutableStateOf(SettingsPage.HUB) }
     var showClearDataConfirm by remember { mutableStateOf(false) }
@@ -421,13 +423,15 @@ fun BrowserApp(
                             onSwipeOpenTabs = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 focusManager.clearFocus()
-                                activeSheet = ActiveSheet.TABS
+                                engineAdapter.captureActiveTabThumbnail()
+                                showTabsScreen = true
                             },
                             onReload = { engineAdapter.reload() },
                             onStop = { engineAdapter.stop() },
                             onOpenTabs = {
                                 focusManager.clearFocus()
-                                activeSheet = ActiveSheet.TABS
+                                engineAdapter.captureActiveTabThumbnail()
+                                showTabsScreen = true
                             },
                             onNewTab = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -583,25 +587,7 @@ fun BrowserApp(
                     sheetState = sheetState,
                 ) {
                     when (sheet) {
-                        ActiveSheet.TABS -> TabsGridSheetContent(
-                            tabsState = tabsState,
-                            onNewTab = {
-                                engineAdapter.newTab(settings.homePageUrl)
-                                activeSheet = null
-                            },
-                            onNewPrivateTab = {
-                                engineAdapter.newTab("about:blank", isPrivate = true)
-                                activeSheet = null
-                            },
-                            onSelectTab = { tabId ->
-                                engineAdapter.selectTab(tabId)
-                                activeSheet = null
-                            },
-                            onCloseTab = closeTabWithUndo,
-                            onCloseAllTabs = {
-                                showCloseAllTabsConfirm = true
-                            },
-                        )
+                        ActiveSheet.TABS -> Unit
 
                         ActiveSheet.MENU -> {
                             val isBookmarked = bookmarks.any { it.url == pageState.currentUrl }
@@ -808,6 +794,44 @@ fun BrowserApp(
                         )
                     }
                 }
+            }
+
+            AnimatedVisibility(
+                visible = showTabsScreen,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                BackHandler {
+                    showTabsScreen = false
+                }
+                TabsManagerOverlay(
+                    tabsState = tabsState,
+                    tabThumbnails = tabThumbnails,
+                    onNewTab = { isPrivate ->
+                        engineAdapter.newTab(
+                            if (isPrivate) "about:blank" else settings.homePageUrl,
+                            isPrivate = isPrivate,
+                        )
+                        showTabsScreen = false
+                    },
+                    onSelectTab = { tabId ->
+                        engineAdapter.selectTab(tabId)
+                        showTabsScreen = false
+                    },
+                    onCloseTab = closeTabWithUndo,
+                    onCloseAllTabs = {
+                        showCloseAllTabsConfirm = true
+                    },
+                    onOpenHistory = {
+                        showTabsScreen = false
+                        activeSheet = ActiveSheet.HISTORY
+                    },
+                    onOpenMenu = {
+                        showTabsScreen = false
+                        activeSheet = ActiveSheet.MENU
+                    },
+                    onDismiss = { showTabsScreen = false },
+                )
             }
 
             AnimatedVisibility(

@@ -3,6 +3,7 @@ package com.sekaiorbit.browser.engine
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.print.PrintAttributes
@@ -70,6 +71,9 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     private val _tabsState = MutableStateFlow(EngineTabsState())
     override val tabsState: StateFlow<EngineTabsState> = _tabsState.asStateFlow()
+
+    private val _tabThumbnails = MutableStateFlow<Map<String, Bitmap>>(emptyMap())
+    override val tabThumbnails: StateFlow<Map<String, Bitmap>> = _tabThumbnails.asStateFlow()
 
     private val _activePrompt = MutableStateFlow<EnginePromptRequest?>(null)
     override val activePrompt: StateFlow<EnginePromptRequest?> = _activePrompt.asStateFlow()
@@ -805,6 +809,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         val index = tabs.indexOfFirst { it.id == tabId }
         if (index < 0) return
 
+        _tabThumbnails.value = _tabThumbnails.value - tabId
         val removed = tabs.removeAt(index)
         if (removed.session.isOpen) {
             removed.session.close()
@@ -883,6 +888,22 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
 
     override fun exitFullScreen() {
         activeTabRecord()?.session?.exitFullScreen()
+    }
+
+    override fun captureActiveTabThumbnail() {
+        val tabId = activeTabId ?: return
+        val view = attachedView?.get() ?: return
+        view.capturePixels().accept(
+            { bmp ->
+                if (bmp != null && bmp.width > 0 && bmp.height > 0) {
+                    val targetW = 360
+                    val targetH = (targetW.toFloat() * bmp.height / bmp.width).toInt().coerceIn(200, 640)
+                    val scaled = Bitmap.createScaledBitmap(bmp, targetW, targetH, true)
+                    _tabThumbnails.value = _tabThumbnails.value + (tabId to scaled)
+                }
+            },
+            { /* ignore when compositor is not ready */ },
+        )
     }
 
     override fun extractReaderArticle() {
