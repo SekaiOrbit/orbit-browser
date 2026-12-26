@@ -85,7 +85,7 @@
   browser.runtime
     .sendMessage({ type: "orbitGetAdblockState" })
     .then((res) => {
-      if (res && res.adblockEnabled) {
+      if (res && res.adblockEnabled && res.cosmeticEnabled !== false) {
         enabled = true;
         applyCosmeticCss();
         startObserver();

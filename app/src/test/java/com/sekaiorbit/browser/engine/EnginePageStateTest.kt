@@ -204,6 +204,7 @@ class EnginePageStateTest {
             override fun setAdblockRules(
                 enabled: Boolean,
                 aggressive: Boolean,
+                cosmeticFiltering: Boolean,
                 rules: List<String>,
                 onBlocked: () -> Unit
             ) = Unit

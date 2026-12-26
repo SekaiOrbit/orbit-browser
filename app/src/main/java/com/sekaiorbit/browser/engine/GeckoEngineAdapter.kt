@@ -131,6 +131,8 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     @Volatile
     private var adblockAggressive: Boolean = false
     @Volatile
+    private var cosmeticFilteringEnabled: Boolean = true
+    @Volatile
     private var fastBlockedHosts: List<String> = emptyList()
     @Volatile
     private var hasComplexAdblockRules: Boolean = false
@@ -197,6 +199,25 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                         tabs.forEach { attachReaderDelegate(it, ext) }
                         ext.setMessageDelegate(
                             object : WebExtension.MessageDelegate {
+                                override fun onMessage(
+                                    nativeApp: String,
+                                    message: Any,
+                                    sender: WebExtension.MessageSender,
+                                ): GeckoResult<Any>? {
+                                    val obj = message as? JSONObject ?: return null
+                                    val pageUrl = obj.optString("url")
+                                    val css = if (adblockEnabled && cosmeticFilteringEnabled && pageUrl.isNotBlank()) {
+                                        adblockBridge.getCosmeticCss(pageUrl)
+                                    } else {
+                                        ""
+                                    }
+                                    return GeckoResult.fromValue(JSONObject().put("css", css))
+                                }
+                            },
+                            "orbitAdblockCosmetic",
+                        )
+                        ext.setMessageDelegate(
+                            object : WebExtension.MessageDelegate {
                                 override fun onConnect(port: WebExtension.Port) {
                                     OrbitLogger.i("WebReq", "orbitSaver port connected (adblock=$adblockEnabled)")
                                     saverPort = port
@@ -228,6 +249,25 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                                 }
                             },
                             "orbitSaver",
+                        )
+                        ext.setMessageDelegate(
+                            object : WebExtension.MessageDelegate {
+                                override fun onMessage(
+                                    nativeApp: String,
+                                    message: Any,
+                                    sender: WebExtension.MessageSender,
+                                ): GeckoResult<Any>? {
+                                    val obj = message as? JSONObject ?: return null
+                                    val pageUrl = obj.optString("url")
+                                    val css = if (adblockEnabled && cosmeticFilteringEnabled && pageUrl.isNotBlank()) {
+                                        adblockBridge.getCosmeticCss(pageUrl)
+                                    } else {
+                                        ""
+                                    }
+                                    return GeckoResult.fromValue(JSONObject().put("css", css))
+                                }
+                            },
+                            "orbitAdblockCosmetic",
                         )
                         ext.setMessageDelegate(
                             object : WebExtension.MessageDelegate {
@@ -1056,11 +1096,13 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     override fun setAdblockRules(
         enabled: Boolean,
         aggressive: Boolean,
+        cosmeticFiltering: Boolean,
         rules: List<String>,
         onBlocked: () -> Unit,
     ) {
         adblockEnabled = enabled
         adblockAggressive = aggressive
+        cosmeticFilteringEnabled = cosmeticFiltering
         onAdblockMatched = onBlocked
         val hostList = ArrayList<String>()
         var complex = false
@@ -1097,6 +1139,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
             .put("disableImages", currentDisableImages)
             .put("adblockEnabled", adblockEnabled)
             .put("adblockAggressive", adblockAggressive)
+            .put("cosmeticEnabled", adblockEnabled && cosmeticFilteringEnabled)
             .put("hasComplexRules", hasComplexAdblockRules)
             .put("blockedHosts", hostsArray)
     }

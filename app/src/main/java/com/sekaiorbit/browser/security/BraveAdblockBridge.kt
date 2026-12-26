@@ -43,6 +43,19 @@ class BraveAdblockBridge {
         }
     }
 
+    fun getCosmeticCss(url: String): String {
+        if (!nativeLoaded || url.isBlank()) return ""
+        return lock.read {
+            if (engineHandle == 0L) {
+                ""
+            } else {
+                runCatching {
+                    nativeCosmeticCss(engineHandle, url)
+                }.getOrDefault("")
+            }
+        }
+    }
+
     fun destroy() {
         if (!nativeLoaded) return
         lock.write {
@@ -60,6 +73,7 @@ class BraveAdblockBridge {
         sourceUrl: String,
         requestType: String,
     ): Boolean
+    private external fun nativeCosmeticCss(handle: Long, url: String): String
     private external fun nativeDestroyEngine(handle: Long)
 
     companion object {

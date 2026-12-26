@@ -141,6 +141,7 @@ fun SettingsScreen(
     initialPage: SettingsPage = SettingsPage.HUB,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
     onSetAdblockMode: (AdblockMode) -> Unit,
+    onToggleAdblockCosmetic: (Boolean) -> Unit,
     onToggleAdblockList: (AdblockFilterList, Boolean) -> Unit,
     onDownloadAdblockList: (AdblockFilterList) -> Unit,
     onAddAdblockCustomRule: (String) -> Boolean,
@@ -509,6 +510,7 @@ fun SettingsScreen(
                             AdblockSettingsContent(
                                 state = adblockState,
                                 onSetMode = onSetAdblockMode,
+                                onToggleCosmetic = onToggleAdblockCosmetic,
                                 onToggleList = onToggleAdblockList,
                                 onDownloadList = onDownloadAdblockList,
                                 onAddCustomRule = onAddAdblockCustomRule,
@@ -570,6 +572,26 @@ fun SettingsScreen(
                                     checked = !settings.allowPopupsAndRedirects,
                                     onCheckedChange = { blocked ->
                                         onUpdateSettings { it.copy(allowPopupsAndRedirects = !blocked) }
+                                    },
+                                )
+                                SettingsCardDivider()
+                                SettingsSwitchRow(
+                                    icon = Icons.Filled.Lock,
+                                    title = "Upgrade connections to HTTPS",
+                                    subtitle = "Always prefer encrypted HTTPS connections (HTTPS-Only)",
+                                    checked = settings.httpsOnly,
+                                    onCheckedChange = { checked ->
+                                        onUpdateSettings { it.copy(httpsOnly = checked) }
+                                    },
+                                )
+                                SettingsCardDivider()
+                                SettingsSwitchRow(
+                                    icon = Icons.Filled.Code,
+                                    title = "Block scripts",
+                                    subtitle = "Disable JavaScript across all sites (may break web apps)",
+                                    checked = !settings.javaScriptEnabled,
+                                    onCheckedChange = { blockJs ->
+                                        onUpdateSettings { it.copy(javaScriptEnabled = !blockJs) }
                                     },
                                 )
                                 SettingsCardDivider()

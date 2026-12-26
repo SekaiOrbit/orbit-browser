@@ -73,6 +73,7 @@ data class AdblockState(
     val customRules: List<String> = emptyList(),
     val blockedCount: Long = 0L,
     val activeRulesCount: Int = AdblockRepository.BUILTIN_STARTER_RULES.size,
+    val cosmeticFiltering: Boolean = true,
     val lastError: String? = null,
 )
 
@@ -96,6 +97,11 @@ class AdblockRepository(context: Context) {
         _state.update { it.copy(mode = mode) }
         persistState()
         refreshCompiledRules()
+    }
+
+    fun setCosmeticFiltering(enabled: Boolean) {
+        _state.update { it.copy(cosmeticFiltering = enabled) }
+        persistState()
     }
 
     fun toggleFilterList(list: AdblockFilterList, enabled: Boolean) {
@@ -273,12 +279,14 @@ class AdblockRepository(context: Context) {
             }
         }.getOrDefault(emptyList())
         val blockedCount = prefs.getLong(KEY_BLOCKED_COUNT, 0L)
+        val cosmeticFiltering = prefs.getBoolean(KEY_COSMETIC_FILTERING, true)
         return AdblockState(
             mode = mode,
             enabledLists = enabled,
             downloadedLists = scanDownloadedLists(),
             customRules = custom,
             blockedCount = blockedCount,
+            cosmeticFiltering = cosmeticFiltering,
         )
     }
 
@@ -289,6 +297,7 @@ class AdblockRepository(context: Context) {
             .putStringSet(KEY_ENABLED_LISTS, s.enabledLists.map { it.id }.toSet())
             .putString(KEY_CUSTOM_RULES, JSONArray(s.customRules).toString())
             .putLong(KEY_BLOCKED_COUNT, s.blockedCount)
+            .putBoolean(KEY_COSMETIC_FILTERING, s.cosmeticFiltering)
             .apply()
     }
 
@@ -298,6 +307,7 @@ class AdblockRepository(context: Context) {
         private const val KEY_ENABLED_LISTS = "enabled_lists"
         private const val KEY_CUSTOM_RULES = "custom_rules"
         private const val KEY_BLOCKED_COUNT = "blocked_count"
+        private const val KEY_COSMETIC_FILTERING = "cosmetic_filtering"
         private const val MAX_RULES_PER_LIST = 120_000
 
         fun isValidFilterRule(line: String): Boolean {

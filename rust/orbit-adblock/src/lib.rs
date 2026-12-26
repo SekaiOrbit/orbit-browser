@@ -1,7 +1,7 @@
 use adblock::engine::Engine;
 use adblock::request::Request;
 use jni::objects::{JClass, JObjectArray, JString};
-use jni::sys::{jboolean, jlong, JNI_FALSE, JNI_TRUE};
+use jni::sys::{jboolean, jlong, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 
 #[no_mangle]
@@ -67,6 +67,45 @@ pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_n
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_nativeCosmeticCss(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    url: JString,
+) -> jstring {
+    let empty = || {
+        env.new_string("")
+            .map(|s| s.into_raw())
+            .unwrap_or(std::ptr::null_mut())
+    };
+    if handle == 0 {
+        return empty();
+    }
+    let engine = unsafe { &*(handle as *const Engine) };
+    let url_str = env
+        .get_string(&url)
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if url_str.is_empty() {
+        return empty();
+    }
+    let res = engine.url_cosmetic_resources(&url_str);
+    if res.hide_selectors.is_empty() {
+        return empty();
+    }
+    let selectors: Vec<&str> = res
+        .hide_selectors
+        .iter()
+        .map(|s| s.as_str())
+        .take(2000)
+        .collect();
+    let css = format!("{} {{ display: none !important; }}", selectors.join(", "));
+    env.new_string(css)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_nativeDestroyEngine(
     _env: JNIEnv,
     _class: JClass,
@@ -110,5 +149,13 @@ mod tests {
         .unwrap();
         let res_allowed = engine.check_network_request(&allowed);
         assert!(res_allowed.exception.is_some());
+    }
+
+    #[test]
+    fn returns_cosmetic_hide_selectors_for_matching_domain() {
+        let rules = vec!["example.com##.ad-banner".to_string()];
+        let engine = Engine::new_with_list_text(rules.join("\n"));
+        let res = engine.url_cosmetic_resources("https://example.com/article");
+        assert!(res.hide_selectors.contains(".ad-banner"));
     }
 }

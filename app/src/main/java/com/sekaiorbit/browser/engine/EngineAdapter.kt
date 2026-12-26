@@ -319,6 +319,7 @@ interface EngineAdapter {
     fun setAdblockRules(
         enabled: Boolean,
         aggressive: Boolean = false,
+        cosmeticFiltering: Boolean = true,
         rules: List<String>,
         onBlocked: () -> Unit = {},
     )

@@ -241,7 +241,7 @@ fun BrowserApp(
         )
     }
 
-    LaunchedEffect(adblockState.mode, adblockRules) {
+    LaunchedEffect(adblockState.mode, adblockState.cosmeticFiltering, adblockRules) {
         val adblockOn = adblockState.mode != com.sekaiorbit.browser.data.AdblockMode.OFF
         if (adblockOn && browserStorage.settings.value.trackerBlocking) {
             browserStorage.updateSettings { it.copy(trackerBlocking = false) }
@@ -256,6 +256,7 @@ fun BrowserApp(
         engineAdapter.setAdblockRules(
             enabled = adblockOn,
             aggressive = adblockState.mode == com.sekaiorbit.browser.data.AdblockMode.AGGRESSIVE,
+            cosmeticFiltering = adblockState.cosmeticFiltering,
             rules = adblockRules,
             onBlocked = { adblockRepository.incrementBlockedCount() },
         )
@@ -987,6 +988,9 @@ fun BrowserApp(
                             )
                         }
                         adblockRepository.setMode(mode)
+                    },
+                    onToggleAdblockCosmetic = { enabled ->
+                        adblockRepository.setCosmeticFiltering(enabled)
                     },
                     onToggleAdblockList = { list, enabled ->
                         adblockRepository.toggleFilterList(list, enabled)

@@ -42,6 +42,7 @@ import com.sekaiorbit.browser.data.AdblockState
 fun AdblockSettingsContent(
     state: AdblockState,
     onSetMode: (AdblockMode) -> Unit,
+    onToggleCosmetic: (Boolean) -> Unit,
     onToggleList: (AdblockFilterList, Boolean) -> Unit,
     onDownloadList: (AdblockFilterList) -> Unit,
     onAddCustomRule: (String) -> Boolean,
@@ -104,6 +105,25 @@ fun AdblockSettingsContent(
                                 },
                             )
                         }
+                    }
+                    HorizontalDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Cosmetic & Element Hiding", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = "Hide ad banners, empty ad slots, and skip YouTube video ads",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = state.cosmeticFiltering,
+                            onCheckedChange = onToggleCosmetic,
+                        )
                     }
                 }
 

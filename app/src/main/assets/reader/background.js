@@ -6,6 +6,7 @@
   let blockImages = false;
   let adblockEnabled = false;
   let adblockAggressive = false;
+  let cosmeticEnabled = true;
   let hasComplexRules = false;
   let blockedHostSet = new Set();
   let port = null;
@@ -61,6 +62,9 @@
         }
         if (typeof msg.adblockAggressive === "boolean") {
           adblockAggressive = msg.adblockAggressive;
+        }
+        if (typeof msg.cosmeticEnabled === "boolean") {
+          cosmeticEnabled = msg.cosmeticEnabled;
         }
         if (typeof msg.hasComplexRules === "boolean") {
           hasComplexRules = msg.hasComplexRules;
@@ -159,8 +163,21 @@
 
   if (browser.runtime && browser.runtime.onMessage) {
     browser.runtime.onMessage.addListener((msg) => {
-      if (msg && msg.type === "orbitGetAdblockState") {
-        return Promise.resolve({ adblockEnabled: adblockEnabled });
+      if (!msg) return undefined;
+      if (msg.type === "orbitGetAdblockState") {
+        return Promise.resolve({
+          adblockEnabled: adblockEnabled,
+          cosmeticEnabled: cosmeticEnabled,
+        });
+      }
+      if (msg.type === "orbitGetCosmeticCss") {
+        if (!adblockEnabled || !cosmeticEnabled || !msg.url) {
+          return Promise.resolve({ css: "" });
+        }
+        return browser.runtime
+          .sendNativeMessage("orbitAdblockCosmetic", { url: msg.url })
+          .then((res) => ({ css: (res && res.css) || "" }))
+          .catch(() => ({ css: "" }));
       }
       return undefined;
     });

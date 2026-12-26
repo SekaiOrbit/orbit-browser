@@ -310,3 +310,11 @@ Entry format:
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify Live Logs UI and YouTube ad-free playback on phone.
+
+
+## 2026-12-26, Antigravity, Brave adblock cosmetic CSS filtering & Shields toggles
+- What changed: added `nativeCosmeticCss` (`engine.url_cosmetic_resources`) in `rust/orbit-adblock/src/lib.rs` (with Rust unit test) and `BraveAdblockBridge.getCosmeticCss`; wired `orbitAdblockCosmetic` message delegate in `GeckoEngineAdapter.kt`, `cosmetic_adblock.js` content script (`manifest.json`, `background.js`), and `cosmeticEnabled` gating for `youtube_adblock.js`; added `cosmeticFiltering` toggle in `AdblockRepository.kt` and `AdblockScreen.kt`, plus `Upgrade connections to HTTPS` and `Block scripts` toggles on the unified `Ad Blocker & Blockers` screen in `SettingsSheet.kt`.
+- Files: rust/orbit-adblock/src/lib.rs, app/src/main/java/com/sekaiorbit/browser/security/BraveAdblockBridge.kt, app/src/main/java/com/sekaiorbit/browser/data/AdblockRepository.kt, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/assets/reader/cosmetic_adblock.js, app/src/main/assets/reader/youtube_adblock.js, app/src/main/assets/reader/background.js, app/src/main/assets/reader/manifest.json, app/src/main/java/com/sekaiorbit/browser/ui/AdblockScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify cosmetic element hiding across sites and Brave Shields toggles on phone.
