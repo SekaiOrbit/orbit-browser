@@ -135,7 +135,7 @@ import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineTab
 import com.sekaiorbit.browser.security.UrlInputResolver
-import com.sekaiorbit.browser.ui.theme.OrbitTheme
+import com.sekaiorbit.browser.ui.theme.OrbitBrowserTheme
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -392,11 +392,18 @@ fun BrowserApp(
         }
     }
 
-    OrbitTheme(
+    OrbitBrowserTheme(
         darkTheme = darkTheme,
         dynamicColor = settings.dynamicColor,
         amoledDark = settings.amoledDark,
         colorPalette = settings.colorPalette,
+        accentColorIndex = settings.accentColorIndex,
+        surfaceIntensity = settings.surfaceIntensity,
+        useCustomTheme = settings.useCustomTheme,
+        customLightPrimaryHex = settings.customLightPrimaryHex,
+        customLightSurfaceHex = settings.customLightSurfaceHex,
+        customDarkPrimaryHex = settings.customDarkPrimaryHex,
+        customDarkSurfaceHex = settings.customDarkSurfaceHex,
     ) {
         Surface(
             color = MaterialTheme.colorScheme.background,

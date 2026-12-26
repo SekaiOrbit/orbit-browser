@@ -1,9 +1,13 @@
 package com.sekaiorbit.browser.ui
 
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,11 +28,13 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Cookie
@@ -82,7 +88,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sekaiorbit.browser.FlavorConfig
@@ -101,6 +111,8 @@ import com.sekaiorbit.browser.data.ThemeMode
 import com.sekaiorbit.browser.engine.EngineExtension
 import com.sekaiorbit.browser.data.WebsiteBlockerState
 import com.sekaiorbit.browser.security.UrlInputResolver
+import com.sekaiorbit.browser.ui.theme.ORBIT_50_ACCENTS
+import com.sekaiorbit.browser.ui.theme.SURFACE_INTENSITIES
 
 enum class SettingsPage {
     HUB,
@@ -897,11 +909,52 @@ private fun BrowserSettingsPage(
     }
 }
 
+private data class AppIconOption(
+    val id: String,
+    val label: String,
+    val aliasClassName: String,
+    val color: Color,
+)
+
+private val APP_ICON_OPTIONS = listOf(
+    AppIconOption("default", "Default", "com.sekaiorbit.browser.LauncherDefault", Color(0xFF315DA8)),
+    AppIconOption("ocean", "Ocean", "com.sekaiorbit.browser.LauncherOcean", Color(0xFF006874)),
+    AppIconOption("forest", "Forest", "com.sekaiorbit.browser.LauncherForest", Color(0xFF226B3F)),
+    AppIconOption("sunset", "Sunset", "com.sekaiorbit.browser.LauncherSunset", Color(0xFF8F4E00)),
+    AppIconOption("rose", "Rose", "com.sekaiorbit.browser.LauncherRose", Color(0xFF984061)),
+    AppIconOption("violet", "Violet", "com.sekaiorbit.browser.LauncherViolet", Color(0xFF6750A4)),
+    AppIconOption("amber", "Amber", "com.sekaiorbit.browser.LauncherAmber", Color(0xFF7D5700)),
+    AppIconOption("cyan", "Cyan", "com.sekaiorbit.browser.LauncherCyan", Color(0xFF006782)),
+    AppIconOption("monochrome", "Mono", "com.sekaiorbit.browser.LauncherMonochrome", Color(0xFF45464F)),
+)
+
+private val CUSTOM_LIGHT_PRIMARY_PRESETS = listOf(
+    0xFF315DA8L, 0xFF006874L, 0xFF226B3FL, 0xFF8F4E00L,
+    0xFF984061L, 0xFF6750A4L, 0xFF475D92L, 0xFF4E5B6BL,
+)
+
+private val CUSTOM_LIGHT_SURFACE_PRESETS = listOf(
+    0xFFF8F9FFL, 0xFFFAF8FFL, 0xFFF4FBFBL, 0xFFF5FBF3L,
+    0xFFFFF8F4L, 0xFFFFF8F9L,
+)
+
+private val CUSTOM_DARK_PRIMARY_PRESETS = listOf(
+    0xFFADC6FFL, 0xFF7AD5DFL, 0xFF8CD89EL, 0xFFFFB77CL,
+    0xFFFFB0C8L, 0xFFD0BCFFL, 0xFFB0C6FFL, 0xFFBDC3D1L,
+)
+
+private val CUSTOM_DARK_SURFACE_PRESETS = listOf(
+    0xFF11131AL, 0xFF121318L, 0xFF0E1516L, 0xFF0F1510L,
+    0xFF18120EL, 0xFF191115L,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LookAndFeelSettingsPage(
     settings: BrowserSettings,
     onUpdateSettings: ((BrowserSettings) -> BrowserSettings) -> Unit,
 ) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSectionHeader("App Theme")
         SettingsCardGroup {
@@ -982,21 +1035,345 @@ private fun LookAndFeelSettingsPage(
             )
         }
 
-        SettingsSectionHeader("Color Palette")
+        SettingsSectionHeader("50 Accent Colors")
         SettingsCardGroup {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ColorPalette.entries.forEach { palette ->
-                    FilterChip(
-                        selected = settings.colorPalette == palette,
-                        onClick = { onUpdateSettings { it.copy(colorPalette = palette) } },
-                        label = { Text(palette.label) },
+                val activeAccent = ORBIT_50_ACCENTS.getOrElse(settings.accentColorIndex) {
+                    ORBIT_50_ACCENTS.first()
+                }
+                Text(
+                    text = "Selected: ${activeAccent.first}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ORBIT_50_ACCENTS.forEachIndexed { index, (name, color) ->
+                        val selected = !settings.useCustomTheme && settings.accentColorIndex == index
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    shape = CircleShape,
+                                )
+                                .clickable {
+                                    onUpdateSettings {
+                                        it.copy(
+                                            accentColorIndex = index,
+                                            useCustomTheme = false,
+                                            dynamicColor = false,
+                                            colorPalette = ColorPalette.DEFAULT,
+                                        )
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = name,
+                                    tint = if (color.luminance() > 0.45f) Color.Black else Color.White,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsSectionHeader("Surface Intensity")
+        SettingsCardGroup {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "50 accents × 2 modes × 5 intensities = 500 combinations",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SURFACE_INTENSITIES.forEachIndexed { index, label ->
+                        FilterChip(
+                            selected = settings.surfaceIntensity == index,
+                            onClick = {
+                                onUpdateSettings {
+                                    it.copy(surfaceIntensity = index, dynamicColor = false)
+                                }
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+        }
+
+        SettingsSectionHeader("Custom Theme Builder")
+        SettingsCardGroup {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Palette,
+                title = "Use Custom Theme",
+                subtitle = "Override Light & Dark primary and surface colors",
+                checked = settings.useCustomTheme,
+                onCheckedChange = { checked ->
+                    onUpdateSettings { it.copy(useCustomTheme = checked) }
+                },
+            )
+            if (settings.useCustomTheme) {
+                SettingsCardDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Live Preview", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        ThemePreviewTile(
+                            title = "Light",
+                            surface = Color(settings.customLightSurfaceHex),
+                            primary = Color(settings.customLightPrimaryHex),
+                            isDark = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ThemePreviewTile(
+                            title = "Dark",
+                            surface = Color(settings.customDarkSurfaceHex),
+                            primary = Color(settings.customDarkPrimaryHex),
+                            isDark = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    CustomHexSwatchRow(
+                        label = "Light Primary",
+                        presets = CUSTOM_LIGHT_PRIMARY_PRESETS,
+                        selectedHex = settings.customLightPrimaryHex,
+                        onSelect = { hex ->
+                            onUpdateSettings { it.copy(customLightPrimaryHex = hex) }
+                        },
                     )
+                    CustomHexSwatchRow(
+                        label = "Light Surface",
+                        presets = CUSTOM_LIGHT_SURFACE_PRESETS,
+                        selectedHex = settings.customLightSurfaceHex,
+                        onSelect = { hex ->
+                            onUpdateSettings { it.copy(customLightSurfaceHex = hex) }
+                        },
+                    )
+                    CustomHexSwatchRow(
+                        label = "Dark Primary",
+                        presets = CUSTOM_DARK_PRIMARY_PRESETS,
+                        selectedHex = settings.customDarkPrimaryHex,
+                        onSelect = { hex ->
+                            onUpdateSettings { it.copy(customDarkPrimaryHex = hex) }
+                        },
+                    )
+                    CustomHexSwatchRow(
+                        label = "Dark Surface",
+                        presets = CUSTOM_DARK_SURFACE_PRESETS,
+                        selectedHex = settings.customDarkSurfaceHex,
+                        onSelect = { hex ->
+                            onUpdateSettings { it.copy(customDarkSurfaceHex = hex) }
+                        },
+                    )
+                }
+            }
+        }
+
+        SettingsSectionHeader("App Icon")
+        SettingsCardGroup {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                APP_ICON_OPTIONS.forEach { option ->
+                    val selected = settings.selectedAppIconId == option.id
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onUpdateSettings { it.copy(selectedAppIconId = option.id) }
+                                runCatching {
+                                    val pm = context.packageManager
+                                    APP_ICON_OPTIONS.forEach { item ->
+                                        val component = ComponentName(
+                                            context.packageName,
+                                            item.aliasClassName,
+                                        )
+                                        val state = if (item.id == option.id) {
+                                            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                        } else {
+                                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                                        }
+                                        pm.setComponentEnabledSetting(
+                                            component,
+                                            state,
+                                            PackageManager.DONT_KILL_APP,
+                                        )
+                                    }
+                                }
+                            }
+                            .padding(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(option.color)
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = option.label,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewTile(
+    title: String,
+    surface: Color,
+    primary: Color,
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val textColor = if (isDark) Color(0xFFE4E2E9) else Color(0xFF1A1B21)
+    val buttonTextColor = if (primary.luminance() > 0.45f) Color(0xFF141820) else Color.White
+    Surface(
+        modifier = modifier,
+        color = surface,
+        shape = RoundedCornerShape(12.dp),
+        tonalElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = textColor,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(primary)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = "Orbit",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = buttonTextColor,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CustomHexSwatchRow(
+    label: String,
+    presets: List<Long>,
+    selectedHex: Long,
+    onSelect: (Long) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            presets.forEach { hex ->
+                val color = Color(hex)
+                val selected = selectedHex == hex
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .border(
+                            width = if (selected) 2.5.dp else 1.dp,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                            shape = CircleShape,
+                        )
+                        .clickable { onSelect(hex) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = if (color.luminance() > 0.45f) Color.Black else Color.White,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                 }
             }
         }

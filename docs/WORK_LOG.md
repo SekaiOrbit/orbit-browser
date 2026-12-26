@@ -358,3 +358,11 @@ Entry format:
 - Tested: Head Reviewer verified after fixing `fetchHtml` chunked read loop and `DisposableEffect` cleanup; CI skipped for intermediate step per owner workflow.
 - Decisions made: none.
 - Open problems / next step: proceed to Step 5 (500-combo Theme Engine, Custom Palette Builder & 9 Launcher Icon Aliases).
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 5: 500-Combo Themes, Custom Palette & 9 Launcher Icons
+- What changed: added 50 curated Material 3 accent colors × Light/Dark × 5 surface intensities (500 theme combinations), custom Light/Dark primary & surface palette builder with live preview, and 9 `<activity-alias>` launcher icon options (`PackageManager.setComponentEnabledSetting`) across `BrowserStorage.kt`, `BrowserStorageTest.kt`, `AndroidManifest.xml`, `Theme.kt`, `BrowserApp.kt`, and `SettingsSheet.kt`; updated `docs/ARCHITECTURE.md`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/test/java/com/sekaiorbit/browser/data/BrowserStorageTest.kt, app/src/main/AndroidManifest.xml, app/src/main/java/com/sekaiorbit/browser/ui/theme/Theme.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, docs/ARCHITECTURE.md, docs/WORK_LOG.md.
+- Tested: Head Reviewer approved; triggering full GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify final CI build and test all ClintGecko features on phone.

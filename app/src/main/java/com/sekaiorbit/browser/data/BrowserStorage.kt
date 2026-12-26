@@ -92,6 +92,14 @@ data class BrowserSettings(
     val desktopMode: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val colorPalette: ColorPalette = ColorPalette.DEFAULT,
+    val accentColorIndex: Int = 0,
+    val surfaceIntensity: Int = 2,
+    val useCustomTheme: Boolean = false,
+    val customLightPrimaryHex: Long = 0xFF315DA8L,
+    val customLightSurfaceHex: Long = 0xFFF8F9FFL,
+    val customDarkPrimaryHex: Long = 0xFFADC6FFL,
+    val customDarkSurfaceHex: Long = 0xFF11131AL,
+    val selectedAppIconId: String = "default",
     val amoledDark: Boolean = false,
     val dynamicColor: Boolean = true,
     val toolbarAtBottom: Boolean = false,
@@ -566,6 +574,14 @@ class BrowserStorage(context: Context) {
                     desktopMode = obj.optBoolean(FIELD_DESKTOP_MODE, false),
                     themeMode = themeMode,
                     colorPalette = colorPalette,
+                    accentColorIndex = obj.optInt(FIELD_ACCENT_COLOR_INDEX, 0).coerceIn(0, 49),
+                    surfaceIntensity = obj.optInt(FIELD_SURFACE_INTENSITY, 2).coerceIn(0, 4),
+                    useCustomTheme = obj.optBoolean(FIELD_USE_CUSTOM_THEME, false),
+                    customLightPrimaryHex = obj.optLong(FIELD_CUSTOM_LIGHT_PRIMARY_HEX, 0xFF315DA8L),
+                    customLightSurfaceHex = obj.optLong(FIELD_CUSTOM_LIGHT_SURFACE_HEX, 0xFFF8F9FFL),
+                    customDarkPrimaryHex = obj.optLong(FIELD_CUSTOM_DARK_PRIMARY_HEX, 0xFFADC6FFL),
+                    customDarkSurfaceHex = obj.optLong(FIELD_CUSTOM_DARK_SURFACE_HEX, 0xFF11131AL),
+                    selectedAppIconId = obj.optString(FIELD_SELECTED_APP_ICON_ID, "default").ifBlank { "default" },
                     amoledDark = obj.optBoolean(FIELD_AMOLED_DARK, false),
                     dynamicColor = obj.optBoolean(FIELD_DYNAMIC_COLOR, true),
                     toolbarAtBottom = obj.optBoolean(FIELD_TOOLBAR_AT_BOTTOM, false),
@@ -654,6 +670,14 @@ class BrowserStorage(context: Context) {
             put(FIELD_DESKTOP_MODE, settings.desktopMode)
             put(FIELD_THEME_MODE, settings.themeMode.name)
             put(FIELD_COLOR_PALETTE, settings.colorPalette.name)
+            put(FIELD_ACCENT_COLOR_INDEX, settings.accentColorIndex)
+            put(FIELD_SURFACE_INTENSITY, settings.surfaceIntensity)
+            put(FIELD_USE_CUSTOM_THEME, settings.useCustomTheme)
+            put(FIELD_CUSTOM_LIGHT_PRIMARY_HEX, settings.customLightPrimaryHex)
+            put(FIELD_CUSTOM_LIGHT_SURFACE_HEX, settings.customLightSurfaceHex)
+            put(FIELD_CUSTOM_DARK_PRIMARY_HEX, settings.customDarkPrimaryHex)
+            put(FIELD_CUSTOM_DARK_SURFACE_HEX, settings.customDarkSurfaceHex)
+            put(FIELD_SELECTED_APP_ICON_ID, settings.selectedAppIconId)
             put(FIELD_AMOLED_DARK, settings.amoledDark)
             put(FIELD_DYNAMIC_COLOR, settings.dynamicColor)
             put(FIELD_TOOLBAR_AT_BOTTOM, settings.toolbarAtBottom)
@@ -839,6 +863,14 @@ class BrowserStorage(context: Context) {
 
         private const val FIELD_HTTPS_ONLY = "httpsOnly"
         private const val FIELD_COLOR_PALETTE = "colorPalette"
+        private const val FIELD_ACCENT_COLOR_INDEX = "accentColorIndex"
+        private const val FIELD_SURFACE_INTENSITY = "surfaceIntensity"
+        private const val FIELD_USE_CUSTOM_THEME = "useCustomTheme"
+        private const val FIELD_CUSTOM_LIGHT_PRIMARY_HEX = "customLightPrimaryHex"
+        private const val FIELD_CUSTOM_LIGHT_SURFACE_HEX = "customLightSurfaceHex"
+        private const val FIELD_CUSTOM_DARK_PRIMARY_HEX = "customDarkPrimaryHex"
+        private const val FIELD_CUSTOM_DARK_SURFACE_HEX = "customDarkSurfaceHex"
+        private const val FIELD_SELECTED_APP_ICON_ID = "selectedAppIconId"
         private const val FIELD_CATEGORIZE_DOWNLOADS = "categorizeDownloads"
         private const val FIELD_DATA_SAVER = "dataSaver"
         private const val FIELD_DISABLE_IMAGES = "disableImages"

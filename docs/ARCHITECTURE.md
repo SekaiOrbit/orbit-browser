@@ -32,9 +32,10 @@ UI (Jetpack Compose, Material 3 Expressive)
 - CI: build, unit tests, app check (launch and load a page). Details are finished in M2.
 
 ## Current state
-Version 0.1 core (M0–M5) implemented on `main`:
+ClintGecko-parity feature set (M0–M6 + ADM + Media Capture + Web Grabber + 500-combo Themes) implemented on `main`:
 - `branding/AppBranding.kt`: app name and package ID.
-- `engine/EngineAdapter.kt`, `engine/GeckoEngineAdapter.kt`: GeckoView wrapper (`GeckoRuntime`, multi-tab `GeckoSession`s, navigation, permissions, prompts, downloads, context menu, privacy settings, engine version).
-- `security/UrlInputResolver.kt`, `security/ExternalLinkValidator.kt`: URL/search resolution and untrusted external link validation.
-- `data/DownloadRepository.kt`, `data/BrowserStorage.kt`: `DownloadManager` downloads and persistent bookmarks, history, and privacy settings.
-- `ui/theme/Theme.kt`, `ui/BrowserApp.kt`, `ui/HomePage.kt`, `ui/BrowserSheets.kt`, `ui/SettingsSheet.kt`, `MainActivity.kt`: Material You UI with native Home/New Tab page, wide pill address bar with Home button and omnibar suggestions, 2-column grid tab switcher with Undo, tiered bottom-sheet overflow menu, full-screen Settings Hub + sub-pages, prompt/permission dialogs, downloads, bookmarks, history, and About/Credits.
+- `engine/EngineAdapter.kt`, `engine/GeckoEngineAdapter.kt`: GeckoView wrapper (`GeckoRuntime`, multi-tab `GeckoSession`s, navigation, permissions, prompts, downloads, context menu, DoH/GPC/ETP privacy policy, extension options/auto-update, media capture stream detection, background `MediaSession`, engine version).
+- `security/UrlInputResolver.kt`, `security/ExternalLinkValidator.kt`, `security/DomainBlocker.kt`: URL/search resolution, untrusted external link validation, and domain blocking.
+- `data/AdmDownloadManager.kt`, `data/DownloadRepository.kt`, `data/WebGrabberRepository.kt`, `data/BrowserStorage.kt`, `data/WebsiteBlockerRepository.kt`, `data/BackupRepository.kt`, `data/FaviconCache.kt`, `data/OrbitLogger.kt`: multi-part ADM downloads, system downloads, depth 1–3 Web Grabber crawler, persistent bookmarks/history/settings, backups, favicons, and live logcat/app diagnostics.
+- `ui/theme/Theme.kt`, `ui/BrowserApp.kt`, `ui/HomePage.kt`, `ui/TabsScreen.kt`, `ui/BrowserSheets.kt`, `ui/SettingsSheet.kt`, `ui/AdmScreen.kt`, `ui/MediaCaptureScreen.kt`, `ui/GrabberScreen.kt`, `ui/ExtensionsScreen.kt`, `ui/LogsScreen.kt`, `MainActivity.kt`: Material You UI with 500 theme combinations + custom palette builder + 9 launcher icon aliases, Biometric App Lock, ADM, Media Capture, Web Grabber, Extensions + Options/Auto-update, and Live Logs.
+- `archive/brave-adblock/`: archived Brave `adblock-rust` bridge and UI (separated from active build).
