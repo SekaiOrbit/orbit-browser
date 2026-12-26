@@ -67,7 +67,7 @@ data class AdblockState(
     val downloadingLists: Set<AdblockFilterList> = emptySet(),
     val customRules: List<String> = emptyList(),
     val blockedCount: Long = 0L,
-    val activeRulesCount: Int = BUILTIN_STARTER_RULES.size,
+    val activeRulesCount: Int = AdblockRepository.BUILTIN_STARTER_RULES.size,
 )
 
 /**
