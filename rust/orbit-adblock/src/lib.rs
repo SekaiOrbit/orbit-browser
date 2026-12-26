@@ -15,8 +15,12 @@ pub extern "system" fn Java_com_sekaiorbit_browser_security_BraveAdblockBridge_n
     for i in 0..len {
         if let Ok(obj) = env.get_object_array_element(&rules_array, i) {
             let jstr = JString::from(obj);
-            if let Ok(s) = env.get_string(&jstr) {
-                rules.push(s.to_string_lossy().into_owned());
+            let owned = env
+                .get_string(&jstr)
+                .ok()
+                .map(|s| s.to_string_lossy().into_owned());
+            if let Some(s) = owned {
+                rules.push(s);
             }
         }
     }
