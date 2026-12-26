@@ -190,6 +190,13 @@ Entry format:
 ## 2026-12-26, Antigravity, Release keystore signing
 - What changed: added `signingConfigs.release` in `app/build.gradle.kts` driven by `ORBIT_KEYSTORE_PATH`, `ORBIT_KEYSTORE_PASSWORD`, `ORBIT_KEY_ALIAS`, and `ORBIT_KEY_PASSWORD`; updated `.github/workflows/android-ci.yml` to decode `ORBIT_KEYSTORE_BASE64`, build signed `play` and `full` release APKs, verify the SHA-256 signing certificate with `apksigner`, and delete the temporary keystore with `if: always()`.
 - Files: app/build.gradle.kts, .github/workflows/android-ci.yml, docs/WORK_LOG.md.
+- Tested: GitHub Actions CI run `51882435200` passed (`apksigner` SHA-256 verified).
+- Decisions made: none.
+- Open problems / next step: set Orbit Browser launcher & Home screen logo.
+
+## 2026-12-26, Antigravity, Set Orbit Browser default logo & launcher icon
+- What changed: generated adaptive and legacy mipmap launcher icons (`mipmap-anydpi-v26` + `mipmap-mdpi`..`xxxhdpi`) and `drawable-nodpi/orbit_logo.png` from the provided Orbit logo; configured `android:icon` and `android:roundIcon` in `AndroidManifest.xml`; replaced the old `Icons.Filled.Public` placeholder on `HomePage.kt` with `R.drawable.orbit_logo`.
+- Files: app/src/main/AndroidManifest.xml, app/src/main/java/com/sekaiorbit/browser/ui/HomePage.kt, app/src/main/res/values/ic_launcher_background.xml, app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml, app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml, app/src/main/res/drawable-nodpi/ic_launcher_foreground.png, app/src/main/res/drawable-nodpi/orbit_logo.png, app/src/main/res/mipmap-*/ic_launcher*.png, docs/WORK_LOG.md.
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
-- Open problems / next step: verify CI passes and confirm signed release APKs install on phone.
+- Open problems / next step: verify CI passes and check icon on phone launcher + Home screen.
