@@ -76,7 +76,7 @@ data class HomeShortcut(
  */
 data class BrowserSettings(
     val httpsOnly: Boolean = true,
-    val trackerBlocking: Boolean = true,
+    val trackerBlocking: Boolean = false,
     val javaScriptEnabled: Boolean = true,
     val desktopMode: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -534,7 +534,7 @@ class BrowserStorage(context: Context) {
 
                 BrowserSettings(
                     httpsOnly = obj.optBoolean(FIELD_HTTPS_ONLY, true),
-                    trackerBlocking = obj.optBoolean(FIELD_TRACKER_BLOCKING, true),
+                    trackerBlocking = obj.optBoolean(FIELD_TRACKER_BLOCKING, false),
                     javaScriptEnabled = obj.optBoolean(FIELD_JAVASCRIPT_ENABLED, true),
                     desktopMode = obj.optBoolean(FIELD_DESKTOP_MODE, false),
                     themeMode = themeMode,
@@ -605,7 +605,7 @@ class BrowserStorage(context: Context) {
 
         return BrowserSettings(
             httpsOnly = prefs.getBoolean(KEY_HTTPS_ONLY, true),
-            trackerBlocking = prefs.getBoolean(KEY_TRACKER_BLOCKING, true)
+            trackerBlocking = prefs.getBoolean(KEY_TRACKER_BLOCKING, false)
         )
     }
 

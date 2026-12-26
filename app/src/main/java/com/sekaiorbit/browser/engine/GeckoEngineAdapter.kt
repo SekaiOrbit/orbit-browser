@@ -17,9 +17,13 @@ import com.sekaiorbit.browser.security.OutgoingLinkDecision
 import java.io.File
 import java.lang.ref.WeakReference
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.ContentBlocking
@@ -57,7 +61,7 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private val tabs = mutableListOf<TabRecord>()
     private var activeTabId: String? = null
     private var attachedView: WeakReference<GeckoView>? = null
-    private var currentTrackerBlocking: Boolean = true
+    private var currentTrackerBlocking: Boolean = false
     private var currentJavaScriptEnabled: Boolean = true
     private var currentDesktopMode: Boolean = false
     @Volatile
@@ -119,8 +123,11 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
     private var readerExtension: WebExtension? = null
     private var saverPort: WebExtension.Port? = null
     private val adblockBridge = BraveAdblockBridge()
+    private val adblockScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile
     private var adblockEnabled: Boolean = false
+    @Volatile
+    private var adblockAggressive: Boolean = false
     @Volatile
     private var onAdblockMatched: (() -> Unit)? = null
     @Volatile
@@ -219,6 +226,12 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                                 val sourceUrl = obj.optString("sourceUrl")
                                 val reqType = obj.optString("type", "other")
                                 val blocked = adblockEnabled &&
+                                    BraveAdblockBridge.shouldEvaluateRequest(
+                                        url = url,
+                                        sourceUrl = sourceUrl,
+                                        requestType = reqType,
+                                        aggressive = adblockAggressive,
+                                    ) &&
                                     adblockBridge.shouldBlock(url, sourceUrl, reqType)
                                 if (blocked) {
                                     onAdblockMatched?.invoke()
@@ -404,7 +417,15 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
                             }
                             return GeckoResult.fromValue(AllowOrDeny.DENY)
                         }
-                        if (adblockEnabled && adblockBridge.shouldBlock(request.uri, request.triggerUri.orEmpty(), "main_frame")) {
+                        if (adblockEnabled &&
+                            BraveAdblockBridge.shouldEvaluateRequest(
+                                url = request.uri,
+                                sourceUrl = request.triggerUri.orEmpty(),
+                                requestType = "main_frame",
+                                aggressive = adblockAggressive,
+                            ) &&
+                            adblockBridge.shouldBlock(request.uri, request.triggerUri.orEmpty(), "main_frame")
+                        ) {
                             onAdblockMatched?.invoke()
                             updateTabState(tabId) {
                                 it.copy(
@@ -1004,11 +1025,20 @@ class GeckoEngineAdapter(context: Context) : EngineAdapter {
         currentSitePolicy = policy
     }
 
-    override fun setAdblockRules(enabled: Boolean, rules: List<String>, onBlocked: () -> Unit) {
+    override fun setAdblockRules(
+        enabled: Boolean,
+        aggressive: Boolean,
+        rules: List<String>,
+        onBlocked: () -> Unit,
+    ) {
         adblockEnabled = enabled
+        adblockAggressive = aggressive
         onAdblockMatched = onBlocked
         if (enabled && rules.isNotEmpty()) {
-            adblockBridge.rebuildEngine(rules)
+            val rulesSnapshot = rules.toList()
+            adblockScope.launch {
+                adblockBridge.rebuildEngine(rulesSnapshot)
+            }
         }
         saverPort?.postMessage(
             JSONObject()

@@ -35,13 +35,16 @@
         if (!adblockEnabled || !details || !details.url) {
           return {};
         }
+        if (details.type === "main_frame") {
+          return {};
+        }
         if (!details.url.startsWith("http://") && !details.url.startsWith("https://")) {
           return {};
         }
         return browser.runtime
           .sendNativeMessage("orbitAdblock", {
             url: details.url,
-            sourceUrl: details.originUrl || details.documentUrl || "",
+            sourceUrl: details.documentUrl || details.originUrl || "",
             type: details.type || "other",
           })
           .then((res) => (res && res.block ? { cancel: true } : {}))

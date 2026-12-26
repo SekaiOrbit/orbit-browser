@@ -70,27 +70,47 @@ fun AdblockSettingsContent(
                         modifier = Modifier.size(28.dp),
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Brave Rust Ad Blocker", style = MaterialTheme.typography.titleLarge)
+                        Text("Brave Ad Blocker (adblock-rust)", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = "${state.blockedCount} blocked • ${state.activeRulesCount} active rules",
+                            text = if (state.mode == AdblockMode.OFF) {
+                                "Off • ${state.activeRulesCount} rules ready"
+                            } else {
+                                "${state.mode.label} • ${state.blockedCount} blocked • ${state.activeRulesCount} rules"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    Switch(
+                        checked = state.mode != AdblockMode.OFF,
+                        onCheckedChange = { enabled ->
+                            onSetMode(if (enabled) AdblockMode.STANDARD else AdblockMode.OFF)
+                        },
+                    )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AdblockMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = state.mode == mode,
-                            onClick = { onSetMode(mode) },
-                            label = { Text(mode.label) },
-                        )
+                if (state.mode != AdblockMode.OFF) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(AdblockMode.STANDARD, AdblockMode.AGGRESSIVE).forEach { mode ->
+                            FilterChip(
+                                selected = state.mode == mode,
+                                onClick = { onSetMode(mode) },
+                                label = {
+                                    Text(
+                                        if (mode == AdblockMode.STANDARD) "Standard (Recommended)" else mode.label,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
 
                 Text(
-                    text = state.mode.description,
+                    text = if (state.mode == AdblockMode.OFF) {
+                        "Brave's native Rust engine is off. Enable to block third-party ads and trackers."
+                    } else {
+                        "${state.mode.description} (automatically turns off Gecko Tracker Protection)"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

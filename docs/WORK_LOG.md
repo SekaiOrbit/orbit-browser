@@ -270,3 +270,11 @@ Entry format:
 - Tested: pending GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: test background playback, media notification controls, and PiP on phone.
+
+
+## 2026-12-26, Antigravity, Brave-style Ad Blocker fix & mutual exclusion with Gecko ETP
+- What changed: fixed `m.youtube.com` stalling by moving `adblockBridge.rebuildEngine()` off the main thread (`Dispatchers.Default`), skipping `main_frame` in `background.js`, and skipping same-site (first-party) requests in `BraveAdblockBridge.shouldEvaluateRequest` when in `Standard` mode; separated **Brave Ad Blocker (`adblock-rust`)** and **Gecko Enhanced Tracking Protection (GeckoView ETP)** on the unified `Ad Blocker & Blockers` screen with toggle switches for every blocker (including third-party cookies, tracking parameter stripping, and pop-ups/redirects); enforced mutual exclusion so enabling Brave Ad Blocker turns off Gecko ETP and vice versa (defaulting `trackerBlocking = false` while Brave `Standard` is on).
+- Files: app/src/main/assets/reader/background.js, app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt, app/src/main/java/com/sekaiorbit/browser/security/BraveAdblockBridge.kt, app/src/main/java/com/sekaiorbit/browser/data/BrowserStorage.kt, app/src/main/java/com/sekaiorbit/browser/ui/AdblockScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/SettingsSheet.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, app/src/test/java/com/sekaiorbit/browser/engine/EnginePageStateTest.kt, docs/WORK_LOG.md.
+- Tested: pending GitHub Actions CI run on `main`.
+- Decisions made: none.
+- Open problems / next step: verify `m.youtube.com` loads with Brave Standard Ad Blocker enabled and confirm mutual-exclusion toggles on phone.

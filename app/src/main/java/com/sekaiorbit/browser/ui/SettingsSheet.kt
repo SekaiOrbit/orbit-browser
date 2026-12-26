@@ -28,8 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
@@ -337,7 +339,14 @@ fun SettingsScreen(
                                     icon = Icons.Filled.Shield,
                                     title = "Ad Blocker & Blockers",
                                     subtitle = buildString {
-                                        append("Adblock: ${adblockState.mode.label}")
+                                        when {
+                                            adblockState.mode != AdblockMode.OFF ->
+                                                append("Brave Ad Blocker: ${adblockState.mode.label}")
+                                            settings.trackerBlocking ->
+                                                append("Gecko Tracker Protection: On")
+                                            else ->
+                                                append("Ad & Tracker Blocking: Off")
+                                        }
                                         if (blockerState.enabled) {
                                             append(" • Site Blocker: On")
                                         }
@@ -461,6 +470,21 @@ fun SettingsScreen(
 
                     SettingsPage.ADBLOCK, SettingsPage.WEBSITE_BLOCKER -> {
                         item {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "Brave Ad Blocker and Gecko Tracker Protection are mutually exclusive — enabling one automatically turns off the other so websites load reliably.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(14.dp),
+                                )
+                            }
+                        }
+                        item { SettingsSectionHeader("1. Brave Ad Blocker (adblock-rust)") }
+                        item {
                             AdblockSettingsContent(
                                 state = adblockState,
                                 onSetMode = onSetAdblockMode,
@@ -470,13 +494,13 @@ fun SettingsScreen(
                                 onRemoveCustomRule = onRemoveAdblockCustomRule,
                             )
                         }
-                        item { SettingsSectionHeader("Tracker Protection") }
+                        item { SettingsSectionHeader("2. Gecko Tracker & Ad Protection (GeckoView ETP)") }
                         item {
                             SettingsCardGroup {
                                 SettingsSwitchRow(
                                     icon = Icons.Filled.Public,
-                                    title = "Enhanced Tracker Blocking",
-                                    subtitle = "Block known cross-site trackers in GeckoView",
+                                    title = "Gecko Enhanced Tracking Protection",
+                                    subtitle = "Built-in GeckoView tracker & ad blocker (turns off Brave Ad Blocker when enabled)",
                                     checked = settings.trackerBlocking,
                                     onCheckedChange = { checked ->
                                         onUpdateSettings { it.copy(trackerBlocking = checked) }
@@ -484,7 +508,7 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        item { SettingsSectionHeader("Website Category Blocker") }
+                        item { SettingsSectionHeader("3. Website Category Blocker") }
                         item {
                             WebsiteBlockerContent(
                                 state = blockerState,
@@ -494,6 +518,40 @@ fun SettingsScreen(
                                 onAddCustomDomain = onAddBlockedDomain,
                                 onRemoveCustomDomain = onRemoveBlockedDomain,
                             )
+                        }
+                        item { SettingsSectionHeader("4. Cookie, Link & Popup Blockers") }
+                        item {
+                            SettingsCardGroup {
+                                SettingsSwitchRow(
+                                    icon = Icons.Filled.Cookie,
+                                    title = "Block third-party cookies",
+                                    subtitle = "Isolate or block cross-site tracking cookies",
+                                    checked = settings.blockThirdPartyCookies,
+                                    onCheckedChange = { checked ->
+                                        onUpdateSettings { it.copy(blockThirdPartyCookies = checked) }
+                                    },
+                                )
+                                SettingsCardDivider()
+                                SettingsSwitchRow(
+                                    icon = Icons.Filled.LinkOff,
+                                    title = "Strip tracking parameters",
+                                    subtitle = "Remove utm_*, fbclid, gclid from copied and shared links",
+                                    checked = settings.stripTrackingParams,
+                                    onCheckedChange = { checked ->
+                                        onUpdateSettings { it.copy(stripTrackingParams = checked) }
+                                    },
+                                )
+                                SettingsCardDivider()
+                                SettingsSwitchRow(
+                                    icon = Icons.Filled.Block,
+                                    title = "Block pop-ups and redirects",
+                                    subtitle = "Prevent sites from opening unwanted pop-up windows",
+                                    checked = !settings.allowPopupsAndRedirects,
+                                    onCheckedChange = { blocked ->
+                                        onUpdateSettings { it.copy(allowPopupsAndRedirects = !blocked) }
+                                    },
+                                )
+                            }
                         }
                     }
 
