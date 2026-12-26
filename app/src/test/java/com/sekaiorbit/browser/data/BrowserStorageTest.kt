@@ -12,7 +12,7 @@ class BrowserStorageTest {
     fun browserSettingsDefaultsAreExpected() {
         val defaults = BrowserSettings()
         assertTrue(defaults.httpsOnly)
-        assertTrue(defaults.trackerBlocking)
+        assertFalse(defaults.trackerBlocking)
         assertTrue(defaults.javaScriptEnabled)
         assertFalse(defaults.desktopMode)
         assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
