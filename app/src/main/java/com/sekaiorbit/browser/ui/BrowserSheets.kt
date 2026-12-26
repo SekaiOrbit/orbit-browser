@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.ManageSearch
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -337,6 +338,7 @@ fun OverflowMenuSheetContent(
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenMediaCapture: () -> Unit,
+    onOpenGrabber: () -> Unit,
     onOpenExtensions: () -> Unit,
     onOpenPrivateTab: () -> Unit,
     onOpenAppearance: () -> Unit,
@@ -515,7 +517,8 @@ fun OverflowMenuSheetContent(
                 Triple(Icons.Filled.VisibilityOff, "Private tab", onOpenPrivateTab),
             Triple(Icons.Filled.LinkOff, "Copy clean link", onCopyCleanLink) to
                 Triple(Icons.Filled.Share, "Print / PDF", onPrintPage),
-            Triple(Icons.Filled.VideoLibrary, "Media ($capturedMediaCount)", onOpenMediaCapture) to null,
+            Triple(Icons.Filled.VideoLibrary, "Media ($capturedMediaCount)", onOpenMediaCapture) to
+                Triple(Icons.Filled.ManageSearch, "Web Grabber", onOpenGrabber),
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             gridRows.forEach { (left, right) ->

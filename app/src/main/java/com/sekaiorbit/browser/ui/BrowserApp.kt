@@ -127,6 +127,7 @@ import com.sekaiorbit.browser.engine.EnginePrivacyPolicy
 import com.sekaiorbit.browser.engine.EngineSitePermissionPolicy
 import com.sekaiorbit.browser.data.DownloadRepository
 import com.sekaiorbit.browser.data.ThemeMode
+import com.sekaiorbit.browser.data.WebGrabberRepository
 import com.sekaiorbit.browser.data.WebsiteBlockerRepository
 import com.sekaiorbit.browser.engine.CapturedMediaKind
 import com.sekaiorbit.browser.engine.EngineAdapter
@@ -147,6 +148,7 @@ private enum class ActiveSheet {
     HISTORY,
     DOWNLOADS,
     MEDIA_CAPTURE,
+    GRABBER,
     SITE_INFO,
 }
 
@@ -201,6 +203,11 @@ fun BrowserApp(
     val profile by browserStorage.profile.collectAsState()
     val backupSettings by browserStorage.backupSettings.collectAsState()
     val blockerState by websiteBlockerRepository.state.collectAsState()
+    val grabberRepository = remember { WebGrabberRepository() }
+    val grabberState by grabberRepository.state.collectAsState()
+    androidx.compose.runtime.DisposableEffect(grabberRepository) {
+        onDispose { grabberRepository.stopScan() }
+    }
 
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
@@ -802,6 +809,7 @@ fun BrowserApp(
                                 onOpenHistory = { activeSheet = ActiveSheet.HISTORY },
                                 onOpenDownloads = { activeSheet = ActiveSheet.DOWNLOADS },
                                 onOpenMediaCapture = { activeSheet = ActiveSheet.MEDIA_CAPTURE },
+                                onOpenGrabber = { activeSheet = ActiveSheet.GRABBER },
                                 onOpenExtensions = {
                                     activeSheet = null
                                     initialSettingsPage = SettingsPage.EXTENSIONS
@@ -954,6 +962,33 @@ fun BrowserApp(
                             },
                             onClear = {
                                 engineAdapter.clearCapturedMedia()
+                            },
+                        )
+
+                        ActiveSheet.GRABBER -> WebGrabberSheetContent(
+                            initialUrl = pageState.currentUrl,
+                            state = grabberState,
+                            onScan = { url, depth ->
+                                grabberRepository.scan(url, depth)
+                            },
+                            onStop = {
+                                grabberRepository.stopScan()
+                            },
+                            onDownloadItems = { items, startPaused ->
+                                items.forEach { item ->
+                                    admDownloadManager.enqueue(
+                                        url = item.url,
+                                        fileName = item.fileName,
+                                        startPaused = startPaused,
+                                    )
+                                }
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("Queued ${items.size} items in ADM")
+                                }
+                            },
+                            onOpenUrl = { url ->
+                                engineAdapter.loadUrl(url)
+                                activeSheet = null
                             },
                         )
 

@@ -350,3 +350,11 @@ Entry format:
 - Tested: `node --check` passed on `background.js` and `video.js`; Head Reviewer approved; CI skipped for intermediate step per owner workflow.
 - Decisions made: none.
 - Open problems / next step: proceed to Step 4 (Web Grabber).
+
+
+## 2026-12-26, Antigravity (subagents + Head Reviewer), ClintGecko Step 4: Web Grabber
+- What changed: added `WebGrabberRepository.kt` (depth 1–3 same-host BFS crawl, resource extraction for video/image/audio/docs/archives/subtitles, HEAD size probe) with unit tests in `WebGrabberRepositoryTest.kt`; created `GrabberScreen.kt` (`WebGrabberSheetContent` with depth chips, category/extension/search/min-size filters, preview dialog, and batch ADM download / add paused); wired `"Web Grabber"` in `BrowserSheets.kt` and `BrowserApp.kt`.
+- Files: app/src/main/java/com/sekaiorbit/browser/data/WebGrabberRepository.kt, app/src/test/java/com/sekaiorbit/browser/data/WebGrabberRepositoryTest.kt, app/src/main/java/com/sekaiorbit/browser/ui/GrabberScreen.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserSheets.kt, app/src/main/java/com/sekaiorbit/browser/ui/BrowserApp.kt, docs/WORK_LOG.md.
+- Tested: Head Reviewer verified after fixing `fetchHtml` chunked read loop and `DisposableEffect` cleanup; CI skipped for intermediate step per owner workflow.
+- Decisions made: none.
+- Open problems / next step: proceed to Step 5 (500-combo Theme Engine, Custom Palette Builder & 9 Launcher Icon Aliases).
