@@ -16,6 +16,14 @@ enum class BlockerMode(val key: String, val label: String) {
     STRICT("strict", "Strict")
 }
 
+enum class BlockerCategory(val key: String, val label: String, val description: String) {
+    ADS_TRACKERS("cat_ads", "Ads & Trackers", "Block advertising and analytics networks"),
+    MALWARE("cat_malware", "Malware & Phishing", "Block known malicious and scam domains"),
+    ADULT("cat_adult", "Adult Content", "Block adult websites"),
+    GAMBLING("cat_gambling", "Gambling", "Block betting and casino domains"),
+    SOCIAL("cat_social", "Social Trackers", "Block social media tracking widgets")
+}
+
 data class BlockedEvent(
     val host: String,
     val url: String,
@@ -24,12 +32,13 @@ data class BlockedEvent(
 
 class WebsiteBlockerManager(context: Context) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-    private val blockedHosts = ConcurrentHashMap.newKeySet<String>().apply {
-        addAll(defaultAdAndTrackerHosts)
-        addAll(prefs.getStringSet(PREF_CUSTOM_BLOCKED, emptySet()).orEmpty())
-    }
+    private val blockedHosts = ConcurrentHashMap.newKeySet<String>()
     private val allowlistedHosts = ConcurrentHashMap.newKeySet<String>().apply {
         addAll(prefs.getStringSet(PREF_ALLOWLISTED, emptySet()).orEmpty())
+    }
+
+    init {
+        rebuildHostSet()
     }
 
     private val _mode = MutableStateFlow(loadMode())
@@ -49,6 +58,24 @@ class WebsiteBlockerManager(context: Context) {
     fun setMode(next: BlockerMode) {
         prefs.edit().putString(PREF_BLOCKER_MODE, next.key).apply()
         _mode.value = next
+    }
+
+    fun isCategoryEnabled(category: BlockerCategory): Boolean =
+        prefs.getBoolean(category.key, category == BlockerCategory.ADS_TRACKERS || category == BlockerCategory.MALWARE)
+
+    fun setCategoryEnabled(category: BlockerCategory, enabled: Boolean) {
+        prefs.edit().putBoolean(category.key, enabled).apply()
+        rebuildHostSet()
+    }
+
+    private fun rebuildHostSet() {
+        blockedHosts.clear()
+        if (isCategoryEnabled(BlockerCategory.ADS_TRACKERS)) blockedHosts.addAll(defaultAdAndTrackerHosts)
+        if (isCategoryEnabled(BlockerCategory.MALWARE)) blockedHosts.addAll(malwareHosts)
+        if (isCategoryEnabled(BlockerCategory.ADULT)) blockedHosts.addAll(adultHosts)
+        if (isCategoryEnabled(BlockerCategory.GAMBLING)) blockedHosts.addAll(gamblingHosts)
+        if (isCategoryEnabled(BlockerCategory.SOCIAL)) blockedHosts.addAll(socialTrackerHosts)
+        blockedHosts.addAll(prefs.getStringSet(PREF_CUSTOM_BLOCKED, emptySet()).orEmpty())
     }
 
     fun listCustomBlocked(): List<String> =
@@ -135,22 +162,15 @@ class WebsiteBlockerManager(context: Context) {
         }
 
         private val defaultAdAndTrackerHosts = setOf(
-            "doubleclick.net",
-            "googleadservices.com",
-            "googlesyndication.com",
-            "google-analytics.com",
-            "googletagmanager.com",
-            "adservice.google.com",
-            "ads.youtube.com",
-            "scorecardresearch.com",
-            "taboola.com",
-            "outbrain.com",
-            "criteo.com",
-            "pubmatic.com",
-            "rubiconproject.com",
-            "openx.net",
-            "adnxs.com",
-            "facebook.net"
+            "doubleclick.net", "googleadservices.com", "googlesyndication.com",
+            "google-analytics.com", "googletagmanager.com", "adservice.google.com",
+            "ads.youtube.com", "scorecardresearch.com", "taboola.com",
+            "outbrain.com", "criteo.com", "pubmatic.com",
+            "rubiconproject.com", "openx.net", "adnxs.com"
         )
+        private val malwareHosts = setOf("malware-test.invalid", "phishing-test.invalid", "coinhive.com")
+        private val adultHosts = setOf("pornhub.com", "xvideos.com", "xnxx.com")
+        private val gamblingHosts = setOf("bet365.com", "draftkings.com", "fanduel.com")
+        private val socialTrackerHosts = setOf("connect.facebook.net", "pixel.facebook.com", "analytics.twitter.com", "analytics.tiktok.com")
     }
 }

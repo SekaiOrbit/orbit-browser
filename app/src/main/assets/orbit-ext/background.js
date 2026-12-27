@@ -13,6 +13,10 @@ port.onMessage.addListener((msg) => {
       blockedHosts: Array.isArray(msg.blockedHosts) ? msg.blockedHosts : [],
       allowlistedHosts: Array.isArray(msg.allowlistedHosts) ? msg.allowlistedHosts : []
     };
+  } else if (msg.type === "extractReader") {
+    browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
+      tabs.forEach((t) => browser.tabs.sendMessage(t.id, { type: "extractReader" }).catch(() => {}));
+    });
   }
 });
 
@@ -59,7 +63,7 @@ browser.webRequest.onBeforeRequest.addListener(
 
 browser.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || typeof msg !== "object") return;
-  if (msg.type === "mediaDetected" || msg.type === "contextHit") {
+  if (msg.type === "mediaDetected" || msg.type === "contextHit" || msg.type === "readerExtracted") {
     port.postMessage({
       ...msg,
       pageUrl: sender && sender.tab ? sender.tab.url : ""

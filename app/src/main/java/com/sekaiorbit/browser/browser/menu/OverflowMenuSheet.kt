@@ -103,8 +103,12 @@ fun OverflowMenuSheet(
     onToggleDesktopMode: () -> Unit,
     onOpenGrabber: () -> Unit,
     onOpenExtensions: () -> Unit,
+    onOpenReaderMode: () -> Unit = {},
     onOpenFindInPage: () -> Unit,
+    onTranslatePage: () -> Unit = {},
+    onOpenCookiesControl: () -> Unit = {},
     onOpenSettings: () -> Unit,
+    onOpenCustomize: () -> Unit = onOpenSettings,
     onExitBrowser: () -> Unit
 ) {
     val colors = LocalOrbitColors.current
@@ -166,7 +170,7 @@ fun OverflowMenuSheet(
             ) {
                 MenuPillChip(Icons.Filled.PlayCircleOutline, "Media", active = true) { onOpenMediaCapture(); onDismiss() }
                 MenuPillChip(Icons.Filled.Shield, "Website Blocker", active = isBlockerActive) { onOpenBlocker(); onDismiss() }
-                MenuPillChip(Icons.Filled.Translate, "Translate page", active = false, enabled = hasUrl) { onDismiss() }
+                MenuPillChip(Icons.Filled.Translate, "Translate page", active = false, enabled = hasUrl) { onTranslatePage(); onDismiss() }
                 MenuPillChip(Icons.Filled.DesktopWindows, "Desktop Mode", active = isDesktopMode, enabled = hasUrl) { onToggleDesktopMode(); onDismiss() }
                 MenuPillChip(Icons.Filled.DataSaverOn, "Data Saver", active = false) { onOpenSettings(); onDismiss() }
             }
@@ -208,9 +212,9 @@ fun OverflowMenuSheet(
                         Text("Manage Extensions", color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-                MenuListRow(Icons.AutoMirrored.Filled.ChromeReaderMode, "Reader Mode", enabled = hasUrl) { onDismiss() }
+                MenuListRow(Icons.AutoMirrored.Filled.ChromeReaderMode, "Reader Mode", enabled = hasUrl) { onOpenReaderMode(); onDismiss() }
                 MenuListRow(Icons.Filled.FindInPage, "Find in page", enabled = hasUrl) { onOpenFindInPage(); onDismiss() }
-                MenuListRow(Icons.Filled.Cookie, "Cookies Control", enabled = hasUrl) { onOpenSettings(); onDismiss() }
+                MenuListRow(Icons.Filled.Cookie, "Cookies Control", enabled = hasUrl) { onOpenCookiesControl(); onDismiss() }
                 MenuListRow(Icons.Filled.PowerSettingsNew, "Exit Orbit", enabled = true) { onDismiss(); onExitBrowser() }
             }
 
@@ -232,7 +236,7 @@ fun OverflowMenuSheet(
                     }
                 }
                 Surface(
-                    onClick = { onOpenSettings(); onDismiss() },
+                    onClick = { onOpenCustomize(); onDismiss() },
                     color = colors.surfaceVariant,
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.weight(1f).height(46.dp)

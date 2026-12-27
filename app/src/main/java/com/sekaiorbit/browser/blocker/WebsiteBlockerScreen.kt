@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sekaiorbit.browser.ui.OrbitOutlinedTextField
+import com.sekaiorbit.browser.ui.OrbitSwitch
 import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,6 +99,30 @@ fun WebsiteBlockerScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            item {
+                Text("Filter Categories", color = colors.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+            items(BlockerCategory.entries) { cat ->
+                val enabled = remember(revision) { manager.isCategoryEnabled(cat) }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.cardBackground,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        manager.setCategoryEnabled(cat, !enabled)
+                        revision++
+                    }
+                ) {
+                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(cat.label, color = colors.onSurface, fontWeight = FontWeight.Medium)
+                            Text(cat.description, color = colors.secondaryText, fontSize = 12.sp)
+                        }
+                        OrbitSwitch(checked = enabled)
                     }
                 }
             }

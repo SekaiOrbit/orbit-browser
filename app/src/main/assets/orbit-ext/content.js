@@ -23,6 +23,28 @@
     });
   }
 
+  function extractArticleText() {
+    const root = document.querySelector("article") || document.querySelector("main") || document.body;
+    if (!root) return "";
+    const blocks = [];
+    root.querySelectorAll("h1, h2, h3, p, li, blockquote").forEach((el) => {
+      const t = (el.innerText || "").trim();
+      if (t.length > 20) blocks.push(t);
+    });
+    return blocks.join("\n\n").slice(0, 60000);
+  }
+
+  browser.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === "extractReader") {
+      browser.runtime.sendMessage({
+        type: "readerExtracted",
+        title: document.title || "",
+        url: location.href,
+        content: extractArticleText()
+      });
+    }
+  });
+
   document.addEventListener("contextmenu", (ev) => {
     const target = ev.target;
     if (!target || !target.closest) return;

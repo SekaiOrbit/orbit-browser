@@ -3,6 +3,7 @@ package com.sekaiorbit.browser.engine
 import android.content.Context
 import android.view.View
 import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
+import com.sekaiorbit.browser.browser.reader.ReaderArticle
 import com.sekaiorbit.browser.extensions.OrbitExtension
 import com.sekaiorbit.browser.mediacapture.CapturedMediaItem
 import com.sekaiorbit.browser.mediacapture.MediaCaptureKind
@@ -240,12 +241,24 @@ class GeckoEngineAdapter(
         private val _contextHit = MutableStateFlow<ContextHit?>(null)
         override val contextHit: StateFlow<ContextHit?> = _contextHit.asStateFlow()
 
+        private val _readerArticle = MutableStateFlow<ReaderArticle?>(null)
+        override val readerArticle: StateFlow<ReaderArticle?> = _readerArticle.asStateFlow()
+
         override fun clearCapturedMedia() {
             _capturedMedia.value = emptyList()
         }
 
         override fun dismissContextHit() {
             _contextHit.value = null
+        }
+
+        override fun requestReaderExtraction() {
+            val port = corePort ?: return
+            runCatching { port.postMessage(JSONObject().put("type", "extractReader")) }
+        }
+
+        override fun clearReaderArticle() {
+            _readerArticle.value = null
         }
 
         override fun pushBlockerConfig(manager: WebsiteBlockerManager) {
@@ -320,6 +333,13 @@ class GeckoEngineAdapter(
                                                         title = obj.optString("title")
                                                     )
                                                 }
+                                            }
+                                            "readerExtracted" -> {
+                                                _readerArticle.value = ReaderArticle(
+                                                    title = obj.optString("title"),
+                                                    url = obj.optString("url"),
+                                                    content = obj.optString("content")
+                                                )
                                             }
                                         }
                                     }

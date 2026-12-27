@@ -1,8 +1,8 @@
 package com.sekaiorbit.browser.mediacapture
 
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
+import com.sekaiorbit.browser.media.OrbitVideoPlayerActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,7 +110,10 @@ fun MediaCaptureScreen(
                             }
                             IconButton(onClick = {
                                 runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(media.url)))
+                                    context.startActivity(
+                                        Intent(context, OrbitVideoPlayerActivity::class.java)
+                                            .putExtra(OrbitVideoPlayerActivity.EXTRA_URL, media.url)
+                                    )
                                 }
                             }) {
                                 Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = colors.iconTint)

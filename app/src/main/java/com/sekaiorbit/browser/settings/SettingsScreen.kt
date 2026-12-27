@@ -173,6 +173,27 @@ fun SettingsScreen(
                     }
                 }
 
+                if (searchMode && searchQuery.isNotBlank()) {
+                    item {
+                        val q = searchQuery.trim()
+                        val matches = SettingsSubPage.entries.filter {
+                            it != SettingsSubPage.MAIN && it.title.contains(q, ignoreCase = true)
+                        }
+                        GroupedSettingsCard {
+                            if (matches.isEmpty()) {
+                                Text("No matching settings", color = colors.secondaryText, modifier = Modifier.padding(16.dp))
+                            } else {
+                                matches.forEachIndexed { idx, page ->
+                                    if (idx > 0) SettingsRowDivider()
+                                    SettingsNavRow(Icons.Filled.Search, page.title, "Open ${page.title}") {
+                                        subPage = page
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+
                 item {
                     SettingsSectionTitle("General")
                     GroupedSettingsCard {
@@ -259,6 +280,7 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
+                }
                 }
             } else {
                 item {

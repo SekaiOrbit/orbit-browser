@@ -3,6 +3,7 @@ package com.sekaiorbit.browser.engine
 import android.content.Context
 import android.view.View
 import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
+import com.sekaiorbit.browser.browser.reader.ReaderArticle
 import com.sekaiorbit.browser.extensions.OrbitExtension
 import com.sekaiorbit.browser.mediacapture.CapturedMediaItem
 import com.sekaiorbit.browser.privacy.PrivacyConfig
@@ -61,8 +62,11 @@ interface EngineAdapter {
 interface EngineRuntimeController {
     val capturedMedia: StateFlow<List<CapturedMediaItem>>
     val contextHit: StateFlow<ContextHit?>
+    val readerArticle: StateFlow<ReaderArticle?>
     fun clearCapturedMedia()
     fun dismissContextHit()
+    fun requestReaderExtraction()
+    fun clearReaderArticle()
     fun pushBlockerConfig(manager: WebsiteBlockerManager)
     fun applyPrivacyConfig(context: Context, config: PrivacyConfig)
     fun listExtensions(context: Context, onResult: (List<OrbitExtension>) -> Unit)

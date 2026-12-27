@@ -346,6 +346,7 @@ private fun OrbitBrowserRoot(
     val blockerMode by blockerManager.mode.collectAsState()
     val capturedMedia by GeckoEngineAdapter.capturedMedia.collectAsState()
     val contextHit by GeckoEngineAdapter.contextHit.collectAsState()
+    val extractedReader by GeckoEngineAdapter.readerArticle.collectAsState()
     if (activeTab != null) {
         if (sessionState.title.isNotBlank()) activeTab.title = sessionState.title
         if (sessionState.url.isNotBlank()) activeTab.url = sessionState.url
@@ -570,12 +571,15 @@ private fun OrbitBrowserRoot(
         }
         BrowserOverlay.READER -> {
             ReaderModeScreen(
-                article = ReaderArticle(
+                article = extractedReader ?: ReaderArticle(
                     title = sessionState.title,
                     url = sessionState.url,
-                    content = "Reader Mode active for ${sessionState.title.ifBlank { sessionState.url }}.\n\nDistraction-free reading view."
+                    content = "Loading article..."
                 ),
-                onDismiss = { overlay = BrowserOverlay.NONE }
+                onDismiss = {
+                    GeckoEngineAdapter.clearReaderArticle()
+                    overlay = BrowserOverlay.NONE
+                }
             )
             return
         }
@@ -589,6 +593,115 @@ private fun OrbitBrowserRoot(
         BrowserOverlay.NONE -> Unit
     }
 
+    @Composable
+    fun BrowserToolbar() {
+        Surface(
+            color = colors.surface,
+            tonalElevation = 2.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                if (showHomeBtn && !homeBtnRight) {
+                    IconButton(
+                        onClick = {
+                            activeTab?.engine?.stop()
+                            activeTab?.engine?.loadUrl("about:blank")
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(imageVector = Icons.Rounded.Home, contentDescription = "Home", tint = colors.iconTint)
+                    }
+                }
+                IconButton(
+                    onClick = { activeTab?.engine?.goBack() },
+                    enabled = sessionState.canGoBack,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = colors.iconTint)
+                }
+                Surface(
+                    modifier = Modifier.weight(1f).clickable { overlay = BrowserOverlay.SEARCH },
+                    shape = RoundedCornerShape(24.dp),
+                    color = colors.addressBarColor
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                isHome -> Icons.Rounded.Search
+                                sessionState.isSecure -> Icons.Rounded.Lock
+                                else -> Icons.Rounded.Public
+                            },
+                            contentDescription = "Site info",
+                            tint = if (sessionState.isSecure && !isHome) colors.primary else colors.secondaryText,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clickable(enabled = !isHome) { showSiteInfo = true }
+                        )
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (input.isEmpty()) {
+                                Text(text = "Search or type URL", color = colors.secondaryText, fontSize = 14.sp, maxLines = 1)
+                            }
+                            BasicTextField(
+                                value = input,
+                                onValueChange = { input = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
+                                cursorBrush = SolidColor(colors.primary),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                                keyboardActions = KeyboardActions(
+                                    onGo = {
+                                        val target = normalizeNavigationInput(context, input)
+                                        if (target.isNotEmpty()) activeTab?.engine?.loadUrl(target)
+                                    }
+                                ),
+                                modifier = Modifier.fillMaxWidth().focusRequester(addressFocusRequester)
+                            )
+                        }
+                    }
+                }
+                if (showHomeBtn && homeBtnRight) {
+                    IconButton(
+                        onClick = {
+                            activeTab?.engine?.stop()
+                            activeTab?.engine?.loadUrl("about:blank")
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(imageVector = Icons.Rounded.Home, contentDescription = "Home", tint = colors.iconTint)
+                    }
+                }
+                IconButton(onClick = { overlay = BrowserOverlay.MEDIA_CAPTURE }, modifier = Modifier.size(34.dp)) {
+                    Icon(imageVector = Icons.Rounded.PlayCircleOutline, contentDescription = "Media Capture", tint = colors.iconTint)
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.surfaceVariant,
+                    modifier = Modifier.padding(horizontal = 2.dp).clickable { overlay = BrowserOverlay.TABS }
+                ) {
+                    Text(
+                        text = tabManager.previews().size.toString(),
+                        color = colors.onSurface,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    )
+                }
+                IconButton(onClick = { showOverflowMenu = true }, modifier = Modifier.size(34.dp)) {
+                    Icon(imageVector = Icons.Rounded.MoreVert, contentDescription = "Menu", tint = colors.iconTint)
+                }
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -596,6 +709,9 @@ private fun OrbitBrowserRoot(
             .systemBarsPadding()
             .imePadding()
     ) {
+        if (addressBarAtTop) {
+            BrowserToolbar()
+        }
         if (showTabStrip) {
             OrbitTabStrip(
                 tabs = remember(revision) { tabManager.previews() },
@@ -660,128 +776,8 @@ private fun OrbitBrowserRoot(
             }
         }
 
-        Surface(
-            color = colors.surface,
-            tonalElevation = 2.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                IconButton(
-                    onClick = {
-                        activeTab?.engine?.stop()
-                        activeTab?.engine?.loadUrl("about:blank")
-                    },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Home,
-                        contentDescription = "Home",
-                        tint = colors.iconTint
-                    )
-                }
-                IconButton(
-                    onClick = { activeTab?.engine?.goBack() },
-                    enabled = sessionState.canGoBack,
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        tint = colors.iconTint
-                    )
-                }
-                Surface(
-                    modifier = Modifier.weight(1f).clickable { overlay = BrowserOverlay.SEARCH },
-                    shape = RoundedCornerShape(24.dp),
-                    color = colors.addressBarColor
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                isHome -> Icons.Rounded.Search
-                                sessionState.isSecure -> Icons.Rounded.Lock
-                                else -> Icons.Rounded.Public
-                            },
-                            contentDescription = "Site info",
-                            tint = if (sessionState.isSecure && !isHome) colors.primary else colors.secondaryText,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clickable(enabled = !isHome) { showSiteInfo = true }
-                        )
-                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                            if (input.isEmpty()) {
-                                Text(
-                                    text = "Search or type URL",
-                                    color = colors.secondaryText,
-                                    fontSize = 14.sp,
-                                    maxLines = 1
-                                )
-                            }
-                            BasicTextField(
-                                value = input,
-                                onValueChange = { input = it },
-                                singleLine = true,
-                                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
-                                cursorBrush = SolidColor(colors.primary),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                                keyboardActions = KeyboardActions(
-                                    onGo = {
-                                        val target = normalizeNavigationInput(context, input)
-                                        if (target.isNotEmpty()) activeTab?.engine?.loadUrl(target)
-                                    }
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(addressFocusRequester)
-                            )
-                        }
-                    }
-                }
-                IconButton(
-                    onClick = { overlay = BrowserOverlay.MEDIA_CAPTURE },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayCircleOutline,
-                        contentDescription = "Media Capture",
-                        tint = colors.iconTint
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = colors.surfaceVariant,
-                    modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .clickable { overlay = BrowserOverlay.TABS }
-                ) {
-                    Text(
-                        text = tabManager.previews().size.toString(),
-                        color = colors.onSurface,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                    )
-                }
-                IconButton(
-                    onClick = { showOverflowMenu = true },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Menu",
-                        tint = colors.iconTint
-                    )
-                }
-            }
+        if (!addressBarAtTop) {
+            BrowserToolbar()
         }
     }
 
@@ -850,8 +846,19 @@ private fun OrbitBrowserRoot(
             onToggleDesktopMode = { activeTab?.engine?.setDesktopMode(!sessionState.isDesktopMode) },
             onOpenGrabber = { overlay = BrowserOverlay.GRABBER },
             onOpenExtensions = { openProtected(ProtectedArea.EXTENSIONS, BrowserOverlay.EXTENSIONS) },
+            onOpenReaderMode = {
+                GeckoEngineAdapter.requestReaderExtraction()
+                overlay = BrowserOverlay.READER
+            },
             onOpenFindInPage = { showFindBar = true },
+            onTranslatePage = {
+                if (hasUrl) {
+                    activeTab?.engine?.loadUrl(TranslationManager.buildTranslateUrl(currentUrl))
+                }
+            },
+            onOpenCookiesControl = { showCookiesControl = true },
             onOpenSettings = { overlay = BrowserOverlay.SETTINGS },
+            onOpenCustomize = { overlay = BrowserOverlay.CUSTOM_THEME },
             onExitBrowser = { (context as? android.app.Activity)?.finish() }
         )
     }
