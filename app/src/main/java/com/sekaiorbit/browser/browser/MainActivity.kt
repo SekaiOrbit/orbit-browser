@@ -3,6 +3,7 @@ package com.sekaiorbit.browser.browser
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -25,7 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
@@ -34,6 +37,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -52,9 +58,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import com.sekaiorbit.browser.base.OrbitActivity
+import com.sekaiorbit.browser.bookmarks.BookmarkManager
+import com.sekaiorbit.browser.bookmarks.BookmarksScreen
+import com.sekaiorbit.browser.browser.find.FindBar
+import com.sekaiorbit.browser.browser.home.OrbitHome
+import com.sekaiorbit.browser.browser.menu.OverflowMenuSheet
 import com.sekaiorbit.browser.engine.EngineSessionState
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
 import com.sekaiorbit.browser.engine.TabAudioState
+import com.sekaiorbit.browser.history.HistoryManager
+import com.sekaiorbit.browser.history.HistoryScreen
 import com.sekaiorbit.browser.profiles.ActiveProfile
 import com.sekaiorbit.browser.tabs.BrowserTab
 import com.sekaiorbit.browser.tabs.ClosedTabRecord
@@ -62,23 +75,33 @@ import com.sekaiorbit.browser.tabs.OrbitTabStrip
 import com.sekaiorbit.browser.tabs.TabManager
 import com.sekaiorbit.browser.tabs.TabMenuScreen
 import com.sekaiorbit.browser.tabs.TabSessionManager
-import com.sekaiorbit.browser.tabs.TabSortMode
 import com.sekaiorbit.browser.tabs.TabStripPrefs
 import com.sekaiorbit.browser.tabs.TabThumbnailCache
 import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
 import com.sekaiorbit.browser.ui.theme.OrbitComposeTheme
 import com.sekaiorbit.browser.util.formatUrlForDisplay
 
+private enum class BrowserOverlay {
+    NONE,
+    TABS,
+    BOOKMARKS,
+    HISTORY
+}
+
 class MainActivity : OrbitActivity() {
     private val tabManager = TabManager()
     private lateinit var sessionManager: TabSessionManager
     private lateinit var thumbnailCache: TabThumbnailCache
+    private lateinit var bookmarkManager: BookmarkManager
+    private lateinit var historyManager: HistoryManager
     private var uiRevision by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sessionManager = TabSessionManager(this)
         thumbnailCache = TabThumbnailCache(this)
+        bookmarkManager = BookmarkManager(this)
+        historyManager = HistoryManager(this)
         tabManager.activeProfileId = ActiveProfile.get(this)
 
         val restored = sessionManager.restoreSession(tabManager)
@@ -96,6 +119,8 @@ class MainActivity : OrbitActivity() {
                     tabManager = tabManager,
                     sessionManager = sessionManager,
                     thumbnailCache = thumbnailCache,
+                    bookmarkManager = bookmarkManager,
+                    historyManager = historyManager,
                     onCreateTab = { url, incognito -> createAndSelectTab(url, incognito) },
                     onSelectTab = { tabId ->
                         val idx = tabManager.indexOf(tabId)
@@ -188,6 +213,8 @@ private fun OrbitBrowserRoot(
     tabManager: TabManager,
     sessionManager: TabSessionManager,
     thumbnailCache: TabThumbnailCache,
+    bookmarkManager: BookmarkManager,
+    historyManager: HistoryManager,
     onCreateTab: (String?, Boolean) -> BrowserTab,
     onSelectTab: (String) -> Unit,
     onCloseTab: (String) -> Unit,
@@ -196,7 +223,10 @@ private fun OrbitBrowserRoot(
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val showTabStrip = remember(revision) { TabStripPrefs.isEnabled(context, prefs) }
-    var showTabMenu by remember { mutableStateOf(false) }
+    var overlay by remember { mutableStateOf(BrowserOverlay.NONE) }
+    var showOverflowMenu by remember { mutableStateOf(false) }
+    var showFindBar by remember { mutableStateOf(false) }
+    var findQuery by remember { mutableStateOf("") }
 
     val activeTab = remember(revision) { tabManager.activeTab }
     val sessionState by activeTab?.engine?.state?.collectAsState() ?: remember { mutableStateOf(EngineSessionState()) }
@@ -205,83 +235,112 @@ private fun OrbitBrowserRoot(
         if (sessionState.url.isNotBlank()) activeTab.url = sessionState.url
     }
 
+    LaunchedEffect(activeTab?.id, sessionState.url, sessionState.isLoading) {
+        if (activeTab != null && !activeTab.isIncognito && !sessionState.isLoading && sessionState.url.startsWith("http")) {
+            historyManager.recordVisit(sessionState.url, sessionState.title)
+        }
+    }
+
     val colors = LocalOrbitColors.current
+    val addressFocusRequester = remember { FocusRequester() }
     var input by remember(activeTab?.id, sessionState.url) {
         mutableStateOf(formatUrlForDisplay(sessionState.url))
     }
 
-    BackHandler(enabled = showTabMenu || sessionState.canGoBack) {
-        if (showTabMenu) {
-            showTabMenu = false
-        } else if (sessionState.canGoBack) {
-            activeTab?.engine?.goBack()
+    BackHandler(enabled = overlay != BrowserOverlay.NONE || showFindBar || sessionState.canGoBack) {
+        when {
+            overlay != BrowserOverlay.NONE -> overlay = BrowserOverlay.NONE
+            showFindBar -> {
+                showFindBar = false
+                activeTab?.engine?.clearFindMatches()
+            }
+            sessionState.canGoBack -> activeTab?.engine?.goBack()
         }
     }
 
-    if (showTabMenu) {
-        val closedTabs = remember(revision) { sessionManager.listClosedTabs() }
-        TabMenuScreen(
-            tabs = remember(revision) { tabManager.previews() },
-            groups = remember(revision) { tabManager.groups.toList() },
-            activeTabId = activeTab?.id,
-            closedTabs = closedTabs,
-            thumbnailProvider = { id -> thumbnailCache.get(id) },
-            onSelectTab = { id ->
-                onSelectTab(id)
-                showTabMenu = false
-            },
-            onCloseTab = onCloseTab,
-            onNewTab = { incognito ->
-                onCreateTab(null, incognito)
-                showTabMenu = false
-            },
-            onTogglePin = { id ->
-                tabManager.togglePinTab(id)
-                onMutated()
-            },
-            onToggleMute = { id ->
-                tabManager.find(id)?.let { t ->
-                    t.engine.setMuted(t.engine.audioState != TabAudioState.MUTED)
+    when (overlay) {
+        BrowserOverlay.TABS -> {
+            val closedTabs = remember(revision) { sessionManager.listClosedTabs() }
+            TabMenuScreen(
+                tabs = remember(revision) { tabManager.previews() },
+                groups = remember(revision) { tabManager.groups.toList() },
+                activeTabId = activeTab?.id,
+                closedTabs = closedTabs,
+                thumbnailProvider = { id -> thumbnailCache.get(id) },
+                onSelectTab = { id ->
+                    onSelectTab(id)
+                    overlay = BrowserOverlay.NONE
+                },
+                onCloseTab = onCloseTab,
+                onNewTab = { incognito ->
+                    onCreateTab(null, incognito)
+                    overlay = BrowserOverlay.NONE
+                },
+                onTogglePin = { id ->
+                    tabManager.togglePinTab(id)
                     onMutated()
-                }
-            },
-            onCreateGroup = { id, name ->
-                tabManager.createGroup(listOf(id), name = name)
-                onMutated()
-            },
-            onToggleGroupCollapsed = { gid ->
-                tabManager.toggleGroupCollapsed(gid)
-                onMutated()
-            },
-            onCloseGroup = { gid ->
-                tabManager.closeGroup(gid)
-                if (tabManager.count == 0) onCreateTab(null, false)
-                onMutated()
-            },
-            onSortTabs = { mode ->
-                tabManager.sortTabs(mode)
-                onMutated()
-            },
-            onCloseAllInMode = { incognito ->
-                val indices = tabManager.tabs.indices
-                    .filter { tabManager.tabs[it].isIncognito == incognito }
-                    .sortedDescending()
-                indices.forEach { tabManager.closeTab(it) }
-                if (tabManager.count == 0) onCreateTab(null, false)
-                onMutated()
-            },
-            onRestoreClosedTab = { record: ClosedTabRecord ->
-                sessionManager.deleteClosedTab(record.id)
-                onCreateTab(record.url, false)
-                showTabMenu = false
-            },
-            onClearClosedTabs = {
-                sessionManager.clearClosedTabs()
-                onMutated()
-            },
-            onDismiss = { showTabMenu = false }
-        )
-        return
+                },
+                onToggleMute = { id ->
+                    tabManager.find(id)?.let { t ->
+                        t.engine.setMuted(t.engine.audioState != TabAudioState.MUTED)
+                        onMutated()
+                    }
+                },
+                onCreateGroup = { id, name ->
+                    tabManager.createGroup(listOf(id), name = name)
+                    onMutated()
+                },
+                onToggleGroupCollapsed = { gid ->
+                    tabManager.toggleGroupCollapsed(gid)
+                    onMutated()
+                },
+                onCloseGroup = { gid ->
+                    tabManager.closeGroup(gid)
+                    if (tabManager.count == 0) onCreateTab(null, false)
+                    onMutated()
+                },
+                onSortTabs = { mode ->
+                    tabManager.sortTabs(mode)
+                    onMutated()
+                },
+                onCloseAllInMode = { incognito ->
+                    val indices = tabManager.tabs.indices
+                        .filter { tabManager.tabs[it].isIncognito == incognito }
+                        .sortedDescending()
+                    indices.forEach { tabManager.closeTab(it) }
+                    if (tabManager.count == 0) onCreateTab(null, false)
+                    onMutated()
+                },
+                onRestoreClosedTab = { record: ClosedTabRecord ->
+                    sessionManager.deleteClosedTab(record.id)
+                    onCreateTab(record.url, false)
+                    overlay = BrowserOverlay.NONE
+                },
+                onClearClosedTabs = {
+                    sessionManager.clearClosedTabs()
+                    onMutated()
+                },
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.BOOKMARKS -> {
+            BookmarksScreen(
+                manager = bookmarkManager,
+                onOpenUrl = { url -> activeTab?.engine?.loadUrl(url) },
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.HISTORY -> {
+            HistoryScreen(
+                manager = historyManager,
+                onOpenUrl = { url -> activeTab?.engine?.loadUrl(url) },
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.NONE -> Unit
     }
 
     Column(
@@ -302,6 +361,23 @@ private fun OrbitBrowserRoot(
             )
         }
 
+        if (showFindBar) {
+            FindBar(
+                query = findQuery,
+                onQueryChange = { q ->
+                    findQuery = q
+                    if (q.isEmpty()) activeTab?.engine?.clearFindMatches()
+                    else activeTab?.engine?.findInPage(q, true)
+                },
+                onFindNext = { if (findQuery.isNotEmpty()) activeTab?.engine?.findInPage(findQuery, true) },
+                onFindPrev = { if (findQuery.isNotEmpty()) activeTab?.engine?.findInPage(findQuery, false) },
+                onClose = {
+                    showFindBar = false
+                    activeTab?.engine?.clearFindMatches()
+                }
+            )
+        }
+
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (activeTab != null) {
                 AndroidView(
@@ -310,18 +386,12 @@ private fun OrbitBrowserRoot(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            if (sessionState.url.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(colors.background),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (activeTab?.isIncognito == true) "Private Tab" else "Orbit Browser",
-                        color = colors.onSurface,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+            if (sessionState.url.isEmpty() || sessionState.url == "about:blank") {
+                OrbitHome(
+                    isIncognito = activeTab?.isIncognito ?: false,
+                    onOpenUrl = { url -> activeTab?.engine?.loadUrl(url) },
+                    onFocusAddressBar = { runCatching { addressFocusRequester.requestFocus() } }
+                )
             }
             if (sessionState.isLoading) {
                 LinearProgressIndicator(
@@ -339,29 +409,31 @@ private fun OrbitBrowserRoot(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 IconButton(
-                    onClick = { activeTab?.engine?.goBack() },
-                    enabled = sessionState.canGoBack,
-                    modifier = Modifier.size(38.dp)
+                    onClick = {
+                        activeTab?.engine?.stop()
+                        activeTab?.engine?.loadUrl("about:blank")
+                    },
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
+                        imageVector = Icons.Rounded.Home,
+                        contentDescription = "Home",
                         tint = colors.iconTint
                     )
                 }
                 IconButton(
-                    onClick = { activeTab?.engine?.goForward() },
-                    enabled = sessionState.canGoForward,
-                    modifier = Modifier.size(38.dp)
+                    onClick = { activeTab?.engine?.goBack() },
+                    enabled = sessionState.canGoBack,
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = "Forward",
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
                         tint = colors.iconTint
                     )
                 }
@@ -390,11 +462,13 @@ private fun OrbitBrowserRoot(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                             keyboardActions = KeyboardActions(
                                 onGo = {
-                                    val target = normalizeNavigationInput(input)
+                                    val target = normalizeNavigationInput(context, input)
                                     if (target.isNotEmpty()) activeTab?.engine?.loadUrl(target)
                                 }
                             ),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(addressFocusRequester)
                         )
                     }
                 }
@@ -402,7 +476,7 @@ private fun OrbitBrowserRoot(
                     onClick = {
                         if (sessionState.isLoading) activeTab?.engine?.stop() else activeTab?.engine?.reload()
                     },
-                    modifier = Modifier.size(38.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = if (sessionState.isLoading) Icons.Rounded.Close else Icons.Rounded.Refresh,
@@ -414,23 +488,82 @@ private fun OrbitBrowserRoot(
                     shape = RoundedCornerShape(8.dp),
                     color = colors.surfaceVariant,
                     modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .clickable { showTabMenu = true }
+                        .padding(horizontal = 2.dp)
+                        .clickable { overlay = BrowserOverlay.TABS }
                 ) {
                     Text(
                         text = tabManager.previews().size.toString(),
                         color = colors.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { showOverflowMenu = true },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = "Menu",
+                        tint = colors.iconTint
                     )
                 }
             }
         }
     }
+
+    if (showOverflowMenu) {
+        val currentUrl = sessionState.url
+        val hasUrl = currentUrl.startsWith("http")
+        val isBookmarked = remember(currentUrl, revision) {
+            hasUrl && bookmarkManager.isBookmarked(currentUrl)
+        }
+        OverflowMenuSheet(
+            canGoBack = sessionState.canGoBack,
+            canGoForward = sessionState.canGoForward,
+            isBookmarked = isBookmarked,
+            isDesktopMode = sessionState.isDesktopMode,
+            hasUrl = hasUrl,
+            onDismiss = { showOverflowMenu = false },
+            onBack = { activeTab?.engine?.goBack() },
+            onForward = { activeTab?.engine?.goForward() },
+            onReload = { activeTab?.engine?.reload() },
+            onToggleBookmark = {
+                if (hasUrl) {
+                    val added = bookmarkManager.toggleBookmark(currentUrl, sessionState.title)
+                    Toast.makeText(
+                        context,
+                        if (added) "Bookmark saved" else "Bookmark removed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    onMutated()
+                }
+            },
+            onShare = {
+                if (hasUrl) {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, currentUrl)
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, "Share link"))
+                }
+            },
+            onNewTab = { onCreateTab(null, false) },
+            onNewIncognitoTab = { onCreateTab(null, true) },
+            onOpenBookmarks = { overlay = BrowserOverlay.BOOKMARKS },
+            onOpenHistory = { overlay = BrowserOverlay.HISTORY },
+            onOpenFindInPage = { showFindBar = true },
+            onToggleDesktopMode = { activeTab?.engine?.setDesktopMode(!sessionState.isDesktopMode) },
+            onOpenDownloads = { Toast.makeText(context, "Downloads coming in M4", Toast.LENGTH_SHORT).show() },
+            onOpenBlocker = { Toast.makeText(context, "Website Blocker coming in M5", Toast.LENGTH_SHORT).show() },
+            onOpenExtensions = { Toast.makeText(context, "Extensions coming in M5", Toast.LENGTH_SHORT).show() },
+            onOpenSettings = { Toast.makeText(context, "Settings coming in M6", Toast.LENGTH_SHORT).show() }
+        )
+    }
 }
 
-internal fun normalizeNavigationInput(raw: String): String {
+internal fun normalizeNavigationInput(context: android.content.Context, raw: String): String {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return ""
     val lower = trimmed.lowercase()
@@ -443,5 +576,5 @@ internal fun normalizeNavigationInput(raw: String): String {
     if (!trimmed.contains(' ') && trimmed.contains('.')) {
         return "https://$trimmed"
     }
-    return "https://duckduckgo.com/?q=${Uri.encode(trimmed)}"
+    return SearchEngineStore.buildSearchUrl(context, trimmed)
 }
