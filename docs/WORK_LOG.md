@@ -390,3 +390,8 @@ Entry format:
 - Tested: Head Reviewer verified after removing duplicate password field in Auto backup section; triggering full GitHub Actions CI run on `main`.
 - Decisions made: none.
 - Open problems / next step: verify final CI build and test on phone.
+
+## 2026-12-27, Antigravity, Clean Slate Archive & Milestone 0 Foundation (ClintGecko Clean-Room Replication)
+- What changed: Archived entire previous `app/` and `docs/` snapshot into `archive/orbit-browser-v1/`. Replaced active `app/` with a clean-room foundation in fresh Kotlin/Compose code (`com.sekaiorbit.browser`, `play`/`full` flavors, `engine/` boundary for GeckoView), including `util/`, `ui/theme/` (50 accents × 2 modes × 5 `SurfaceIntensity`), `engine/` (`EngineAdapter`, `GeckoEngineAdapter`), `app/OrbitApplication`, `browser/MainActivity`, and `FoundationTest`.
+- Files: `archive/orbit-browser-v1/**`, `gradle/libs.versions.toml`, `app/build.gradle.kts`, `CREDITS.md`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/sekaiorbit/browser/util/*`, `app/src/main/java/com/sekaiorbit/browser/ui/theme/*`, `app/src/main/java/com/sekaiorbit/browser/engine/*`, `app/src/main/java/com/sekaiorbit/browser/app/OrbitApplication.kt`, `app/src/main/java/com/sekaiorbit/browser/browser/MainActivity.kt`, `app/src/test/java/com/sekaiorbit/browser/FoundationTest.kt`, `docs/ARCHITECTURE.md`, `docs/WORK_LOG.md`
+- Tested (how, result): Pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
