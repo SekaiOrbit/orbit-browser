@@ -510,6 +510,8 @@ private fun OrbitBrowserRoot(
                 onOpenBlocker = { overlay = BrowserOverlay.BLOCKER },
                 onOpenExtensions = { overlay = BrowserOverlay.EXTENSIONS },
                 onOpenBackup = { overlay = BrowserOverlay.BACKUP },
+                onOpenBookmarks = { overlay = BrowserOverlay.BOOKMARKS },
+                onOpenProfiles = { overlay = BrowserOverlay.PROFILES },
                 onPrivacyChanged = {
                     GeckoEngineAdapter.applyPrivacyConfig(context, PrivacyPrefs.read(context))
                 },
