@@ -11,6 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
+import com.sekaiorbit.browser.base.OrbitActivity
+import com.sekaiorbit.browser.ui.LocalSystemBars
+import com.sekaiorbit.browser.ui.SystemBars
 import com.sekaiorbit.browser.util.get
 
 data class OrbitColors(
@@ -115,7 +118,9 @@ fun OrbitComposeTheme(
         onErrorContainer = orbitColors.colorOnErrorContainer
     )
 
-    CompositionLocalProvider(LocalOrbitColors provides orbitColors) {
+    val systemBars = (context as? OrbitActivity)?.systemBars ?: remember(context) { SystemBars.read(context) }
+
+    CompositionLocalProvider(LocalOrbitColors provides orbitColors, LocalSystemBars provides systemBars) {
         MaterialTheme(colorScheme = colorScheme, content = content)
     }
 }

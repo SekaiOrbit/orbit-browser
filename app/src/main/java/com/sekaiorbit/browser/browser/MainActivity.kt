@@ -43,18 +43,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.sekaiorbit.browser.base.OrbitActivity
 import com.sekaiorbit.browser.engine.EngineAdapter
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
 import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
 import com.sekaiorbit.browser.ui.theme.OrbitComposeTheme
 import com.sekaiorbit.browser.util.formatUrlForDisplay
 
-class MainActivity : ComponentActivity() {
+class MainActivity : OrbitActivity() {
     private val engine: EngineAdapter by lazy { GeckoEngineAdapter() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         engine.initialize(this)
         handleIncomingIntent(intent)?.let { engine.loadUrl(it) }
         setContent {

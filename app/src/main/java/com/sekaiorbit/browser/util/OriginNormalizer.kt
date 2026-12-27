@@ -20,5 +20,8 @@ fun extractHost(input: String): String {
 fun registeredDomain(host: String): String {
     val clean = extractHost(host)
     if (clean.isEmpty()) return ""
-    return "https://$clean".toHttpUrlOrNull()?.topPrivateDomain() ?: clean
+    val psl = runCatching { "https://$clean".toHttpUrlOrNull()?.topPrivateDomain() }.getOrNull()
+    if (!psl.isNullOrBlank()) return psl
+    val parts = clean.split('.')
+    return if (parts.size >= 2) parts.takeLast(2).joinToString(".") else clean
 }
