@@ -73,29 +73,19 @@ import com.sekaiorbit.browser.BuildConfig
 import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.app.OrbitApplication
 import com.sekaiorbit.browser.appicon.AppIconOption
-import com.sekaiorbit.browser.browser.BuiltInSearchEngine
-import com.sekaiorbit.browser.browser.SearchEngineStore
 import com.sekaiorbit.browser.crash.CrashHandler
 import com.sekaiorbit.browser.parental.ParentalControls
 import com.sekaiorbit.browser.parental.ProtectedArea
-import com.sekaiorbit.browser.privacy.DohProvider
-import com.sekaiorbit.browser.privacy.PrivacyPrefs
-import com.sekaiorbit.browser.tabs.TabStripPrefs
+import com.sekaiorbit.browser.setup.SetupPrefs
 import com.sekaiorbit.browser.ui.OrbitOutlinedTextField
-import com.sekaiorbit.browser.ui.OrbitSwitch
-import com.sekaiorbit.browser.ui.theme.ACCENT_OPTIONS
-import com.sekaiorbit.browser.ui.theme.AppearancePrefs
 import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
-import com.sekaiorbit.browser.ui.theme.SurfaceIntensity
-import com.sekaiorbit.browser.ui.theme.ThemeMode
-import com.sekaiorbit.browser.ui.theme.resolveOrbitColors
+import com.sekaiorbit.browser.update.UpdateChecker
 import com.sekaiorbit.browser.util.copyToClipboard
-import com.sekaiorbit.browser.util.get
-import com.sekaiorbit.browser.util.set
 
 private enum class SettingsSubPage(val title: String) {
     MAIN("Settings"),
     BROWSER("Browser"),
+    HOMEPAGE("Homepage"),
     LOOK_AND_FEEL("Look & Feel"),
     ACCESSIBILITY("Accessibility"),
     PRIVACY("Privacy & Security"),
@@ -129,13 +119,6 @@ fun SettingsScreen(
     var searchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
-
-    var themeMode by remember { mutableStateOf(prefs[AppearancePrefs.THEME]) }
-    var accentKey by remember { mutableStateOf(prefs[AppearancePrefs.ACCENT]) }
-    var surfaceIntensity by remember { mutableStateOf(prefs[AppearancePrefs.INTENSITY]) }
-    var showTabStrip by remember { mutableStateOf(TabStripPrefs.isEnabled(context, prefs)) }
-    var selectedEngine by remember { mutableStateOf(SearchEngineStore.getSelectedKey(context)) }
-    var privacy by remember { mutableStateOf(PrivacyPrefs.read(context)) }
 
     Scaffold(
         containerColor = colors.background,
@@ -249,7 +232,10 @@ fun SettingsScreen(
                             if (FlavorConfig.ALLOW_SELF_UPDATE) "Updates" else "Changelog",
                             if (FlavorConfig.ALLOW_SELF_UPDATE) "Automatic checks, metered networks, and the beta channel" else "Recent Orbit Browser release notes"
                         ) {
-                            Toast.makeText(context, "Up to date (${BuildConfig.VERSION_NAME})", Toast.LENGTH_SHORT).show()
+                            UpdateChecker.checkForUpdates(context) { latest ->
+                                val msg = if (latest != null) "New version $latest available" else "Up to date (${BuildConfig.VERSION_NAME})"
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
                         }
                         SettingsRowDivider()
                         SettingsNavRow(Icons.Filled.Bolt, "Performance boost", "Make heavy pages run smoother on slower phones") {
@@ -279,12 +265,15 @@ fun SettingsScreen(
                     when (subPage) {
                         SettingsSubPage.BROWSER -> {
                             BrowserSettingsPane(
-                                onOpenHomepageSettings = { subPage = SettingsSubPage.MISC },
+                                onOpenHomepageSettings = { subPage = SettingsSubPage.HOMEPAGE },
                                 onOpenBookmarks = onOpenBookmarks,
                                 onOpenExtensions = onOpenExtensions,
                                 onOpenProfiles = onOpenProfiles,
                                 onOpenBlocker = onOpenBlocker
                             )
+                        }
+                        SettingsSubPage.HOMEPAGE -> {
+                            HomepageSettingsPane(onChanged = onAppearanceChanged)
                         }
                         SettingsSubPage.LOOK_AND_FEEL -> {
                             LookAndFeelPane(onAppearanceChanged = onAppearanceChanged)
@@ -292,41 +281,17 @@ fun SettingsScreen(
                         SettingsSubPage.PRIVACY -> {
                             PrivacySettingsPane(onPrivacyChanged = onPrivacyChanged)
                         }
+                        SettingsSubPage.SITE_SETTINGS -> {
+                            SiteSettingsPane()
+                        }
+                        SettingsSubPage.DOWNLOADS -> {
+                            DownloadSettingsPane()
+                        }
                         SettingsSubPage.ACCESSIBILITY -> {
-                            var forceZoom by remember(revision) { mutableStateOf(prefs.getBoolean("a11y_force_zoom", false)) }
-                            var forceDarkWeb by remember(revision) { mutableStateOf(prefs.getBoolean("a11y_force_dark_web", false)) }
-                            GroupedSettingsCard {
-                                SettingsToggleRow(title = "Force Enable Zoom", checked = forceZoom) { next ->
-                                    forceZoom = next
-                                    prefs.edit().putBoolean("a11y_force_zoom", next).apply()
-                                }
-                                SettingsRowDivider()
-                                SettingsToggleRow(title = "Force Dark on Websites", checked = forceDarkWeb) { next ->
-                                    forceDarkWeb = next
-                                    prefs.edit().putBoolean("a11y_force_dark_web", next).apply()
-                                }
-                            }
+                            AccessibilityPane()
                         }
                         SettingsSubPage.DATA_SAVER -> {
-                            var dsEnabled by remember(revision) { mutableStateOf(prefs.getBoolean("data_saver_enabled", false)) }
-                            var dsBlockVideo by remember(revision) { mutableStateOf(prefs.getBoolean("data_saver_block_video", true)) }
-                            var dsBlockFonts by remember(revision) { mutableStateOf(prefs.getBoolean("data_saver_block_fonts", true)) }
-                            GroupedSettingsCard {
-                                SettingsToggleRow(title = "Enable Data Saver", checked = dsEnabled) { next ->
-                                    dsEnabled = next
-                                    prefs.edit().putBoolean("data_saver_enabled", next).apply()
-                                }
-                                SettingsRowDivider()
-                                SettingsToggleRow(title = "Limit Autoplay Video", checked = dsBlockVideo) { next ->
-                                    dsBlockVideo = next
-                                    prefs.edit().putBoolean("data_saver_block_video", next).apply()
-                                }
-                                SettingsRowDivider()
-                                SettingsToggleRow(title = "Limit Web Fonts", checked = dsBlockFonts) { next ->
-                                    dsBlockFonts = next
-                                    prefs.edit().putBoolean("data_saver_block_fonts", next).apply()
-                                }
-                            }
+                            DataSaverPane()
                         }
                         SettingsSubPage.PERFORMANCE -> {
                             var perfBoost by remember(revision) { mutableStateOf(prefs.getBoolean("perf_boost_enabled", false)) }
@@ -341,6 +306,11 @@ fun SettingsScreen(
                             GroupedSettingsCard {
                                 SettingsNavRow(Icons.Filled.Tune, "Set as Default Browser", "Open Android default apps settings") {
                                     runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+                                }
+                                SettingsRowDivider()
+                                SettingsNavRow(Icons.Filled.History, "Rerun Setup Wizard", "Show the onboarding screen on next launch") {
+                                    prefs.edit().putBoolean("setup_complete", false).apply()
+                                    Toast.makeText(context, "Setup wizard will run next launch", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }

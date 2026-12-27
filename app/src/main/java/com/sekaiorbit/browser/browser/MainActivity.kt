@@ -70,11 +70,15 @@ import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
 import com.sekaiorbit.browser.blocker.WebsiteBlockerScreen
 import com.sekaiorbit.browser.bookmarks.BookmarkManager
 import com.sekaiorbit.browser.bookmarks.BookmarksScreen
+import com.sekaiorbit.browser.browser.cookiescontrol.CookiesControlSheet
 import com.sekaiorbit.browser.browser.find.FindBar
 import com.sekaiorbit.browser.browser.home.OrbitHome
 import com.sekaiorbit.browser.browser.menu.OverflowMenuSheet
+import com.sekaiorbit.browser.browser.reader.ReaderArticle
+import com.sekaiorbit.browser.browser.reader.ReaderModeScreen
 import com.sekaiorbit.browser.browser.sheets.ContextMenuSheet
 import com.sekaiorbit.browser.browser.siteinfo.SiteInfoSheet
+import com.sekaiorbit.browser.customtheme.CustomThemeEditorScreen
 import com.sekaiorbit.browser.downloads.DownloadsScreen
 import com.sekaiorbit.browser.downloads.OrbitDownloadManager
 import com.sekaiorbit.browser.engine.EngineSessionState
@@ -87,6 +91,9 @@ import com.sekaiorbit.browser.history.HistoryManager
 import com.sekaiorbit.browser.history.HistoryScreen
 import com.sekaiorbit.browser.mediacapture.CapturedMediaItem
 import com.sekaiorbit.browser.mediacapture.MediaCaptureScreen
+import com.sekaiorbit.browser.parental.ParentalControls
+import com.sekaiorbit.browser.parental.ParentalGateDialog
+import com.sekaiorbit.browser.parental.ProtectedArea
 import com.sekaiorbit.browser.privacy.PrivacyGuard
 import com.sekaiorbit.browser.privacy.PrivacyPrefs
 import com.sekaiorbit.browser.profiles.ActiveProfile
@@ -94,6 +101,7 @@ import com.sekaiorbit.browser.profiles.ProfilesScreen
 import com.sekaiorbit.browser.settings.SettingsScreen
 import com.sekaiorbit.browser.setup.SetupPrefs
 import com.sekaiorbit.browser.setup.SetupScreen
+import com.sekaiorbit.browser.translation.TranslationManager
 import com.sekaiorbit.browser.tabs.BrowserTab
 import com.sekaiorbit.browser.tabs.ClosedTabRecord
 import com.sekaiorbit.browser.tabs.OrbitTabStrip
@@ -120,7 +128,9 @@ private enum class BrowserOverlay {
     BACKUP,
     SETTINGS,
     PROFILES,
-    SEARCH
+    SEARCH,
+    READER,
+    CUSTOM_THEME
 }
 
 class MainActivity : OrbitActivity() {
@@ -312,11 +322,24 @@ private fun OrbitBrowserRoot(
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val showTabStrip = remember(revision) { TabStripPrefs.isEnabled(context, prefs) }
+    val addressBarAtTop = remember(revision) { prefs.getString("address_bar_position", "bottom") == "top" }
+    val showHomeBtn = remember(revision) { prefs.getBoolean("show_home_button", true) }
+    val homeBtnRight = remember(revision) { prefs.getBoolean("home_button_right", false) }
     var overlay by remember { mutableStateOf(BrowserOverlay.NONE) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showSiteInfo by remember { mutableStateOf(false) }
+    var showCookiesControl by remember { mutableStateOf(false) }
+    var pendingGate by remember { mutableStateOf<Pair<ProtectedArea, BrowserOverlay>?>(null) }
     var showFindBar by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
+
+    fun openProtected(area: ProtectedArea, target: BrowserOverlay) {
+        if (ParentalControls.isAreaLocked(context, area)) {
+            pendingGate = area to target
+        } else {
+            overlay = target
+        }
+    }
 
     val activeTab = remember(revision) { tabManager.activeTab }
     val sessionState by activeTab?.engine?.state?.collectAsState() ?: remember { mutableStateOf(EngineSessionState()) }
@@ -542,6 +565,24 @@ private fun OrbitBrowserRoot(
                     overlay = BrowserOverlay.NONE
                 },
                 onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.READER -> {
+            ReaderModeScreen(
+                article = ReaderArticle(
+                    title = sessionState.title,
+                    url = sessionState.url,
+                    content = "Reader Mode active for ${sessionState.title.ifBlank { sessionState.url }}.\n\nDistraction-free reading view."
+                ),
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.CUSTOM_THEME -> {
+            CustomThemeEditorScreen(
+                onChanged = onMutated,
+                onDismiss = { overlay = BrowserOverlay.SETTINGS }
             )
             return
         }
@@ -803,15 +844,30 @@ private fun OrbitBrowserRoot(
             },
             onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
             onOpenBookmarks = { overlay = BrowserOverlay.BOOKMARKS },
-            onOpenHistory = { overlay = BrowserOverlay.HISTORY },
+            onOpenHistory = { openProtected(ProtectedArea.HISTORY, BrowserOverlay.HISTORY) },
             onOpenMediaCapture = { overlay = BrowserOverlay.MEDIA_CAPTURE },
-            onOpenBlocker = { overlay = BrowserOverlay.BLOCKER },
+            onOpenBlocker = { openProtected(ProtectedArea.WEBSITE_BLOCKER, BrowserOverlay.BLOCKER) },
             onToggleDesktopMode = { activeTab?.engine?.setDesktopMode(!sessionState.isDesktopMode) },
             onOpenGrabber = { overlay = BrowserOverlay.GRABBER },
-            onOpenExtensions = { overlay = BrowserOverlay.EXTENSIONS },
+            onOpenExtensions = { openProtected(ProtectedArea.EXTENSIONS, BrowserOverlay.EXTENSIONS) },
             onOpenFindInPage = { showFindBar = true },
             onOpenSettings = { overlay = BrowserOverlay.SETTINGS },
             onExitBrowser = { (context as? android.app.Activity)?.finish() }
+        )
+    }
+
+    if (showCookiesControl && !isHome) {
+        CookiesControlSheet(url = sessionState.url, onDismiss = { showCookiesControl = false })
+    }
+
+    pendingGate?.let { (area, target) ->
+        ParentalGateDialog(
+            areaLabel = area.label,
+            onUnlocked = {
+                pendingGate = null
+                overlay = target
+            },
+            onDismiss = { pendingGate = null }
         )
     }
 
