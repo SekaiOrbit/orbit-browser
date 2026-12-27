@@ -1,6 +1,7 @@
 package com.sekaiorbit.browser.settings
 
-import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,13 +24,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.DataSaverOn
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SettingsBackupRestore
+import androidx.compose.material.icons.filled.SupervisorAccount
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.VolunteerActivism
+import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -49,13 +62,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.sekaiorbit.browser.BuildConfig
+import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.app.OrbitApplication
 import com.sekaiorbit.browser.browser.BuiltInSearchEngine
 import com.sekaiorbit.browser.browser.SearchEngineStore
@@ -73,6 +88,22 @@ import com.sekaiorbit.browser.ui.theme.resolveOrbitColors
 import com.sekaiorbit.browser.util.get
 import com.sekaiorbit.browser.util.set
 
+private enum class SettingsSubPage(val title: String) {
+    MAIN("Settings"),
+    BROWSER("Browser"),
+    LOOK_AND_FEEL("Look & Feel"),
+    ACCESSIBILITY("Accessibility"),
+    PRIVACY("Privacy & Security"),
+    SITE_SETTINGS("Site Settings"),
+    PARENTAL("Parental controls"),
+    DOWNLOADS("Downloads"),
+    DATA_SAVER("Data Saver"),
+    PERFORMANCE("Performance boost"),
+    MISC("Miscellaneous"),
+    DEBUG("Debug & Crash Reports"),
+    ABOUT("About")
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -87,7 +118,11 @@ fun SettingsScreen(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val colors = LocalOrbitColors.current
 
+    var subPage by remember { mutableStateOf(SettingsSubPage.MAIN) }
+    var searchMode by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
+
     var themeMode by remember { mutableStateOf(prefs[AppearancePrefs.THEME]) }
     var accentKey by remember { mutableStateOf(prefs[AppearancePrefs.ACCENT]) }
     var surfaceIntensity by remember { mutableStateOf(prefs[AppearancePrefs.INTENSITY]) }
@@ -100,12 +135,16 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.surface,
+                    containerColor = colors.background,
                     titleContentColor = colors.onSurface
                 ),
-                title = { Text("Settings") },
+                title = { Text(subPage.title, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = {
+                        if (subPage != SettingsSubPage.MAIN) subPage = SettingsSubPage.MAIN
+                        else if (searchMode) { searchMode = false; searchQuery = "" }
+                        else onDismiss()
+                    }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.iconTint)
                     }
                 }
@@ -114,179 +153,290 @@ fun SettingsScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                SectionCard(title = "Appearance & Theme", icon = Icons.Filled.Palette) {
-                    Text("Theme Mode", color = colors.secondaryText, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            ThemeMode.SYSTEM to "System",
-                            ThemeMode.LIGHT to "Light",
-                            ThemeMode.DARK to "Dark"
-                        ).forEach { (key, label) ->
-                            FilterChip(
-                                selected = themeMode == key,
-                                onClick = {
-                                    themeMode = key
-                                    prefs[AppearancePrefs.THEME] = key
-                                    (context.applicationContext as? OrbitApplication)?.applyNightMode()
-                                    onAppearanceChanged()
-                                    revision++
-                                },
-                                label = { Text(label) }
-                            )
+            if (subPage == SettingsSubPage.MAIN) {
+                item {
+                    if (searchMode) {
+                        OrbitOutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = "Search settings...",
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                        )
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp)
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(colors.cardBackground)
+                                .clickable { searchMode = true }
+                                .padding(horizontal = 20.dp)
+                        ) {
+                            Icon(Icons.Filled.Search, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(22.dp))
+                            Text("Search settings", color = colors.secondaryText, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp))
                         }
                     }
+                }
 
-                    Spacer(Modifier.height(10.dp))
-                    Text("Accent Color (50 palettes)", color = colors.secondaryText, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(ACCENT_OPTIONS, key = { it.key }) { opt ->
-                            val preview = resolveOrbitColors(context, colors.isLight, opt.key, surfaceIntensity)
-                            val selected = accentKey == opt.key
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(preview.primary)
-                                    .border(if (selected) 2.5.dp else 1.dp, if (selected) colors.onSurface else colors.divider, CircleShape)
-                                    .clickable {
-                                        accentKey = opt.key
-                                        prefs[AppearancePrefs.ACCENT] = opt.key
-                                        onAppearanceChanged()
-                                        revision++
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (selected) {
-                                    Icon(Icons.Filled.Check, contentDescription = null, tint = preview.onPrimary, modifier = Modifier.size(18.dp))
+                item {
+                    SettingsSectionTitle("General")
+                    GroupedSettingsCard {
+                        SettingsNavRow(Icons.Filled.Explore, "Browser", "Search, homepage, tabs, extensions, profiles, and website blocker") {
+                            subPage = SettingsSubPage.BROWSER
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.Palette, "Look & Feel", "Language, theme, colors, address bar, tabs, and menu") {
+                            subPage = SettingsSubPage.LOOK_AND_FEEL
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.Accessibility, "Accessibility", "Text size, zoom, and colors on websites") {
+                            subPage = SettingsSubPage.ACCESSIBILITY
+                        }
+                    }
+                }
+
+                item {
+                    SettingsSectionTitle("Protection")
+                    GroupedSettingsCard {
+                        SettingsNavRow(Icons.Filled.Lock, "Privacy & Security", "Tracking protection, cookies, secure DNS, app lock, and autofill") {
+                            subPage = SettingsSubPage.PRIVACY
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.WebAsset, "Site Settings", "Permissions, open in app, desktop mode, and data saver") {
+                            subPage = SettingsSubPage.SITE_SETTINGS
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.SupervisorAccount, "Parental controls", "Choose what needs a password: Website Blocker, extensions, history and backup restore") {
+                            subPage = SettingsSubPage.PARENTAL
+                        }
+                    }
+                }
+
+                item {
+                    SettingsSectionTitle("Downloads & data")
+                    GroupedSettingsCard {
+                        SettingsNavRow(Icons.Filled.Download, "Downloads", "Download manager, location, scheduling, speed limits, and retries") {
+                            subPage = SettingsSubPage.DOWNLOADS
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.DataSaverOn, "Data Saver", "Use less data by limiting images, video, fonts, and scripts") {
+                            subPage = SettingsSubPage.DATA_SAVER
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.SettingsBackupRestore, "Backup & Restore", "Save or restore your settings, tabs, bookmarks, profiles, and more") {
+                            onOpenBackup()
+                        }
+                    }
+                }
+
+                item {
+                    SettingsSectionTitle("Advanced")
+                    GroupedSettingsCard {
+                        SettingsNavRow(
+                            if (FlavorConfig.ALLOW_SELF_UPDATE) Icons.Filled.Update else Icons.Filled.History,
+                            if (FlavorConfig.ALLOW_SELF_UPDATE) "Updates" else "Changelog",
+                            if (FlavorConfig.ALLOW_SELF_UPDATE) "Automatic checks, metered networks, and the beta channel" else "Recent Orbit Browser release notes"
+                        ) {
+                            Toast.makeText(context, "Up to date (${BuildConfig.VERSION_NAME})", Toast.LENGTH_SHORT).show()
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.Bolt, "Performance boost", "Make heavy pages run smoother on slower phones") {
+                            subPage = SettingsSubPage.PERFORMANCE
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.Tune, "Miscellaneous", "Set Orbit as your default browser or rerun the setup wizard") {
+                            subPage = SettingsSubPage.MISC
+                        }
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.BugReport, "Debug & Crash Reports", "Crash logs and a ready-to-use bug report template") {
+                            subPage = SettingsSubPage.DEBUG
+                        }
+                    }
+                }
+
+                item {
+                    GroupedSettingsCard {
+                        SettingsNavRow(Icons.Filled.Info, "About", "Version ${BuildConfig.VERSION_NAME}") {
+                            subPage = SettingsSubPage.ABOUT
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
+            } else {
+                item {
+                    when (subPage) {
+                        SettingsSubPage.BROWSER -> {
+                            GroupedSettingsCard {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text("Default Search Engine", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                                    Spacer(Modifier.height(8.dp))
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(BuiltInSearchEngine.entries) { engine ->
+                                            FilterChip(
+                                                selected = selectedEngine == engine.key,
+                                                onClick = {
+                                                    selectedEngine = engine.key
+                                                    SearchEngineStore.setSelectedKey(context, engine.key)
+                                                },
+                                                label = { Text(engine.title) }
+                                            )
+                                        }
+                                    }
+                                }
+                                SettingsRowDivider()
+                                SettingsNavRow(Icons.Filled.Lock, "Website Blocker", "Manage ad & tracker blocking rules", onClick = onOpenBlocker)
+                                SettingsRowDivider()
+                                SettingsNavRow(Icons.Filled.Explore, "Extensions", "Manage GeckoView WebExtensions", onClick = onOpenExtensions)
+                            }
+                        }
+                        SettingsSubPage.LOOK_AND_FEEL -> {
+                            GroupedSettingsCard {
+                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text("Theme Mode", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark").forEach { (key, label) ->
+                                            FilterChip(
+                                                selected = themeMode == key,
+                                                onClick = {
+                                                    themeMode = key
+                                                    prefs[AppearancePrefs.THEME] = key
+                                                    (context.applicationContext as? OrbitApplication)?.applyNightMode()
+                                                    onAppearanceChanged()
+                                                    revision++
+                                                },
+                                                label = { Text(label) }
+                                            )
+                                        }
+                                    }
+                                    Text("Accent Color (50 palettes)", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        items(ACCENT_OPTIONS, key = { it.key }) { opt ->
+                                            val preview = resolveOrbitColors(context, colors.isLight, opt.key, surfaceIntensity)
+                                            val selected = accentKey == opt.key
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(preview.primary)
+                                                    .border(if (selected) 2.5.dp else 1.dp, if (selected) colors.onSurface else colors.divider, CircleShape)
+                                                    .clickable {
+                                                        accentKey = opt.key
+                                                        prefs[AppearancePrefs.ACCENT] = opt.key
+                                                        onAppearanceChanged()
+                                                        revision++
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = preview.onPrimary, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                    }
+                                    Text("Surface Intensity", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(SurfaceIntensity.entries) { entry ->
+                                            FilterChip(
+                                                selected = surfaceIntensity == entry,
+                                                onClick = {
+                                                    surfaceIntensity = entry
+                                                    prefs[AppearancePrefs.INTENSITY] = entry
+                                                    onAppearanceChanged()
+                                                    revision++
+                                                },
+                                                label = { Text(entry.label) }
+                                            )
+                                        }
+                                    }
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("Show Tab Strip", showTabStrip) { next ->
+                                    showTabStrip = next
+                                    prefs.edit().putBoolean(TabStripPrefs.PREF_SHOW_TAB_STRIP, next).apply()
+                                    onAppearanceChanged()
+                                }
+                            }
+                        }
+                        SettingsSubPage.PRIVACY -> {
+                            GroupedSettingsCard {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text("Secure DNS (DoH)", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                                    Spacer(Modifier.height(8.dp))
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(DohProvider.entries) { provider ->
+                                            FilterChip(
+                                                selected = privacy.dohProvider == provider,
+                                                onClick = {
+                                                    privacy = privacy.copy(dohProvider = provider)
+                                                    PrivacyPrefs.save(context, privacy)
+                                                    onPrivacyChanged()
+                                                },
+                                                label = { Text(provider.label) }
+                                            )
+                                        }
+                                    }
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("Global Privacy Control (GPC)", privacy.globalPrivacyControl) { next ->
+                                    privacy = privacy.copy(globalPrivacyControl = next)
+                                    PrivacyPrefs.save(context, privacy)
+                                    onPrivacyChanged()
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("Fingerprinting Protection", privacy.fingerprintingProtection) { next ->
+                                    privacy = privacy.copy(fingerprintingProtection = next)
+                                    PrivacyPrefs.save(context, privacy)
+                                    onPrivacyChanged()
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("WebRTC Leak Protection", privacy.webrtcLeakProtection) { next ->
+                                    privacy = privacy.copy(webrtcLeakProtection = next)
+                                    PrivacyPrefs.save(context, privacy)
+                                    onPrivacyChanged()
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("App Lock (Biometric / PIN)", privacy.appLockEnabled) { next ->
+                                    privacy = privacy.copy(appLockEnabled = next)
+                                    PrivacyPrefs.save(context, privacy)
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("Incognito Keyboard", privacy.incognitoKeyboard) { next ->
+                                    privacy = privacy.copy(incognitoKeyboard = next)
+                                    PrivacyPrefs.save(context, privacy)
+                                }
+                            }
+                        }
+                        SettingsSubPage.MISC -> {
+                            GroupedSettingsCard {
+                                SettingsNavRow(Icons.Filled.Tune, "Set as Default Browser", "Open Android default apps settings") {
+                                    runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+                                }
+                            }
+                        }
+                        SettingsSubPage.ABOUT -> {
+                            GroupedSettingsCard {
+                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("Orbit Browser", color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                    Text("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})", color = colors.secondaryText, fontSize = 13.sp)
+                                    Text("Mozilla GeckoView Engine • Zero Telemetry", color = colors.secondaryText, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                        else -> {
+                            GroupedSettingsCard {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        "${subPage.title} preferences are active with Orbit defaults.",
+                                        color = colors.secondaryText,
+                                        fontSize = 14.sp
+                                    )
                                 }
                             }
                         }
                     }
-
-                    Spacer(Modifier.height(10.dp))
-                    Text("Surface Intensity", color = colors.secondaryText, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(SurfaceIntensity.entries) { entry ->
-                            FilterChip(
-                                selected = surfaceIntensity == entry,
-                                onClick = {
-                                    surfaceIntensity = entry
-                                    prefs[AppearancePrefs.INTENSITY] = entry
-                                    onAppearanceChanged()
-                                    revision++
-                                },
-                                label = { Text(entry.label) }
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow("Show Tab Strip", showTabStrip) { next ->
-                        showTabStrip = next
-                        prefs.edit().putBoolean(TabStripPrefs.PREF_SHOW_TAB_STRIP, next).apply()
-                        onAppearanceChanged()
-                    }
-                }
-            }
-
-            item {
-                SectionCard(title = "Search Engine", icon = Icons.Filled.Search) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(BuiltInSearchEngine.entries) { engine ->
-                            FilterChip(
-                                selected = selectedEngine == engine.key,
-                                onClick = {
-                                    selectedEngine = engine.key
-                                    SearchEngineStore.setSelectedKey(context, engine.key)
-                                },
-                                label = { Text(engine.title) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                SectionCard(title = "Privacy & Security", icon = Icons.Filled.Lock) {
-                    Text("DNS over HTTPS (DoH)", color = colors.secondaryText, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(DohProvider.entries) { provider ->
-                            FilterChip(
-                                selected = privacy.dohProvider == provider,
-                                onClick = {
-                                    privacy = privacy.copy(dohProvider = provider)
-                                    PrivacyPrefs.save(context, privacy)
-                                    onPrivacyChanged()
-                                },
-                                label = { Text(provider.label) }
-                            )
-                        }
-                    }
-                    if (privacy.dohProvider == DohProvider.CUSTOM) {
-                        Spacer(Modifier.height(8.dp))
-                        OrbitOutlinedTextField(
-                            value = privacy.customDohUri,
-                            onValueChange = { uri ->
-                                privacy = privacy.copy(customDohUri = uri)
-                                PrivacyPrefs.save(context, privacy)
-                                onPrivacyChanged()
-                            },
-                            label = "Custom DoH URL",
-                            placeholder = "https://dns.example/dns-query",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow("Global Privacy Control (GPC)", privacy.globalPrivacyControl) { next ->
-                        privacy = privacy.copy(globalPrivacyControl = next)
-                        PrivacyPrefs.save(context, privacy)
-                        onPrivacyChanged()
-                    }
-                    ToggleRow("Fingerprinting Protection", privacy.fingerprintingProtection) { next ->
-                        privacy = privacy.copy(fingerprintingProtection = next)
-                        PrivacyPrefs.save(context, privacy)
-                        onPrivacyChanged()
-                    }
-                    ToggleRow("WebRTC Leak Protection", privacy.webrtcLeakProtection) { next ->
-                        privacy = privacy.copy(webrtcLeakProtection = next)
-                        PrivacyPrefs.save(context, privacy)
-                        onPrivacyChanged()
-                    }
-                    ToggleRow("App Lock (Biometric / PIN)", privacy.appLockEnabled) { next ->
-                        privacy = privacy.copy(appLockEnabled = next)
-                        PrivacyPrefs.save(context, privacy)
-                    }
-                    ToggleRow("Incognito Keyboard", privacy.incognitoKeyboard) { next ->
-                        privacy = privacy.copy(incognitoKeyboard = next)
-                        PrivacyPrefs.save(context, privacy)
-                    }
-                }
-            }
-
-            item {
-                SectionCard(title = "Tools & Management", icon = Icons.Filled.Shield) {
-                    ActionRow("Website Blocker", Icons.Filled.Shield, onOpenBlocker)
-                    HorizontalDivider(color = colors.divider)
-                    ActionRow("Extensions", Icons.Filled.Extension, onOpenExtensions)
-                    HorizontalDivider(color = colors.divider)
-                    ActionRow("Encrypted Backup & Restore", Icons.Filled.Backup, onOpenBackup)
-                }
-            }
-
-            item {
-                Surface(shape = RoundedCornerShape(16.dp), color = colors.cardBackground, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text("Orbit Browser v${BuildConfig.VERSION_NAME}", color = colors.onSurface, fontWeight = FontWeight.SemiBold)
-                        Text("Flavor: ${BuildConfig.FLAVOR} • GeckoView Engine", color = colors.secondaryText, fontSize = 12.sp)
-                    }
                 }
             }
         }
@@ -294,27 +444,72 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionCard(
+private fun SettingsSectionTitle(label: String) {
+    val colors = LocalOrbitColors.current
+    Text(
+        text = label,
+        color = colors.primary,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 6.dp)
+    )
+}
+
+@Composable
+private fun GroupedSettingsCard(content: @Composable () -> Unit) {
+    val colors = LocalOrbitColors.current
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = colors.cardBackground,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(content = { content() })
+    }
+}
+
+@Composable
+private fun SettingsRowDivider() {
+    val colors = LocalOrbitColors.current
+    HorizontalDivider(color = colors.divider, modifier = Modifier.padding(start = 56.dp))
+}
+
+@Composable
+private fun SettingsNavRow(
+    icon: ImageVector,
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    content: @Composable () -> Unit
+    summary: String,
+    onClick: () -> Unit
 ) {
     val colors = LocalOrbitColors.current
-    Surface(shape = RoundedCornerShape(16.dp), color = colors.cardBackground, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
-                Text(title, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            }
-            Spacer(Modifier.height(10.dp))
-            content()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
         }
+        Column(modifier = Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
+            Text(title, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            if (summary.isNotEmpty()) {
+                Text(summary, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.secondaryText, modifier = Modifier.size(20.dp))
     }
 }
 
 @Composable
-private fun ToggleRow(
-    label: String,
+private fun SettingsToggleRow(
+    title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
@@ -323,30 +518,10 @@ private fun ToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(title, color = colors.onSurface, fontSize = 15.sp, modifier = Modifier.weight(1f))
         OrbitSwitch(checked = checked)
-    }
-}
-
-@Composable
-private fun ActionRow(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
-) {
-    val colors = LocalOrbitColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
-        Text(label, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }

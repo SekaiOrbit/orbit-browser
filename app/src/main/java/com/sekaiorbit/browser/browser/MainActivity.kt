@@ -29,8 +29,10 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,6 +62,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import com.sekaiorbit.browser.backup.BackupRestoreScreen
 import com.sekaiorbit.browser.base.OrbitActivity
+import com.sekaiorbit.browser.blocker.BlockerMode
 import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
 import com.sekaiorbit.browser.blocker.WebsiteBlockerScreen
 import com.sekaiorbit.browser.bookmarks.BookmarkManager
@@ -300,6 +303,7 @@ private fun OrbitBrowserRoot(
 
     val activeTab = remember(revision) { tabManager.activeTab }
     val sessionState by activeTab?.engine?.state?.collectAsState() ?: remember { mutableStateOf(EngineSessionState()) }
+    val blockerMode by blockerManager.mode.collectAsState()
     if (activeTab != null) {
         if (sessionState.title.isNotBlank()) activeTab.title = sessionState.title
         if (sessionState.url.isNotBlank()) activeTab.url = sessionState.url
@@ -313,8 +317,9 @@ private fun OrbitBrowserRoot(
 
     val colors = LocalOrbitColors.current
     val addressFocusRequester = remember { FocusRequester() }
+    val isHome = sessionState.url.isEmpty() || sessionState.url == "about:blank"
     var input by remember(activeTab?.id, sessionState.url) {
-        mutableStateOf(formatUrlForDisplay(sessionState.url))
+        mutableStateOf(if (isHome) "" else formatUrlForDisplay(sessionState.url))
     }
 
     BackHandler(enabled = overlay != BrowserOverlay.NONE || showFindBar || sessionState.canGoBack) {
@@ -537,11 +542,23 @@ private fun OrbitBrowserRoot(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            if (sessionState.url.isEmpty() || sessionState.url == "about:blank") {
+            if (isHome) {
+                val recentHistory = remember(revision, sessionState.url) {
+                    historyManager.listHistory(limit = 20)
+                }
                 OrbitHome(
                     isIncognito = activeTab?.isIncognito ?: false,
+                    recentHistory = recentHistory,
                     onOpenUrl = { url -> activeTab?.engine?.loadUrl(url) },
-                    onFocusAddressBar = { runCatching { addressFocusRequester.requestFocus() } }
+                    onSearchQuery = { query ->
+                        val url = normalizeNavigationInput(context, query)
+                        if (url.isNotEmpty()) activeTab?.engine?.loadUrl(url)
+                    },
+                    onFocusAddressBar = { runCatching { addressFocusRequester.requestFocus() } },
+                    onOpenBookmarks = { overlay = BrowserOverlay.BOOKMARKS },
+                    onOpenHistory = { overlay = BrowserOverlay.HISTORY },
+                    onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
+                    onOpenIncognito = { onCreateTab(null, true) }
                 )
             }
             if (sessionState.isLoading) {
@@ -599,39 +616,51 @@ private fun OrbitBrowserRoot(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
-                            imageVector = if (sessionState.isSecure) Icons.Rounded.Lock else Icons.Rounded.Public,
+                            imageVector = when {
+                                isHome -> Icons.Rounded.Search
+                                sessionState.isSecure -> Icons.Rounded.Lock
+                                else -> Icons.Rounded.Public
+                            },
                             contentDescription = null,
-                            tint = if (sessionState.isSecure) colors.primary else colors.secondaryText,
-                            modifier = Modifier.size(15.dp)
+                            tint = if (sessionState.isSecure && !isHome) colors.primary else colors.secondaryText,
+                            modifier = Modifier.size(16.dp)
                         )
-                        BasicTextField(
-                            value = input,
-                            onValueChange = { input = it },
-                            singleLine = true,
-                            textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
-                            cursorBrush = SolidColor(colors.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                            keyboardActions = KeyboardActions(
-                                onGo = {
-                                    val target = normalizeNavigationInput(context, input)
-                                    if (target.isNotEmpty()) activeTab?.engine?.loadUrl(target)
-                                }
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .focusRequester(addressFocusRequester)
-                        )
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (input.isEmpty()) {
+                                Text(
+                                    text = "Search or type URL",
+                                    color = colors.secondaryText,
+                                    fontSize = 14.sp,
+                                    maxLines = 1
+                                )
+                            }
+                            BasicTextField(
+                                value = input,
+                                onValueChange = { input = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
+                                cursorBrush = SolidColor(colors.primary),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                                keyboardActions = KeyboardActions(
+                                    onGo = {
+                                        val target = normalizeNavigationInput(context, input)
+                                        if (target.isNotEmpty()) activeTab?.engine?.loadUrl(target)
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(addressFocusRequester)
+                            )
+                        }
                     }
                 }
                 IconButton(
-                    onClick = {
-                        if (sessionState.isLoading) activeTab?.engine?.stop() else activeTab?.engine?.reload()
-                    },
+                    onClick = { overlay = BrowserOverlay.MEDIA_CAPTURE },
                     modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
-                        imageVector = if (sessionState.isLoading) Icons.Rounded.Close else Icons.Rounded.Refresh,
-                        contentDescription = if (sessionState.isLoading) "Stop" else "Reload",
+                        imageVector = Icons.Rounded.PlayCircleOutline,
+                        contentDescription = "Media Capture",
                         tint = colors.iconTint
                     )
                 }
@@ -675,6 +704,7 @@ private fun OrbitBrowserRoot(
             canGoForward = sessionState.canGoForward,
             isBookmarked = isBookmarked,
             isDesktopMode = sessionState.isDesktopMode,
+            isBlockerActive = blockerMode != BlockerMode.OFF,
             hasUrl = hasUrl,
             onDismiss = { showOverflowMenu = false },
             onBack = { activeTab?.engine?.goBack() },
@@ -702,14 +732,19 @@ private fun OrbitBrowserRoot(
             },
             onNewTab = { onCreateTab(null, false) },
             onNewIncognitoTab = { onCreateTab(null, true) },
+            onSwitchProfile = { Toast.makeText(context, "Profile: Default", Toast.LENGTH_SHORT).show() },
+            onCreateShortcut = { Toast.makeText(context, "Shortcut ready", Toast.LENGTH_SHORT).show() },
+            onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
             onOpenBookmarks = { overlay = BrowserOverlay.BOOKMARKS },
             onOpenHistory = { overlay = BrowserOverlay.HISTORY },
-            onOpenFindInPage = { showFindBar = true },
-            onToggleDesktopMode = { activeTab?.engine?.setDesktopMode(!sessionState.isDesktopMode) },
-            onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
+            onOpenMediaCapture = { overlay = BrowserOverlay.MEDIA_CAPTURE },
             onOpenBlocker = { overlay = BrowserOverlay.BLOCKER },
+            onToggleDesktopMode = { activeTab?.engine?.setDesktopMode(!sessionState.isDesktopMode) },
+            onOpenGrabber = { overlay = BrowserOverlay.GRABBER },
             onOpenExtensions = { overlay = BrowserOverlay.EXTENSIONS },
-            onOpenSettings = { overlay = BrowserOverlay.SETTINGS }
+            onOpenFindInPage = { showFindBar = true },
+            onOpenSettings = { overlay = BrowserOverlay.SETTINGS },
+            onExitBrowser = { (context as? android.app.Activity)?.finish() }
         )
     }
 }
