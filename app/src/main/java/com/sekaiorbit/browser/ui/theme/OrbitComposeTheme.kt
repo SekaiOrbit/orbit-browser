@@ -91,15 +91,19 @@ fun rememberAppTheme(): String {
 @Composable
 fun OrbitComposeTheme(
     theme: String = rememberAppTheme(),
+    revision: Int = 0,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val isLightTheme = rememberIsLightTheme(theme)
+    val currentTheme = remember(revision) {
+        PreferenceManager.getDefaultSharedPreferences(context)[AppearancePrefs.THEME]
+    }
+    val isLightTheme = rememberIsLightTheme(currentTheme.ifBlank { theme })
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
-    val accent = prefs[AppearancePrefs.ACCENT]
-    val intensity = prefs[AppearancePrefs.INTENSITY]
+    val accent = remember(revision) { prefs[AppearancePrefs.ACCENT] }
+    val intensity = remember(revision) { prefs[AppearancePrefs.INTENSITY] }
 
-    val orbitColors = remember(isLightTheme, accent, intensity) {
+    val orbitColors = remember(isLightTheme, accent, intensity, revision) {
         resolveOrbitColors(context, isLightTheme, accent, intensity)
     }
 

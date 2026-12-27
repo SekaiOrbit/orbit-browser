@@ -2,6 +2,10 @@ package com.sekaiorbit.browser.engine
 
 import android.content.Context
 import android.view.View
+import com.sekaiorbit.browser.extensions.OrbitExtension
+import com.sekaiorbit.browser.privacy.DohProvider
+import com.sekaiorbit.browser.privacy.PrivacyConfig
+import com.sekaiorbit.browser.privacy.PrivacyPrefs
 import com.sekaiorbit.browser.profiles.WebProfiles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +18,8 @@ import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.StorageController
+import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebExtensionController
 
 class GeckoEngineAdapter(
     private val isIncognito: Boolean = false,
@@ -213,7 +219,7 @@ class GeckoEngineAdapter(
         }
     }
 
-    companion object {
+    companion object : EngineRuntimeController {
         @Volatile
         private var sharedRuntime: GeckoRuntime? = null
 
@@ -221,14 +227,99 @@ class GeckoEngineAdapter(
             sharedRuntime?.let { return it }
             synchronized(this) {
                 sharedRuntime?.let { return it }
+                val config = PrivacyPrefs.read(context.applicationContext)
                 val settings = GeckoRuntimeSettings.Builder()
                     .javaScriptEnabled(true)
                     .aboutConfigEnabled(false)
                     .build()
-                return GeckoRuntime.create(context.applicationContext, settings).also {
-                    sharedRuntime = it
+                return GeckoRuntime.create(context.applicationContext, settings).also { rt ->
+                    sharedRuntime = rt
+                    applyPrivacyConfig(context.applicationContext, config)
                 }
             }
+        }
+
+        override fun applyPrivacyConfig(context: Context, config: PrivacyConfig) {
+            val rt = sharedRuntime ?: return
+            val s = rt.settings
+            runCatching {
+                val method = s.javaClass.getMethod("setGlobalPrivacyControlEnabled", Boolean::class.javaPrimitiveType)
+                method.invoke(s, config.globalPrivacyControl)
+            }
+            runCatching {
+                val trrMethod = s.javaClass.getMethod("setTrustedRecursiveResolverMode", Int::class.javaPrimitiveType)
+                trrMethod.invoke(s, config.dohProvider.trrMode)
+            }
+            val dohUri = when (config.dohProvider) {
+                DohProvider.CUSTOM -> config.customDohUri.trim()
+                else -> config.dohProvider.uri
+            }
+            if (dohUri.isNotEmpty()) {
+                runCatching { s.trustedRecursiveResolverUri = dohUri }
+            }
+        }
+
+        override fun listExtensions(context: Context, onResult: (List<OrbitExtension>) -> Unit) {
+            val rt = ensureRuntime(context)
+            rt.webExtensionController.list().accept(
+                { list ->
+                    val mapped = (list ?: emptyList()).map { ext ->
+                        OrbitExtension(
+                            id = ext.id,
+                            name = ext.metaData.name ?: ext.id,
+                            version = ext.metaData.version ?: "1.0",
+                            enabled = ext.metaData.enabled,
+                            optionsPageUrl = ext.metaData.optionsPageUrl,
+                            isBuiltIn = ext.isBuiltIn
+                        )
+                    }
+                    onResult(mapped)
+                },
+                { onResult(emptyList()) }
+            )
+        }
+
+        override fun installExtension(context: Context, url: String, onResult: (Boolean) -> Unit) {
+            val rt = ensureRuntime(context)
+            rt.webExtensionController.install(url).accept(
+                { onResult(true) },
+                { onResult(false) }
+            )
+        }
+
+        override fun setExtensionEnabled(context: Context, id: String, enabled: Boolean, onDone: () -> Unit) {
+            val rt = ensureRuntime(context)
+            rt.webExtensionController.list().accept(
+                { list ->
+                    val target = list?.firstOrNull { it.id == id }
+                    if (target == null) {
+                        onDone()
+                    } else {
+                        val op = if (enabled) {
+                            rt.webExtensionController.enable(target, WebExtensionController.EnableSource.USER)
+                        } else {
+                            rt.webExtensionController.disable(target, WebExtensionController.EnableSource.USER)
+                        }
+                        op.accept({ onDone() }, { onDone() })
+                    }
+                },
+                { onDone() }
+            )
+        }
+
+        override fun uninstallExtension(context: Context, id: String, onDone: () -> Unit) {
+            val rt = ensureRuntime(context)
+            rt.webExtensionController.list().accept(
+                { list ->
+                    val target = list?.firstOrNull { it.id == id }
+                    if (target == null) {
+                        onDone()
+                    } else {
+                        rt.webExtensionController.uninstall(target).accept({ onDone() }, { onDone() })
+                    }
+                },
+                { onDone() }
+            )
         }
     }
 }

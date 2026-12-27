@@ -2,6 +2,8 @@ package com.sekaiorbit.browser.engine
 
 import android.content.Context
 import android.view.View
+import com.sekaiorbit.browser.extensions.OrbitExtension
+import com.sekaiorbit.browser.privacy.PrivacyConfig
 import kotlinx.coroutines.flow.StateFlow
 
 enum class TabAudioState {
@@ -45,4 +47,12 @@ interface EngineAdapter {
     fun clearData()
     fun trimMemory(level: Int)
     fun release()
+}
+
+interface EngineRuntimeController {
+    fun applyPrivacyConfig(context: Context, config: PrivacyConfig)
+    fun listExtensions(context: Context, onResult: (List<OrbitExtension>) -> Unit)
+    fun installExtension(context: Context, url: String, onResult: (Boolean) -> Unit)
+    fun setExtensionEnabled(context: Context, id: String, enabled: Boolean, onDone: () -> Unit)
+    fun uninstallExtension(context: Context, id: String, onDone: () -> Unit)
 }

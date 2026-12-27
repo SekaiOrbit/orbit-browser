@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,7 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
+import com.sekaiorbit.browser.backup.BackupRestoreScreen
 import com.sekaiorbit.browser.base.OrbitActivity
+import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
+import com.sekaiorbit.browser.blocker.WebsiteBlockerScreen
 import com.sekaiorbit.browser.bookmarks.BookmarkManager
 import com.sekaiorbit.browser.bookmarks.BookmarksScreen
 import com.sekaiorbit.browser.browser.find.FindBar
@@ -68,12 +72,17 @@ import com.sekaiorbit.browser.downloads.OrbitDownloadManager
 import com.sekaiorbit.browser.engine.EngineSessionState
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
 import com.sekaiorbit.browser.engine.TabAudioState
+import com.sekaiorbit.browser.extensions.ExtensionsScreen
+import com.sekaiorbit.browser.extensions.OrbitExtension
 import com.sekaiorbit.browser.grabber.GrabberScreen
 import com.sekaiorbit.browser.history.HistoryManager
 import com.sekaiorbit.browser.history.HistoryScreen
 import com.sekaiorbit.browser.mediacapture.CapturedMediaItem
 import com.sekaiorbit.browser.mediacapture.MediaCaptureScreen
+import com.sekaiorbit.browser.privacy.PrivacyGuard
+import com.sekaiorbit.browser.privacy.PrivacyPrefs
 import com.sekaiorbit.browser.profiles.ActiveProfile
+import com.sekaiorbit.browser.settings.SettingsScreen
 import com.sekaiorbit.browser.tabs.BrowserTab
 import com.sekaiorbit.browser.tabs.ClosedTabRecord
 import com.sekaiorbit.browser.tabs.OrbitTabStrip
@@ -93,7 +102,11 @@ private enum class BrowserOverlay {
     HISTORY,
     DOWNLOADS,
     GRABBER,
-    MEDIA_CAPTURE
+    MEDIA_CAPTURE,
+    BLOCKER,
+    EXTENSIONS,
+    BACKUP,
+    SETTINGS
 }
 
 class MainActivity : OrbitActivity() {
@@ -103,7 +116,9 @@ class MainActivity : OrbitActivity() {
     private lateinit var bookmarkManager: BookmarkManager
     private lateinit var historyManager: HistoryManager
     private lateinit var downloadManager: OrbitDownloadManager
+    private lateinit var blockerManager: WebsiteBlockerManager
     private var uiRevision by mutableIntStateOf(0)
+    private var isLocked by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,7 +127,13 @@ class MainActivity : OrbitActivity() {
         bookmarkManager = BookmarkManager(this)
         historyManager = HistoryManager(this)
         downloadManager = OrbitDownloadManager(this)
+        blockerManager = WebsiteBlockerManager(this)
         tabManager.activeProfileId = ActiveProfile.get(this)
+
+        if (PrivacyPrefs.read(this).appLockEnabled && PrivacyGuard.canAuthenticate(this)) {
+            isLocked = true
+            triggerUnlock()
+        }
 
         val restored = sessionManager.restoreSession(tabManager)
         if (restored == 0) {
@@ -123,32 +144,61 @@ class MainActivity : OrbitActivity() {
         }
 
         setContent {
-            OrbitComposeTheme {
-                OrbitBrowserRoot(
-                    revision = uiRevision,
-                    tabManager = tabManager,
-                    sessionManager = sessionManager,
-                    thumbnailCache = thumbnailCache,
-                    bookmarkManager = bookmarkManager,
-                    historyManager = historyManager,
-                    downloadManager = downloadManager,
-                    onCreateTab = { url, incognito -> createAndSelectTab(url, incognito) },
-                    onSelectTab = { tabId ->
-                        val idx = tabManager.indexOf(tabId)
-                        if (idx >= 0) {
-                            tabManager.switchTo(idx)
-                            tabManager.activeTab?.let { tab ->
-                                tab.pendingUrl?.let { pending ->
-                                    tab.pendingUrl = null
-                                    tab.engine.loadUrl(pending)
-                                }
+            OrbitComposeTheme(revision = uiRevision) {
+                if (isLocked) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(LocalOrbitColors.current.background),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = null,
+                                tint = LocalOrbitColors.current.primary,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Text(
+                                text = "Orbit Browser Locked",
+                                color = LocalOrbitColors.current.onSurface,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(vertical = 12.dp)
+                            )
+                            Button(onClick = { triggerUnlock() }) {
+                                Text("Unlock")
                             }
-                            bumpRevision()
                         }
-                    },
-                    onCloseTab = { tabId -> closeTabById(tabId) },
-                    onMutated = { bumpRevision() }
-                )
+                    }
+                } else {
+                    OrbitBrowserRoot(
+                        revision = uiRevision,
+                        tabManager = tabManager,
+                        sessionManager = sessionManager,
+                        thumbnailCache = thumbnailCache,
+                        bookmarkManager = bookmarkManager,
+                        historyManager = historyManager,
+                        downloadManager = downloadManager,
+                        blockerManager = blockerManager,
+                        onCreateTab = { url, incognito -> createAndSelectTab(url, incognito) },
+                        onSelectTab = { tabId ->
+                            val idx = tabManager.indexOf(tabId)
+                            if (idx >= 0) {
+                                tabManager.switchTo(idx)
+                                tabManager.activeTab?.let { tab ->
+                                    tab.pendingUrl?.let { pending ->
+                                        tab.pendingUrl = null
+                                        tab.engine.loadUrl(pending)
+                                    }
+                                }
+                                bumpRevision()
+                            }
+                        },
+                        onCloseTab = { tabId -> closeTabById(tabId) },
+                        onMutated = { bumpRevision() }
+                    )
+                }
             }
         }
     }
@@ -171,6 +221,13 @@ class MainActivity : OrbitActivity() {
             tabManager.tabs.forEach { it.engine.release() }
         }
         super.onDestroy()
+    }
+
+    private fun triggerUnlock() {
+        PrivacyGuard.authenticate(
+            activity = this,
+            onSuccess = { isLocked = false }
+        )
     }
 
     private fun bumpRevision() {
@@ -227,6 +284,7 @@ private fun OrbitBrowserRoot(
     bookmarkManager: BookmarkManager,
     historyManager: HistoryManager,
     downloadManager: OrbitDownloadManager,
+    blockerManager: WebsiteBlockerManager,
     onCreateTab: (String?, Boolean) -> BrowserTab,
     onSelectTab: (String) -> Unit,
     onCloseTab: (String) -> Unit,
@@ -375,6 +433,61 @@ private fun OrbitBrowserRoot(
                 downloadManager = downloadManager,
                 onClear = {},
                 onDismiss = { overlay = BrowserOverlay.DOWNLOADS }
+            )
+            return
+        }
+        BrowserOverlay.BLOCKER -> {
+            WebsiteBlockerScreen(
+                manager = blockerManager,
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.EXTENSIONS -> {
+            var extensions by remember { mutableStateOf<List<OrbitExtension>>(emptyList()) }
+            LaunchedEffect(revision) {
+                GeckoEngineAdapter.listExtensions(context) { list -> extensions = list }
+            }
+            ExtensionsScreen(
+                extensions = extensions,
+                onInstallFromUrl = { url ->
+                    GeckoEngineAdapter.installExtension(context, url) { ok ->
+                        Toast.makeText(context, if (ok) "Extension installed" else "Install failed", Toast.LENGTH_SHORT).show()
+                        onMutated()
+                    }
+                },
+                onToggleEnabled = { id, enabled ->
+                    GeckoEngineAdapter.setExtensionEnabled(context, id, enabled) { onMutated() }
+                },
+                onOpenOptions = { url ->
+                    onCreateTab(url, false)
+                    overlay = BrowserOverlay.NONE
+                },
+                onUninstall = { id ->
+                    GeckoEngineAdapter.uninstallExtension(context, id) { onMutated() }
+                },
+                onOpenAmoStore = {
+                    activeTab?.engine?.loadUrl("https://addons.mozilla.org/android/")
+                    overlay = BrowserOverlay.NONE
+                },
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.BACKUP -> {
+            BackupRestoreScreen(onDismiss = { overlay = BrowserOverlay.SETTINGS })
+            return
+        }
+        BrowserOverlay.SETTINGS -> {
+            SettingsScreen(
+                onOpenBlocker = { overlay = BrowserOverlay.BLOCKER },
+                onOpenExtensions = { overlay = BrowserOverlay.EXTENSIONS },
+                onOpenBackup = { overlay = BrowserOverlay.BACKUP },
+                onPrivacyChanged = {
+                    GeckoEngineAdapter.applyPrivacyConfig(context, PrivacyPrefs.read(context))
+                },
+                onAppearanceChanged = onMutated,
+                onDismiss = { overlay = BrowserOverlay.NONE }
             )
             return
         }
@@ -594,9 +707,9 @@ private fun OrbitBrowserRoot(
             onOpenFindInPage = { showFindBar = true },
             onToggleDesktopMode = { activeTab?.engine?.setDesktopMode(!sessionState.isDesktopMode) },
             onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
-            onOpenBlocker = { Toast.makeText(context, "Website Blocker coming in M5", Toast.LENGTH_SHORT).show() },
-            onOpenExtensions = { Toast.makeText(context, "Extensions coming in M5", Toast.LENGTH_SHORT).show() },
-            onOpenSettings = { Toast.makeText(context, "Settings coming in M6", Toast.LENGTH_SHORT).show() }
+            onOpenBlocker = { overlay = BrowserOverlay.BLOCKER },
+            onOpenExtensions = { overlay = BrowserOverlay.EXTENSIONS },
+            onOpenSettings = { overlay = BrowserOverlay.SETTINGS }
         )
     }
 }

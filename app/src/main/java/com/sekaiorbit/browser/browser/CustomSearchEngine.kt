@@ -1,10 +1,10 @@
 package com.sekaiorbit.browser.browser
 
 import android.content.Context
-import android.net.Uri
 import androidx.preference.PreferenceManager
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URLEncoder
 import java.util.UUID
 
 data class CustomSearchEngine(
@@ -14,7 +14,7 @@ data class CustomSearchEngine(
     val suggestUrl: String = ""
 ) {
     fun buildQueryUrl(rawQuery: String): String {
-        val encoded = Uri.encode(rawQuery)
+        val encoded = URLEncoder.encode(rawQuery, "UTF-8")
         return when {
             urlTemplate.contains("%s") -> urlTemplate.replace("%s", encoded)
             urlTemplate.contains("{searchTerms}") -> urlTemplate.replace("{searchTerms}", encoded)

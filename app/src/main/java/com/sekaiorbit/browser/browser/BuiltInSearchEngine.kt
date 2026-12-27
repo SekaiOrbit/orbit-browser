@@ -1,6 +1,6 @@
 package com.sekaiorbit.browser.browser
 
-import android.net.Uri
+import java.net.URLEncoder
 
 enum class BuiltInSearchEngine(
     val key: String,
@@ -14,7 +14,7 @@ enum class BuiltInSearchEngine(
     ECOSIA("ecosia", "Ecosia", "Search that plants trees", "https://www.ecosia.org", "https://www.ecosia.org/search?q="),
     GOOGLE("google", "Google", "Google web search", "https://www.google.com", "https://www.google.com/search?q=");
 
-    fun queryUrl(rawQuery: String): String = queryPrefix + Uri.encode(rawQuery)
+    fun queryUrl(rawQuery: String): String = queryPrefix + URLEncoder.encode(rawQuery, "UTF-8")
 
     companion object {
         val DEFAULT: BuiltInSearchEngine get() = DUCKDUCKGO

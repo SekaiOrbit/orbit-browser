@@ -1,15 +1,15 @@
 package com.sekaiorbit.browser.base
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.fragment.app.FragmentActivity
 import com.sekaiorbit.browser.ui.SystemBars
 
-open class OrbitActivity : ComponentActivity() {
+open class OrbitActivity : FragmentActivity() {
     var systemBars by mutableStateOf(SystemBars(hideStatusBar = false, hideSystemNavigation = false))
         private set
 
