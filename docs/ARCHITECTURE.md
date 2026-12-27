@@ -5,8 +5,11 @@ Orbit Browser is an Android-only browser (`com.sekaiorbit.browser`, `minSdk 29`,
 The previous v1 codebase is archived in `archive/orbit-browser-v1/`. The active codebase is a clean-room, fresh-code replication of ClintGecko's complete architecture, UI, and feature set.
 
 ## Package Layout (`com.sekaiorbit.browser`)
-- `engine/` — **Only** package allowed to import `org.mozilla.geckoview.*`. Exposes `EngineAdapter`, `EngineSessionState`, and `GeckoEngineAdapter`.
+- `engine/` — **Only** package allowed to import `org.mozilla.geckoview.*`. Exposes `EngineAdapter`, `EngineSessionState`, `TabAudioState`, and `GeckoEngineAdapter` (with per-profile/incognito `contextId`, media audio control, find-in-page, and data clearing).
 - `app/` — `OrbitApplication` (process check, night mode, system dark state, measurement preferences).
-- `util/` — `Prefs`, `Safe`, `UrlDisplay`, `SizeFormatter`, `OriginNormalizer`.
-- `ui/theme/` — `ThemeMode`, `SurfaceIntensity`, `AppearancePrefs`, `AccentOptions` (50 accents), `AccentPalettes`, `OrbitThemeResolver`, `OrbitComposeTheme`.
-- `browser/` — `MainActivity` and browser shell UI.
+- `base/` — `OrbitActivity` (edge-to-edge system bars + dialog tracking).
+- `profiles/` — `BrowserProfile`, `WebProfiles`, `ActiveProfile`, `ProfileDatabase`.
+- `tabs/` — `BrowserTab`, `TabGroup`, `TabBarPlacement`, `InactiveTabsPolicy`, `TabPreview`, `TabDatabase`, `TabManager`, `TabSessionManager`, `TabThumbnailCache`, `OrbitTabStrip`, `TabMenuScreen`.
+- `util/` — `Prefs`, `Safe`, `UrlDisplay`, `SizeFormatter`, `OriginNormalizer`, `Clipboard`, `DataUri`, `RelativeTimestamp`.
+- `ui/` & `ui/theme/` — `OrbitComposeTheme` (50 accents × 2 modes × 5 `SurfaceIntensity`), `OrbitSwitch`, `OrbitCheckbox`, `OrbitRadioButton`, `OrbitSlider`, `OrbitDialog`, `OrbitOutlinedTextField`, `OrbitDropdownMenu`, `AdaptiveLayout`, `SystemBars`.
+- `browser/` — `MainActivity` and multi-tab browser shell UI.

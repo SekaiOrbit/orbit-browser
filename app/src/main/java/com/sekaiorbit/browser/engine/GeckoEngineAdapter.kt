@@ -2,6 +2,7 @@ package com.sekaiorbit.browser.engine
 
 import android.content.Context
 import android.view.View
+import com.sekaiorbit.browser.profiles.WebProfiles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,19 +12,36 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.MediaSession
+import org.mozilla.geckoview.StorageController
 
-class GeckoEngineAdapter : EngineAdapter {
-    private val _state = MutableStateFlow(EngineSessionState())
+class GeckoEngineAdapter(
+    private val isIncognito: Boolean = false,
+    private val profileId: String = WebProfiles.DEFAULT_ID
+) : EngineAdapter {
+    private val _state = MutableStateFlow(
+        EngineSessionState(
+            isIncognito = isIncognito,
+            profileId = profileId
+        )
+    )
     override val state: StateFlow<EngineSessionState> = _state.asStateFlow()
 
     private var session: GeckoSession? = null
     private var view: GeckoView? = null
+    private var mediaSession: MediaSession? = null
+    private var isMuted = false
 
     override fun initialize(context: Context) {
         ensureRuntime(context)
         if (session == null) {
             val runtime = requireNotNull(sharedRuntime)
-            val newSession = GeckoSession(GeckoSessionSettings.Builder().build())
+            val contextId = WebProfiles.geckoContextId(profileId, isIncognito)
+            val settings = GeckoSessionSettings.Builder()
+                .usePrivateMode(isIncognito)
+                .contextId(contextId)
+                .build()
+            val newSession = GeckoSession(settings)
             attachDelegates(newSession)
             newSession.open(runtime)
             session = newSession
@@ -75,14 +93,44 @@ class GeckoEngineAdapter : EngineAdapter {
         session?.reload()
     }
 
-    override fun trimMemory(level: Int) {
-        // GeckoRuntime handles memory pressure internally when registered; hook reserved for future listeners.
+    override fun setMuted(muted: Boolean) {
+        isMuted = muted
+        mediaSession?.muteAudio(muted)
+        _state.update { current ->
+            val nextAudio = when {
+                current.audioState == TabAudioState.NONE -> TabAudioState.NONE
+                muted -> TabAudioState.MUTED
+                else -> TabAudioState.PLAYING
+            }
+            current.copy(audioState = nextAudio)
+        }
     }
+
+    override fun findInPage(query: String, forward: Boolean) {
+        val flags = if (forward) 0 else GeckoSession.FINDER_FIND_BACKWARDS
+        session?.finder?.find(query, flags)
+    }
+
+    override fun clearFindMatches() {
+        session?.finder?.clear()
+    }
+
+    override fun clearData() {
+        val runtime = sharedRuntime ?: return
+        val contextId = WebProfiles.geckoContextId(profileId, isIncognito)
+        runtime.storageController.clearDataForSessionContext(contextId)
+        if (isIncognito) {
+            runtime.storageController.clearData(StorageController.ClearFlags.ALL_CACHES)
+        }
+    }
+
+    override fun trimMemory(level: Int) = Unit
 
     override fun release() {
         detachView()
         session?.close()
         session = null
+        mediaSession = null
     }
 
     private fun attachDelegates(geckoSession: GeckoSession) {
@@ -132,6 +180,35 @@ class GeckoEngineAdapter : EngineAdapter {
 
             override fun onCrash(session: GeckoSession) {
                 _state.update { it.copy(isCrashed = true, isLoading = false) }
+            }
+        }
+
+        geckoSession.mediaSessionDelegate = object : MediaSession.Delegate {
+            override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
+                this@GeckoEngineAdapter.mediaSession = mediaSession
+                if (isMuted) mediaSession.muteAudio(true)
+            }
+
+            override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
+                this@GeckoEngineAdapter.mediaSession = mediaSession
+                _state.update {
+                    it.copy(audioState = if (isMuted) TabAudioState.MUTED else TabAudioState.PLAYING)
+                }
+            }
+
+            override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
+                _state.update { it.copy(audioState = TabAudioState.NONE) }
+            }
+
+            override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
+                _state.update { it.copy(audioState = TabAudioState.NONE) }
+            }
+
+            override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) {
+                if (this@GeckoEngineAdapter.mediaSession === mediaSession) {
+                    this@GeckoEngineAdapter.mediaSession = null
+                }
+                _state.update { it.copy(audioState = TabAudioState.NONE) }
             }
         }
     }
