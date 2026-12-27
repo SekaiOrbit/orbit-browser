@@ -63,11 +63,16 @@ import com.sekaiorbit.browser.bookmarks.BookmarksScreen
 import com.sekaiorbit.browser.browser.find.FindBar
 import com.sekaiorbit.browser.browser.home.OrbitHome
 import com.sekaiorbit.browser.browser.menu.OverflowMenuSheet
+import com.sekaiorbit.browser.downloads.DownloadsScreen
+import com.sekaiorbit.browser.downloads.OrbitDownloadManager
 import com.sekaiorbit.browser.engine.EngineSessionState
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
 import com.sekaiorbit.browser.engine.TabAudioState
+import com.sekaiorbit.browser.grabber.GrabberScreen
 import com.sekaiorbit.browser.history.HistoryManager
 import com.sekaiorbit.browser.history.HistoryScreen
+import com.sekaiorbit.browser.mediacapture.CapturedMediaItem
+import com.sekaiorbit.browser.mediacapture.MediaCaptureScreen
 import com.sekaiorbit.browser.profiles.ActiveProfile
 import com.sekaiorbit.browser.tabs.BrowserTab
 import com.sekaiorbit.browser.tabs.ClosedTabRecord
@@ -85,7 +90,10 @@ private enum class BrowserOverlay {
     NONE,
     TABS,
     BOOKMARKS,
-    HISTORY
+    HISTORY,
+    DOWNLOADS,
+    GRABBER,
+    MEDIA_CAPTURE
 }
 
 class MainActivity : OrbitActivity() {
@@ -94,6 +102,7 @@ class MainActivity : OrbitActivity() {
     private lateinit var thumbnailCache: TabThumbnailCache
     private lateinit var bookmarkManager: BookmarkManager
     private lateinit var historyManager: HistoryManager
+    private lateinit var downloadManager: OrbitDownloadManager
     private var uiRevision by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,6 +111,7 @@ class MainActivity : OrbitActivity() {
         thumbnailCache = TabThumbnailCache(this)
         bookmarkManager = BookmarkManager(this)
         historyManager = HistoryManager(this)
+        downloadManager = OrbitDownloadManager(this)
         tabManager.activeProfileId = ActiveProfile.get(this)
 
         val restored = sessionManager.restoreSession(tabManager)
@@ -121,6 +131,7 @@ class MainActivity : OrbitActivity() {
                     thumbnailCache = thumbnailCache,
                     bookmarkManager = bookmarkManager,
                     historyManager = historyManager,
+                    downloadManager = downloadManager,
                     onCreateTab = { url, incognito -> createAndSelectTab(url, incognito) },
                     onSelectTab = { tabId ->
                         val idx = tabManager.indexOf(tabId)
@@ -215,6 +226,7 @@ private fun OrbitBrowserRoot(
     thumbnailCache: TabThumbnailCache,
     bookmarkManager: BookmarkManager,
     historyManager: HistoryManager,
+    downloadManager: OrbitDownloadManager,
     onCreateTab: (String?, Boolean) -> BrowserTab,
     onSelectTab: (String) -> Unit,
     onCloseTab: (String) -> Unit,
@@ -337,6 +349,32 @@ private fun OrbitBrowserRoot(
                 manager = historyManager,
                 onOpenUrl = { url -> activeTab?.engine?.loadUrl(url) },
                 onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.DOWNLOADS -> {
+            DownloadsScreen(
+                manager = downloadManager,
+                onOpenGrabber = { overlay = BrowserOverlay.GRABBER },
+                onOpenMediaCapture = { overlay = BrowserOverlay.MEDIA_CAPTURE },
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.GRABBER -> {
+            GrabberScreen(
+                initialUrl = sessionState.url,
+                downloadManager = downloadManager,
+                onDismiss = { overlay = BrowserOverlay.DOWNLOADS }
+            )
+            return
+        }
+        BrowserOverlay.MEDIA_CAPTURE -> {
+            MediaCaptureScreen(
+                items = emptyList<CapturedMediaItem>(),
+                downloadManager = downloadManager,
+                onClear = {},
+                onDismiss = { overlay = BrowserOverlay.DOWNLOADS }
             )
             return
         }
@@ -555,7 +593,7 @@ private fun OrbitBrowserRoot(
             onOpenHistory = { overlay = BrowserOverlay.HISTORY },
             onOpenFindInPage = { showFindBar = true },
             onToggleDesktopMode = { activeTab?.engine?.setDesktopMode(!sessionState.isDesktopMode) },
-            onOpenDownloads = { Toast.makeText(context, "Downloads coming in M4", Toast.LENGTH_SHORT).show() },
+            onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
             onOpenBlocker = { Toast.makeText(context, "Website Blocker coming in M5", Toast.LENGTH_SHORT).show() },
             onOpenExtensions = { Toast.makeText(context, "Extensions coming in M5", Toast.LENGTH_SHORT).show() },
             onOpenSettings = { Toast.makeText(context, "Settings coming in M6", Toast.LENGTH_SHORT).show() }
