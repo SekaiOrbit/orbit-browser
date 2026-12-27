@@ -2,9 +2,18 @@ package com.sekaiorbit.browser.engine
 
 import android.content.Context
 import android.view.View
+import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
 import com.sekaiorbit.browser.extensions.OrbitExtension
+import com.sekaiorbit.browser.mediacapture.CapturedMediaItem
 import com.sekaiorbit.browser.privacy.PrivacyConfig
 import kotlinx.coroutines.flow.StateFlow
+
+data class ContextHit(
+    val linkUrl: String = "",
+    val imageUrl: String = "",
+    val title: String = "",
+    val timestamp: Long = System.currentTimeMillis()
+)
 
 enum class TabAudioState {
     NONE,
@@ -50,6 +59,11 @@ interface EngineAdapter {
 }
 
 interface EngineRuntimeController {
+    val capturedMedia: StateFlow<List<CapturedMediaItem>>
+    val contextHit: StateFlow<ContextHit?>
+    fun clearCapturedMedia()
+    fun dismissContextHit()
+    fun pushBlockerConfig(manager: WebsiteBlockerManager)
     fun applyPrivacyConfig(context: Context, config: PrivacyConfig)
     fun listExtensions(context: Context, onResult: (List<OrbitExtension>) -> Unit)
     fun installExtension(context: Context, url: String, onResult: (Boolean) -> Unit)

@@ -2,7 +2,10 @@ package com.sekaiorbit.browser.engine
 
 import android.content.Context
 import android.view.View
+import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
 import com.sekaiorbit.browser.extensions.OrbitExtension
+import com.sekaiorbit.browser.mediacapture.CapturedMediaItem
+import com.sekaiorbit.browser.mediacapture.MediaCaptureKind
 import com.sekaiorbit.browser.privacy.DohProvider
 import com.sekaiorbit.browser.privacy.PrivacyConfig
 import com.sekaiorbit.browser.privacy.PrivacyPrefs
@@ -11,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.json.JSONArray
+import org.json.JSONObject
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
@@ -223,6 +228,38 @@ class GeckoEngineAdapter(
         @Volatile
         private var sharedRuntime: GeckoRuntime? = null
 
+        @Volatile
+        private var corePort: WebExtension.Port? = null
+
+        @Volatile
+        private var activeBlockerManager: WebsiteBlockerManager? = null
+
+        private val _capturedMedia = MutableStateFlow<List<CapturedMediaItem>>(emptyList())
+        override val capturedMedia: StateFlow<List<CapturedMediaItem>> = _capturedMedia.asStateFlow()
+
+        private val _contextHit = MutableStateFlow<ContextHit?>(null)
+        override val contextHit: StateFlow<ContextHit?> = _contextHit.asStateFlow()
+
+        override fun clearCapturedMedia() {
+            _capturedMedia.value = emptyList()
+        }
+
+        override fun dismissContextHit() {
+            _contextHit.value = null
+        }
+
+        override fun pushBlockerConfig(manager: WebsiteBlockerManager) {
+            activeBlockerManager = manager
+            val port = corePort ?: return
+            val payload = JSONObject().apply {
+                put("type", "blockerConfig")
+                put("mode", manager.mode.value.key)
+                put("blockedHosts", JSONArray(manager.snapshotBlockedHosts()))
+                put("allowlistedHosts", JSONArray(manager.listAllowlisted()))
+            }
+            runCatching { port.postMessage(payload) }
+        }
+
         fun ensureRuntime(context: Context): GeckoRuntime {
             sharedRuntime?.let { return it }
             synchronized(this) {
@@ -235,8 +272,64 @@ class GeckoEngineAdapter(
                 return GeckoRuntime.create(context.applicationContext, settings).also { rt ->
                     sharedRuntime = rt
                     applyPrivacyConfig(context.applicationContext, config)
+                    installCoreExtension(rt)
                 }
             }
+        }
+
+        private fun installCoreExtension(rt: GeckoRuntime) {
+            rt.webExtensionController
+                .ensureBuiltIn("resource://android/assets/orbit-ext/", "orbit@orbit.browser")
+                .accept { ext ->
+                    ext?.setMessageDelegate(
+                        object : WebExtension.MessageDelegate {
+                            override fun onConnect(port: WebExtension.Port) {
+                                corePort = port
+                                port.setDelegate(object : WebExtension.PortDelegate {
+                                    override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                                        val obj = message as? JSONObject ?: return
+                                        when (obj.optString("type")) {
+                                            "blockedRequest" -> {
+                                                activeBlockerManager?.recordBlockedFromEngine(
+                                                    obj.optString("host"),
+                                                    obj.optString("url")
+                                                )
+                                            }
+                                            "mediaDetected" -> {
+                                                val url = obj.optString("url")
+                                                if (url.isBlank()) return
+                                                val kind = runCatching {
+                                                    MediaCaptureKind.valueOf(obj.optString("kind", "VIDEO"))
+                                                }.getOrDefault(MediaCaptureKind.VIDEO)
+                                                val item = CapturedMediaItem(
+                                                    url = url,
+                                                    title = obj.optString("title", url),
+                                                    kind = kind
+                                                )
+                                                _capturedMedia.update { list ->
+                                                    if (list.any { it.url == url }) list else listOf(item) + list
+                                                }
+                                            }
+                                            "contextHit" -> {
+                                                val link = obj.optString("linkUrl")
+                                                val img = obj.optString("imageUrl")
+                                                if (link.isNotBlank() || img.isNotBlank()) {
+                                                    _contextHit.value = ContextHit(
+                                                        linkUrl = link,
+                                                        imageUrl = img,
+                                                        title = obj.optString("title")
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                })
+                                activeBlockerManager?.let { pushBlockerConfig(it) }
+                            }
+                        },
+                        "orbitCore"
+                    )
+                }
         }
 
         override fun applyPrivacyConfig(context: Context, config: PrivacyConfig) {

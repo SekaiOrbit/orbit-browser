@@ -1,6 +1,9 @@
 package com.sekaiorbit.browser.browser
 
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon as AndroidIcon
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -70,6 +73,7 @@ import com.sekaiorbit.browser.bookmarks.BookmarksScreen
 import com.sekaiorbit.browser.browser.find.FindBar
 import com.sekaiorbit.browser.browser.home.OrbitHome
 import com.sekaiorbit.browser.browser.menu.OverflowMenuSheet
+import com.sekaiorbit.browser.browser.sheets.ContextMenuSheet
 import com.sekaiorbit.browser.downloads.DownloadsScreen
 import com.sekaiorbit.browser.downloads.OrbitDownloadManager
 import com.sekaiorbit.browser.engine.EngineSessionState
@@ -85,6 +89,7 @@ import com.sekaiorbit.browser.mediacapture.MediaCaptureScreen
 import com.sekaiorbit.browser.privacy.PrivacyGuard
 import com.sekaiorbit.browser.privacy.PrivacyPrefs
 import com.sekaiorbit.browser.profiles.ActiveProfile
+import com.sekaiorbit.browser.profiles.ProfilesScreen
 import com.sekaiorbit.browser.settings.SettingsScreen
 import com.sekaiorbit.browser.tabs.BrowserTab
 import com.sekaiorbit.browser.tabs.ClosedTabRecord
@@ -96,6 +101,7 @@ import com.sekaiorbit.browser.tabs.TabStripPrefs
 import com.sekaiorbit.browser.tabs.TabThumbnailCache
 import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
 import com.sekaiorbit.browser.ui.theme.OrbitComposeTheme
+import com.sekaiorbit.browser.util.copyToClipboard
 import com.sekaiorbit.browser.util.formatUrlForDisplay
 
 private enum class BrowserOverlay {
@@ -109,7 +115,9 @@ private enum class BrowserOverlay {
     BLOCKER,
     EXTENSIONS,
     BACKUP,
-    SETTINGS
+    SETTINGS,
+    PROFILES,
+    SEARCH
 }
 
 class MainActivity : OrbitActivity() {
@@ -131,6 +139,7 @@ class MainActivity : OrbitActivity() {
         historyManager = HistoryManager(this)
         downloadManager = OrbitDownloadManager(this)
         blockerManager = WebsiteBlockerManager(this)
+        GeckoEngineAdapter.pushBlockerConfig(blockerManager)
         tabManager.activeProfileId = ActiveProfile.get(this)
 
         if (PrivacyPrefs.read(this).appLockEnabled && PrivacyGuard.canAuthenticate(this)) {
@@ -304,6 +313,8 @@ private fun OrbitBrowserRoot(
     val activeTab = remember(revision) { tabManager.activeTab }
     val sessionState by activeTab?.engine?.state?.collectAsState() ?: remember { mutableStateOf(EngineSessionState()) }
     val blockerMode by blockerManager.mode.collectAsState()
+    val capturedMedia by GeckoEngineAdapter.capturedMedia.collectAsState()
+    val contextHit by GeckoEngineAdapter.contextHit.collectAsState()
     if (activeTab != null) {
         if (sessionState.title.isNotBlank()) activeTab.title = sessionState.title
         if (sessionState.url.isNotBlank()) activeTab.url = sessionState.url
@@ -434,9 +445,9 @@ private fun OrbitBrowserRoot(
         }
         BrowserOverlay.MEDIA_CAPTURE -> {
             MediaCaptureScreen(
-                items = emptyList<CapturedMediaItem>(),
+                items = capturedMedia,
                 downloadManager = downloadManager,
-                onClear = {},
+                onClear = { GeckoEngineAdapter.clearCapturedMedia() },
                 onDismiss = { overlay = BrowserOverlay.DOWNLOADS }
             )
             return
@@ -444,7 +455,10 @@ private fun OrbitBrowserRoot(
         BrowserOverlay.BLOCKER -> {
             WebsiteBlockerScreen(
                 manager = blockerManager,
-                onDismiss = { overlay = BrowserOverlay.NONE }
+                onDismiss = {
+                    GeckoEngineAdapter.pushBlockerConfig(blockerManager)
+                    overlay = BrowserOverlay.NONE
+                }
             )
             return
         }
@@ -492,6 +506,31 @@ private fun OrbitBrowserRoot(
                     GeckoEngineAdapter.applyPrivacyConfig(context, PrivacyPrefs.read(context))
                 },
                 onAppearanceChanged = onMutated,
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.PROFILES -> {
+            ProfilesScreen(
+                onProfileSelected = { _ ->
+                    onCreateTab(null, false)
+                    onMutated()
+                },
+                onDismiss = { overlay = BrowserOverlay.NONE }
+            )
+            return
+        }
+        BrowserOverlay.SEARCH -> {
+            SearchOverlay(
+                initialQuery = if (isHome) "" else sessionState.url,
+                isIncognito = activeTab?.isIncognito ?: false,
+                bookmarks = remember(revision) { bookmarkManager.listBookmarks(includeAll = true) },
+                history = remember(revision) { historyManager.listHistory(limit = 50) },
+                onSubmit = { raw ->
+                    val target = normalizeNavigationInput(context, raw)
+                    if (target.isNotEmpty()) activeTab?.engine?.loadUrl(target)
+                    overlay = BrowserOverlay.NONE
+                },
                 onDismiss = { overlay = BrowserOverlay.NONE }
             )
             return
@@ -554,7 +593,7 @@ private fun OrbitBrowserRoot(
                         val url = normalizeNavigationInput(context, query)
                         if (url.isNotEmpty()) activeTab?.engine?.loadUrl(url)
                     },
-                    onFocusAddressBar = { runCatching { addressFocusRequester.requestFocus() } },
+                    onFocusAddressBar = { overlay = BrowserOverlay.SEARCH },
                     onOpenBookmarks = { overlay = BrowserOverlay.BOOKMARKS },
                     onOpenHistory = { overlay = BrowserOverlay.HISTORY },
                     onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
@@ -606,7 +645,7 @@ private fun OrbitBrowserRoot(
                     )
                 }
                 Surface(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).clickable { overlay = BrowserOverlay.SEARCH },
                     shape = RoundedCornerShape(24.dp),
                     color = colors.addressBarColor
                 ) {
@@ -732,8 +771,24 @@ private fun OrbitBrowserRoot(
             },
             onNewTab = { onCreateTab(null, false) },
             onNewIncognitoTab = { onCreateTab(null, true) },
-            onSwitchProfile = { Toast.makeText(context, "Profile: Default", Toast.LENGTH_SHORT).show() },
-            onCreateShortcut = { Toast.makeText(context, "Shortcut ready", Toast.LENGTH_SHORT).show() },
+            onSwitchProfile = { overlay = BrowserOverlay.PROFILES },
+            onCreateShortcut = {
+                if (hasUrl) {
+                    val sm = context.getSystemService(ShortcutManager::class.java)
+                    if (sm != null && sm.isRequestPinShortcutSupported) {
+                        val launchIntent = Intent(context, MainActivity::class.java).apply {
+                            action = Intent.ACTION_VIEW
+                            data = Uri.parse(currentUrl)
+                        }
+                        val info = ShortcutInfo.Builder(context, "pin_${currentUrl.hashCode()}")
+                            .setShortLabel(sessionState.title.ifBlank { formatUrlForDisplay(currentUrl) }.take(24))
+                            .setIcon(AndroidIcon.createWithResource(context, com.sekaiorbit.browser.R.mipmap.ic_launcher))
+                            .setIntent(launchIntent)
+                            .build()
+                        sm.requestPinShortcut(info, null)
+                    }
+                }
+            },
             onOpenDownloads = { overlay = BrowserOverlay.DOWNLOADS },
             onOpenBookmarks = { overlay = BrowserOverlay.BOOKMARKS },
             onOpenHistory = { overlay = BrowserOverlay.HISTORY },
@@ -745,6 +800,30 @@ private fun OrbitBrowserRoot(
             onOpenFindInPage = { showFindBar = true },
             onOpenSettings = { overlay = BrowserOverlay.SETTINGS },
             onExitBrowser = { (context as? android.app.Activity)?.finish() }
+        )
+    }
+
+    contextHit?.let { hit ->
+        ContextMenuSheet(
+            hit = hit,
+            onOpenNewTab = { url -> onCreateTab(url, activeTab?.isIncognito ?: false) },
+            onOpenIncognitoTab = { url -> onCreateTab(url, true) },
+            onCopyUrl = { url ->
+                copyToClipboard(context, url)
+                Toast.makeText(context, "Link copied", Toast.LENGTH_SHORT).show()
+            },
+            onShareUrl = { url ->
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, url)
+                }
+                context.startActivity(Intent.createChooser(sendIntent, "Share link"))
+            },
+            onDownloadUrl = { url ->
+                downloadManager.enqueue(url = url, mimeType = "image/*")
+                Toast.makeText(context, "Downloading image...", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { GeckoEngineAdapter.dismissContextHit() }
         )
     }
 }

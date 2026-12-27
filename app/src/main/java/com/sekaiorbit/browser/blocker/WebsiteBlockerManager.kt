@@ -57,6 +57,15 @@ class WebsiteBlockerManager(context: Context) {
     fun listAllowlisted(): List<String> =
         allowlistedHosts.toList().sorted()
 
+    fun snapshotBlockedHosts(): List<String> = blockedHosts.toList()
+
+    fun recordBlockedFromEngine(host: String, url: String) {
+        _blockedCount.update { it + 1 }
+        _recentBlocked.update { list ->
+            (listOf(BlockedEvent(host, url)) + list).take(60)
+        }
+    }
+
     fun addCustomBlocked(domain: String) {
         val host = extractHost(domain)
         if (host.isBlank()) return

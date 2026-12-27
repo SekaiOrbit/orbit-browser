@@ -1,0 +1,25 @@
+{
+  "manifest_version": 2,
+  "name": "Orbit Browser Core",
+  "version": "1.0.0",
+  "description": "Built-in Orbit Browser web integration",
+  "permissions": [
+    "<all_urls>",
+    "webRequest",
+    "webRequestBlocking",
+    "tabs",
+    "nativeMessaging",
+    "geckoViewAddons"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
