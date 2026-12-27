@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Process
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
+import com.sekaiorbit.browser.crash.CrashHandler
 import com.sekaiorbit.browser.ui.theme.AppearancePrefs
 import com.sekaiorbit.browser.ui.theme.SystemDarkState
 import com.sekaiorbit.browser.ui.theme.ThemeMode
@@ -20,6 +21,7 @@ class OrbitApplication : Application() {
         super.onCreate()
         mainProcess = isMainProcess()
         if (!mainProcess) return
+        CrashHandler.install(this)
         applyNightMode()
         SystemDarkState.install(this)
         loadMeasurementSystemPreference(this)

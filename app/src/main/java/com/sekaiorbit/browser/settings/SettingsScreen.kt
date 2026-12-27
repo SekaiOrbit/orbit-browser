@@ -72,8 +72,12 @@ import androidx.preference.PreferenceManager
 import com.sekaiorbit.browser.BuildConfig
 import com.sekaiorbit.browser.FlavorConfig
 import com.sekaiorbit.browser.app.OrbitApplication
+import com.sekaiorbit.browser.appicon.AppIconOption
 import com.sekaiorbit.browser.browser.BuiltInSearchEngine
 import com.sekaiorbit.browser.browser.SearchEngineStore
+import com.sekaiorbit.browser.crash.CrashHandler
+import com.sekaiorbit.browser.parental.ParentalControls
+import com.sekaiorbit.browser.parental.ProtectedArea
 import com.sekaiorbit.browser.privacy.DohProvider
 import com.sekaiorbit.browser.privacy.PrivacyPrefs
 import com.sekaiorbit.browser.tabs.TabStripPrefs
@@ -85,6 +89,7 @@ import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
 import com.sekaiorbit.browser.ui.theme.SurfaceIntensity
 import com.sekaiorbit.browser.ui.theme.ThemeMode
 import com.sekaiorbit.browser.ui.theme.resolveOrbitColors
+import com.sekaiorbit.browser.util.copyToClipboard
 import com.sekaiorbit.browser.util.get
 import com.sekaiorbit.browser.util.set
 
@@ -358,6 +363,24 @@ fun SettingsScreen(
                                     prefs.edit().putBoolean(TabStripPrefs.PREF_SHOW_TAB_STRIP, next).apply()
                                     onAppearanceChanged()
                                 }
+                                SettingsRowDivider()
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text("App Icon", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                                    Spacer(Modifier.height(8.dp))
+                                    val currentIcon = remember(revision) { AppIconOption.current(context) }
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(AppIconOption.entries) { opt ->
+                                            FilterChip(
+                                                selected = currentIcon == opt,
+                                                onClick = {
+                                                    AppIconOption.apply(context, opt)
+                                                    revision++
+                                                },
+                                                label = { Text(opt.label) }
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         SettingsSubPage.PRIVACY -> {
@@ -409,10 +432,136 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                        SettingsSubPage.ACCESSIBILITY -> {
+                            var forceZoom by remember(revision) { mutableStateOf(prefs.getBoolean("a11y_force_zoom", false)) }
+                            var forceDarkWeb by remember(revision) { mutableStateOf(prefs.getBoolean("a11y_force_dark_web", false)) }
+                            GroupedSettingsCard {
+                                SettingsToggleRow("Force Enable Zoom", forceZoom) { next ->
+                                    forceZoom = next
+                                    prefs.edit().putBoolean("a11y_force_zoom", next).apply()
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("Force Dark on Websites", forceDarkWeb) { next ->
+                                    forceDarkWeb = next
+                                    prefs.edit().putBoolean("a11y_force_dark_web", next).apply()
+                                }
+                            }
+                        }
+                        SettingsSubPage.DATA_SAVER -> {
+                            var dsEnabled by remember(revision) { mutableStateOf(prefs.getBoolean("data_saver_enabled", false)) }
+                            var dsBlockVideo by remember(revision) { mutableStateOf(prefs.getBoolean("data_saver_block_video", true)) }
+                            var dsBlockFonts by remember(revision) { mutableStateOf(prefs.getBoolean("data_saver_block_fonts", true)) }
+                            GroupedSettingsCard {
+                                SettingsToggleRow("Enable Data Saver", dsEnabled) { next ->
+                                    dsEnabled = next
+                                    prefs.edit().putBoolean("data_saver_enabled", next).apply()
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("Limit Autoplay Video", dsBlockVideo) { next ->
+                                    dsBlockVideo = next
+                                    prefs.edit().putBoolean("data_saver_block_video", next).apply()
+                                }
+                                SettingsRowDivider()
+                                SettingsToggleRow("Limit Web Fonts", dsBlockFonts) { next ->
+                                    dsBlockFonts = next
+                                    prefs.edit().putBoolean("data_saver_block_fonts", next).apply()
+                                }
+                            }
+                        }
+                        SettingsSubPage.PERFORMANCE -> {
+                            var perfBoost by remember(revision) { mutableStateOf(prefs.getBoolean("perf_boost_enabled", false)) }
+                            GroupedSettingsCard {
+                                SettingsToggleRow("Performance Boost Mode", perfBoost) { next ->
+                                    perfBoost = next
+                                    prefs.edit().putBoolean("perf_boost_enabled", next).apply()
+                                }
+                            }
+                        }
                         SettingsSubPage.MISC -> {
                             GroupedSettingsCard {
                                 SettingsNavRow(Icons.Filled.Tune, "Set as Default Browser", "Open Android default apps settings") {
                                     runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+                                }
+                            }
+                        }
+                        SettingsSubPage.PARENTAL -> {
+                            var pinInput by remember { mutableStateOf("") }
+                            var hasPin by remember(revision) { mutableStateOf(ParentalControls.hasPin(context)) }
+                            GroupedSettingsCard {
+                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        if (hasPin) "PIN is set" else "Set a 4+ digit Parental PIN",
+                                        color = colors.onSurface,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    OrbitOutlinedTextField(
+                                        value = pinInput,
+                                        onValueChange = { pinInput = it },
+                                        label = "Parental PIN",
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilterChip(
+                                            selected = false,
+                                            onClick = {
+                                                if (pinInput.length >= 4) {
+                                                    ParentalControls.setPin(context, pinInput)
+                                                    hasPin = true
+                                                    pinInput = ""
+                                                    revision++
+                                                    Toast.makeText(context, "PIN saved", Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
+                                            label = { Text("Save PIN") }
+                                        )
+                                        if (hasPin) {
+                                            FilterChip(
+                                                selected = false,
+                                                onClick = {
+                                                    ParentalControls.clearPin(context)
+                                                    hasPin = false
+                                                    revision++
+                                                },
+                                                label = { Text("Remove PIN") }
+                                            )
+                                        }
+                                    }
+                                }
+                                ProtectedArea.entries.forEach { area ->
+                                    SettingsRowDivider()
+                                    val locked = remember(revision) { ParentalControls.isAreaLocked(context, area) }
+                                    SettingsToggleRow("Lock ${area.label}", locked) { next ->
+                                        ParentalControls.setAreaLocked(context, area, next)
+                                        revision++
+                                    }
+                                }
+                            }
+                        }
+                        SettingsSubPage.DEBUG -> {
+                            val reports = remember(revision) { CrashHandler.listReports(context) }
+                            GroupedSettingsCard {
+                                SettingsNavRow(Icons.Filled.BugReport, "Copy Bug Report Template", "Includes version and device info") {
+                                    copyToClipboard(context, CrashHandler.buildBugReportTemplate())
+                                    Toast.makeText(context, "Template copied", Toast.LENGTH_SHORT).show()
+                                }
+                                SettingsRowDivider()
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text("Crash Reports (${reports.size})", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                                    if (reports.isEmpty()) {
+                                        Text("No crash reports recorded.", color = colors.secondaryText, fontSize = 13.sp)
+                                    } else {
+                                        reports.take(5).forEach { file ->
+                                            Text(
+                                                text = file.name,
+                                                color = colors.primary,
+                                                fontSize = 13.sp,
+                                                modifier = Modifier.padding(top = 6.dp).clickable {
+                                                    copyToClipboard(context, file.readText())
+                                                    Toast.makeText(context, "Copied ${file.name}", Toast.LENGTH_SHORT).show()
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

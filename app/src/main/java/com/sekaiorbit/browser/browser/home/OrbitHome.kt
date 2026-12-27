@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +65,7 @@ import com.sekaiorbit.browser.browser.SearchEngineStore
 import com.sekaiorbit.browser.history.HistoryItem
 import com.sekaiorbit.browser.ui.OrbitDialog
 import com.sekaiorbit.browser.ui.OrbitOutlinedTextField
+import com.sekaiorbit.browser.ui.rememberOrbitFavicon
 import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
 import com.sekaiorbit.browser.util.extractHost
 import java.util.Calendar
@@ -336,13 +339,22 @@ fun OrbitHome(
                                                     .background(colors.cardBackground),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                val letter = (tile.title.firstOrNull() ?: extractHost(tile.url).firstOrNull() ?: 'O').uppercaseChar()
-                                                Text(
-                                                    text = letter.toString(),
-                                                    color = colors.primary,
-                                                    fontSize = 20.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
+                                                val bmp = rememberOrbitFavicon(tile.url)
+                                                if (bmp != null) {
+                                                    Image(
+                                                        bitmap = bmp.asImageBitmap(),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                                                    )
+                                                } else {
+                                                    val letter = (tile.title.firstOrNull() ?: extractHost(tile.url).firstOrNull() ?: 'O').uppercaseChar()
+                                                    Text(
+                                                        text = letter.toString(),
+                                                        color = colors.primary,
+                                                        fontSize = 20.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
                                             }
                                             Text(
                                                 text = tile.title,
@@ -387,12 +399,21 @@ fun OrbitHome(
                                             .background(colors.surfaceVariant),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = item.title.ifBlank { host }.take(1).uppercase(),
-                                            color = colors.primary,
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                        val bmp = rememberOrbitFavicon(item.url)
+                                        if (bmp != null) {
+                                            Image(
+                                                bitmap = bmp.asImageBitmap(),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp))
+                                            )
+                                        } else {
+                                            Text(
+                                                text = item.title.ifBlank { host }.take(1).uppercase(),
+                                                color = colors.primary,
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
                                     }
                                     Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
                                         Text(

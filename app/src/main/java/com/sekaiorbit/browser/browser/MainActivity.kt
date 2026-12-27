@@ -74,6 +74,7 @@ import com.sekaiorbit.browser.browser.find.FindBar
 import com.sekaiorbit.browser.browser.home.OrbitHome
 import com.sekaiorbit.browser.browser.menu.OverflowMenuSheet
 import com.sekaiorbit.browser.browser.sheets.ContextMenuSheet
+import com.sekaiorbit.browser.browser.siteinfo.SiteInfoSheet
 import com.sekaiorbit.browser.downloads.DownloadsScreen
 import com.sekaiorbit.browser.downloads.OrbitDownloadManager
 import com.sekaiorbit.browser.engine.EngineSessionState
@@ -91,6 +92,8 @@ import com.sekaiorbit.browser.privacy.PrivacyPrefs
 import com.sekaiorbit.browser.profiles.ActiveProfile
 import com.sekaiorbit.browser.profiles.ProfilesScreen
 import com.sekaiorbit.browser.settings.SettingsScreen
+import com.sekaiorbit.browser.setup.SetupPrefs
+import com.sekaiorbit.browser.setup.SetupScreen
 import com.sekaiorbit.browser.tabs.BrowserTab
 import com.sekaiorbit.browser.tabs.ClosedTabRecord
 import com.sekaiorbit.browser.tabs.OrbitTabStrip
@@ -130,9 +133,11 @@ class MainActivity : OrbitActivity() {
     private lateinit var blockerManager: WebsiteBlockerManager
     private var uiRevision by mutableIntStateOf(0)
     private var isLocked by mutableStateOf(false)
+    private var needsSetup by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        needsSetup = !SetupPrefs.isComplete(this)
         sessionManager = TabSessionManager(this)
         thumbnailCache = TabThumbnailCache(this)
         bookmarkManager = BookmarkManager(this)
@@ -157,7 +162,9 @@ class MainActivity : OrbitActivity() {
 
         setContent {
             OrbitComposeTheme(revision = uiRevision) {
-                if (isLocked) {
+                if (needsSetup) {
+                    SetupScreen(onFinished = { needsSetup = false })
+                } else if (isLocked) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -307,6 +314,7 @@ private fun OrbitBrowserRoot(
     val showTabStrip = remember(revision) { TabStripPrefs.isEnabled(context, prefs) }
     var overlay by remember { mutableStateOf(BrowserOverlay.NONE) }
     var showOverflowMenu by remember { mutableStateOf(false) }
+    var showSiteInfo by remember { mutableStateOf(false) }
     var showFindBar by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
 
@@ -660,9 +668,11 @@ private fun OrbitBrowserRoot(
                                 sessionState.isSecure -> Icons.Rounded.Lock
                                 else -> Icons.Rounded.Public
                             },
-                            contentDescription = null,
+                            contentDescription = "Site info",
                             tint = if (sessionState.isSecure && !isHome) colors.primary else colors.secondaryText,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clickable(enabled = !isHome) { showSiteInfo = true }
                         )
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             if (input.isEmpty()) {
@@ -824,6 +834,28 @@ private fun OrbitBrowserRoot(
                 Toast.makeText(context, "Downloading image...", Toast.LENGTH_SHORT).show()
             },
             onDismiss = { GeckoEngineAdapter.dismissContextHit() }
+        )
+    }
+
+    if (showSiteInfo && !isHome) {
+        val currentHost = com.sekaiorbit.browser.util.extractHost(sessionState.url)
+        val allowlisted = remember(revision, sessionState.url) {
+            currentHost in blockerManager.listAllowlisted()
+        }
+        SiteInfoSheet(
+            url = sessionState.url,
+            isSecure = sessionState.isSecure,
+            isSiteAllowlisted = allowlisted,
+            onToggleSiteBlocker = {
+                blockerManager.toggleAllowlist(sessionState.url)
+                GeckoEngineAdapter.pushBlockerConfig(blockerManager)
+                onMutated()
+            },
+            onClearSiteData = {
+                activeTab?.engine?.clearData()
+                Toast.makeText(context, "Site data cleared", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { showSiteInfo = false }
         )
     }
 }
