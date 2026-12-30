@@ -21,6 +21,7 @@ fun OrbitOutlinedTextField(
     singleLine: Boolean = true,
     maxLines: Int = if (singleLine) 1 else 6,
     isError: Boolean = false,
+    enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingIcon: @Composable (() -> Unit)? = null
@@ -35,6 +36,7 @@ fun OrbitOutlinedTextField(
         singleLine = singleLine,
         maxLines = maxLines,
         isError = isError,
+        enabled = enabled,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         trailingIcon = trailingIcon,

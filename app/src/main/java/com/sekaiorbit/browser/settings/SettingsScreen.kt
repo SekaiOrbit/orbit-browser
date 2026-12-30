@@ -75,6 +75,7 @@ import com.sekaiorbit.browser.app.OrbitApplication
 import com.sekaiorbit.browser.appicon.AppIconOption
 import com.sekaiorbit.browser.crash.CrashHandler
 import com.sekaiorbit.browser.parental.ParentalControls
+import com.sekaiorbit.browser.parental.ParentalGateDialog
 import com.sekaiorbit.browser.parental.ProtectedArea
 import com.sekaiorbit.browser.setup.SetupPrefs
 import com.sekaiorbit.browser.ui.OrbitOutlinedTextField
@@ -119,6 +120,15 @@ fun SettingsScreen(
     var searchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
+    var pendingProtectedAction by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+
+    fun requirePin(label: String, action: () -> Unit) {
+        if (ParentalControls.hasPin(context)) {
+            pendingProtectedAction = label to action
+        } else {
+            action()
+        }
+    }
 
     Scaffold(
         containerColor = colors.background,
@@ -240,7 +250,7 @@ fun SettingsScreen(
                         }
                         SettingsRowDivider()
                         SettingsNavRow(Icons.Filled.SettingsBackupRestore, "Backup & Restore", "Save or restore your settings, tabs, bookmarks, profiles, and more") {
-                            onOpenBackup()
+                            requirePin(ProtectedArea.BACKUP.label) { onOpenBackup() }
                         }
                     }
                 }
@@ -357,11 +367,14 @@ fun SettingsScreen(
                                             selected = false,
                                             onClick = {
                                                 if (pinInput.length >= 4) {
-                                                    ParentalControls.setPin(context, pinInput)
-                                                    hasPin = true
-                                                    pinInput = ""
-                                                    revision++
-                                                    Toast.makeText(context, "PIN saved", Toast.LENGTH_SHORT).show()
+                                                    val nextPin = pinInput
+                                                    requirePin("Parental Controls") {
+                                                        ParentalControls.setPin(context, nextPin)
+                                                        hasPin = true
+                                                        pinInput = ""
+                                                        revision++
+                                                        Toast.makeText(context, "PIN saved", Toast.LENGTH_SHORT).show()
+                                                    }
                                                 }
                                             },
                                             label = { Text("Save PIN") }
@@ -370,9 +383,11 @@ fun SettingsScreen(
                                             FilterChip(
                                                 selected = false,
                                                 onClick = {
-                                                    ParentalControls.clearPin(context)
-                                                    hasPin = false
-                                                    revision++
+                                                    requirePin("Parental Controls") {
+                                                        ParentalControls.clearPin(context)
+                                                        hasPin = false
+                                                        revision++
+                                                    }
                                                 },
                                                 label = { Text("Remove PIN") }
                                             )
@@ -383,8 +398,10 @@ fun SettingsScreen(
                                     SettingsRowDivider()
                                     val locked = remember(revision) { ParentalControls.isAreaLocked(context, area) }
                                     SettingsToggleRow(title = "Lock ${area.label}", checked = locked) { next ->
-                                        ParentalControls.setAreaLocked(context, area, next)
-                                        revision++
+                                        requirePin("Parental Controls") {
+                                            ParentalControls.setAreaLocked(context, area, next)
+                                            revision++
+                                        }
                                     }
                                 }
                             }
@@ -441,5 +458,16 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    pendingProtectedAction?.let { (label, action) ->
+        ParentalGateDialog(
+            areaLabel = label,
+            onUnlocked = {
+                pendingProtectedAction = null
+                action()
+            },
+            onDismiss = { pendingProtectedAction = null }
+        )
     }
 }
