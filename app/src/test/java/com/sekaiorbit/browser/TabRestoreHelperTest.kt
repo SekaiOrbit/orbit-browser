@@ -2,8 +2,11 @@ package com.sekaiorbit.browser
 
 import android.content.Context
 import android.view.View
+import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineSessionState
+import com.sekaiorbit.browser.engine.FilePickerRequest
 import com.sekaiorbit.browser.tabs.BrowserTab
 import com.sekaiorbit.browser.tabs.TabRestoreHelper
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +19,9 @@ import org.junit.Test
 private class RecordingEngineAdapter : EngineAdapter {
     private val _state = MutableStateFlow(EngineSessionState())
     override val state: StateFlow<EngineSessionState> = _state
+    override val activePrompt: StateFlow<EnginePromptRequest?> = MutableStateFlow(null)
+    override val androidPermissionRequest: StateFlow<AndroidPermissionRequest?> = MutableStateFlow(null)
+    override val filePickerRequest: StateFlow<FilePickerRequest?> = MutableStateFlow(null)
     val loadedUrls = mutableListOf<String>()
 
     override fun initialize(context: Context) = Unit

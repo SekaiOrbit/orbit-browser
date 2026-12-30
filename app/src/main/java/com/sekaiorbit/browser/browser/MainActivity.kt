@@ -8,7 +8,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,12 +38,15 @@ import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -82,6 +87,7 @@ import com.sekaiorbit.browser.browser.siteinfo.SiteInfoSheet
 import com.sekaiorbit.browser.customtheme.CustomThemeEditorScreen
 import com.sekaiorbit.browser.downloads.DownloadsScreen
 import com.sekaiorbit.browser.downloads.OrbitDownloadManager
+import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineSessionState
 import com.sekaiorbit.browser.engine.GeckoEngineAdapter
 import com.sekaiorbit.browser.engine.TabAudioState
@@ -356,6 +362,9 @@ private fun OrbitBrowserRoot(
 
     val activeTab = remember(revision) { tabManager.activeTab }
     val sessionState by activeTab?.engine?.state?.collectAsState() ?: remember { mutableStateOf(EngineSessionState()) }
+    val activePrompt by activeTab?.engine?.activePrompt?.collectAsState() ?: remember { mutableStateOf(null) }
+    val androidPermReq by activeTab?.engine?.androidPermissionRequest?.collectAsState() ?: remember { mutableStateOf(null) }
+    val filePickerReq by activeTab?.engine?.filePickerRequest?.collectAsState() ?: remember { mutableStateOf(null) }
     val blockerMode by blockerManager.mode.collectAsState()
     val capturedMedia by GeckoEngineAdapter.capturedMedia.collectAsState()
     val contextHit by GeckoEngineAdapter.contextHit.collectAsState()
@@ -369,6 +378,35 @@ private fun OrbitBrowserRoot(
         if (activeTab != null && !activeTab.isIncognito && !sessionState.isLoading && sessionState.url.startsWith("http")) {
             historyManager.recordVisit(sessionState.url, sessionState.title)
         }
+    }
+
+    val androidPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val granted = results.values.isNotEmpty() && results.values.all { it }
+        androidPermReq?.onResult?.invoke(granted)
+    }
+    LaunchedEffect(androidPermReq) {
+        val req = androidPermReq ?: return@LaunchedEffect
+        androidPermLauncher.launch(req.permissions.toTypedArray())
+    }
+
+    val singleFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val req = filePickerReq ?: return@rememberLauncherForActivityResult
+        if (uri != null) req.onFilesSelected(listOf(uri)) else req.onCancel()
+    }
+    val multiFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        val req = filePickerReq ?: return@rememberLauncherForActivityResult
+        if (uris.isNotEmpty()) req.onFilesSelected(uris) else req.onCancel()
+    }
+    LaunchedEffect(filePickerReq) {
+        val req = filePickerReq ?: return@LaunchedEffect
+        val types = req.mimeTypes.ifEmpty { listOf("*/*") }.toTypedArray()
+        if (req.allowMultiple) multiFileLauncher.launch(types) else singleFileLauncher.launch(types)
     }
 
     val colors = LocalOrbitColors.current
@@ -999,6 +1037,52 @@ private fun OrbitBrowserRoot(
             },
             onDismiss = { showSiteInfo = false }
         )
+    }
+
+    activePrompt?.let { prompt ->
+        when (prompt) {
+            is EnginePromptRequest.Alert -> {
+                AlertDialog(
+                    onDismissRequest = prompt.onDismiss,
+                    title = { Text(prompt.title.ifBlank { "Page says" }) },
+                    text = { Text(prompt.message) },
+                    confirmButton = { TextButton(onClick = prompt.onDismiss) { Text("OK") } }
+                )
+            }
+            is EnginePromptRequest.Confirm -> {
+                AlertDialog(
+                    onDismissRequest = prompt.onCancel,
+                    title = { Text(prompt.title.ifBlank { "Confirm" }) },
+                    text = { Text(prompt.message) },
+                    confirmButton = { TextButton(onClick = prompt.onConfirm) { Text("OK") } },
+                    dismissButton = { TextButton(onClick = prompt.onCancel) { Text("Cancel") } }
+                )
+            }
+            is EnginePromptRequest.TextInput -> {
+                var value by remember(prompt) { mutableStateOf(prompt.defaultValue) }
+                AlertDialog(
+                    onDismissRequest = prompt.onCancel,
+                    title = { Text(prompt.title.ifBlank { "Input" }) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (prompt.message.isNotBlank()) Text(prompt.message)
+                            OutlinedTextField(value = value, onValueChange = { value = it }, singleLine = true)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { prompt.onSubmit(value) }) { Text("OK") } },
+                    dismissButton = { TextButton(onClick = prompt.onCancel) { Text("Cancel") } }
+                )
+            }
+            is EnginePromptRequest.ContentPermission -> {
+                AlertDialog(
+                    onDismissRequest = prompt.onDeny,
+                    title = { Text("Allow ${prompt.permissionName}?") },
+                    text = { Text(prompt.origin.ifBlank { "This site" } + " is requesting ${prompt.permissionName.lowercase()} access.") },
+                    confirmButton = { TextButton(onClick = prompt.onAllow) { Text("Allow") } },
+                    dismissButton = { TextButton(onClick = prompt.onDeny) { Text("Deny") } }
+                )
+            }
+        }
     }
 }
 

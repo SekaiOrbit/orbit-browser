@@ -452,3 +452,10 @@ Entry format:
 - Tested (how, result): Unit tests added for pending-URL consumption and blank URL handling. Local JDK/Gradle/Android SDK are not installed in this environment, so `gradle testPlayDebugUnitTest testFullDebugUnitTest` must run in GitHub Actions CI.
 - Decisions made: none.
 - Open problems / next step: Owner checks on a phone: load a test page, rotate the device, confirm the same page and tab count return; verify back, forward, reload and the loading bar. Then proceed to M2 pipeline verification.
+
+## 2026-12-30, Antigravity, M3 PermissionDelegate, PromptDelegate, and file picker
+- What changed: Added `EnginePromptRequest`, `AndroidPermissionRequest`, and `FilePickerRequest` to `EngineAdapter`; wired `GeckoSession.PermissionDelegate` (`onAndroidPermissionsRequest`, `onContentPermissionRequest`, `onMediaPermissionRequest`) and `GeckoSession.PromptDelegate` (`onAlertPrompt`, `onButtonPrompt`, `onTextPrompt`, `onFilePrompt`) in `GeckoEngineAdapter`; wired `RequestMultiplePermissions`, `OpenDocument`/`OpenMultipleDocuments`, and Material 3 prompt dialogs in `MainActivity`.
+- Files: `app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/browser/MainActivity.kt`, `app/src/test/java/com/sekaiorbit/browser/TabRestoreHelperTest.kt`, `app/src/test/java/com/sekaiorbit/browser/TabManagerTest.kt`, `app/src/test/java/com/sekaiorbit/browser/EngineContractsTest.kt`, `docs/WORK_LOG.md`
+- Tested (how, result): Added `EngineContractsTest`; pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
+- Decisions made: none.
+- Open problems / next step: Verify camera/mic/location, JS alert/confirm/prompt, and `<input type="file">` on a phone; proceed to M4 web downloads.

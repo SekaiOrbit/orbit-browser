@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
@@ -40,12 +42,24 @@ class GeckoEngineAdapter(
     )
     override val state: StateFlow<EngineSessionState> = _state.asStateFlow()
 
+    private val promptQueue = ArrayDeque<EnginePromptRequest>()
+    private val _activePrompt = MutableStateFlow<EnginePromptRequest?>(null)
+    override val activePrompt: StateFlow<EnginePromptRequest?> = _activePrompt.asStateFlow()
+
+    private val _androidPermissionRequest = MutableStateFlow<AndroidPermissionRequest?>(null)
+    override val androidPermissionRequest: StateFlow<AndroidPermissionRequest?> = _androidPermissionRequest.asStateFlow()
+
+    private val _filePickerRequest = MutableStateFlow<FilePickerRequest?>(null)
+    override val filePickerRequest: StateFlow<FilePickerRequest?> = _filePickerRequest.asStateFlow()
+
+    private var appContext: Context? = null
     private var session: GeckoSession? = null
     private var view: GeckoView? = null
     private var mediaSession: MediaSession? = null
     private var isMuted = false
 
     override fun initialize(context: Context) {
+        appContext = context.applicationContext
         ensureRuntime(context)
         if (session == null) {
             val runtime = requireNotNull(sharedRuntime)
@@ -141,6 +155,10 @@ class GeckoEngineAdapter(
     override fun trimMemory(level: Int) = Unit
 
     override fun release() {
+        promptQueue.clear()
+        _activePrompt.value = null
+        _androidPermissionRequest.value = null
+        _filePickerRequest.value = null
         detachView()
         session?.close()
         session = null
@@ -230,6 +248,205 @@ class GeckoEngineAdapter(
                     this@GeckoEngineAdapter.mediaSession = null
                 }
                 _state.update { it.copy(audioState = TabAudioState.NONE) }
+            }
+        }
+
+        geckoSession.permissionDelegate = createPermissionDelegate()
+        geckoSession.promptDelegate = createPromptDelegate()
+    }
+
+    private fun enqueuePrompt(request: EnginePromptRequest) {
+        promptQueue.addLast(request)
+        if (_activePrompt.value == null) {
+            _activePrompt.value = promptQueue.removeFirstOrNull()
+        }
+    }
+
+    private fun advancePrompt() {
+        _activePrompt.value = promptQueue.removeFirstOrNull()
+    }
+
+    private fun createPermissionDelegate(): GeckoSession.PermissionDelegate {
+        return object : GeckoSession.PermissionDelegate {
+            override fun onAndroidPermissionsRequest(
+                session: GeckoSession,
+                permissions: Array<out String>?,
+                callback: GeckoSession.PermissionDelegate.Callback
+            ) {
+                val requested = permissions?.toList().orEmpty()
+                if (requested.isEmpty()) {
+                    callback.reject()
+                    return
+                }
+                _androidPermissionRequest.value = AndroidPermissionRequest(
+                    permissions = requested,
+                    onResult = { granted ->
+                        if (granted) callback.grant() else callback.reject()
+                        _androidPermissionRequest.value = null
+                    }
+                )
+            }
+
+            override fun onContentPermissionRequest(
+                session: GeckoSession,
+                perm: GeckoSession.PermissionDelegate.ContentPermission
+            ): GeckoResult<Int> {
+                if (perm.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE) {
+                    return GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                }
+                val result = GeckoResult<Int>()
+                val permissionLabel = when (perm.permission) {
+                    GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> "Location"
+                    GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> "Notifications"
+                    GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> "Protected Media"
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE -> "Autoplay audio"
+                    GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE -> "Persistent storage"
+                    else -> "Permission"
+                }
+                enqueuePrompt(
+                    EnginePromptRequest.ContentPermission(
+                        origin = perm.uri.orEmpty(),
+                        permissionName = permissionLabel,
+                        onAllow = {
+                            advancePrompt()
+                            result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                        },
+                        onDeny = {
+                            advancePrompt()
+                            result.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
+                        }
+                    )
+                )
+                return result
+            }
+
+            override fun onMediaPermissionRequest(
+                session: GeckoSession,
+                uri: String,
+                video: Array<out GeckoSession.PermissionDelegate.MediaSource>?,
+                audio: Array<out GeckoSession.PermissionDelegate.MediaSource>?,
+                callback: GeckoSession.PermissionDelegate.MediaCallback
+            ) {
+                val hasVideo = !video.isNullOrEmpty()
+                val hasAudio = !audio.isNullOrEmpty()
+                val label = when {
+                    hasVideo && hasAudio -> "Camera & Microphone"
+                    hasVideo -> "Camera"
+                    hasAudio -> "Microphone"
+                    else -> "Media"
+                }
+                enqueuePrompt(
+                    EnginePromptRequest.ContentPermission(
+                        origin = uri,
+                        permissionName = label,
+                        onAllow = {
+                            callback.grant(video?.firstOrNull(), audio?.firstOrNull())
+                            advancePrompt()
+                        },
+                        onDeny = {
+                            callback.reject()
+                            advancePrompt()
+                        }
+                    )
+                )
+            }
+        }
+    }
+
+    private fun createPromptDelegate(): GeckoSession.PromptDelegate {
+        return object : GeckoSession.PromptDelegate {
+            override fun onAlertPrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.AlertPrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                enqueuePrompt(
+                    EnginePromptRequest.Alert(
+                        title = prompt.title.orEmpty(),
+                        message = prompt.message.orEmpty(),
+                        onDismiss = {
+                            advancePrompt()
+                            result.complete(prompt.dismiss())
+                        }
+                    )
+                )
+                return result
+            }
+
+            override fun onButtonPrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.ButtonPrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                enqueuePrompt(
+                    EnginePromptRequest.Confirm(
+                        title = prompt.title.orEmpty(),
+                        message = prompt.message.orEmpty(),
+                        onConfirm = {
+                            advancePrompt()
+                            result.complete(
+                                prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.POSITIVE)
+                            )
+                        },
+                        onCancel = {
+                            advancePrompt()
+                            result.complete(prompt.dismiss())
+                        }
+                    )
+                )
+                return result
+            }
+
+            override fun onTextPrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.TextPrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                enqueuePrompt(
+                    EnginePromptRequest.TextInput(
+                        title = prompt.title.orEmpty(),
+                        message = prompt.message.orEmpty(),
+                        defaultValue = prompt.defaultValue.orEmpty(),
+                        onSubmit = { text ->
+                            advancePrompt()
+                            result.complete(prompt.confirm(text))
+                        },
+                        onCancel = {
+                            advancePrompt()
+                            result.complete(prompt.dismiss())
+                        }
+                    )
+                )
+                return result
+            }
+
+            override fun onFilePrompt(
+                session: GeckoSession,
+                prompt: GeckoSession.PromptDelegate.FilePrompt
+            ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+                val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+                val ctx = appContext
+                if (ctx == null) {
+                    result.complete(prompt.dismiss())
+                    return result
+                }
+                _filePickerRequest.value = FilePickerRequest(
+                    mimeTypes = prompt.mimeTypes?.toList().orEmpty(),
+                    allowMultiple = prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE,
+                    onFilesSelected = { uris ->
+                        _filePickerRequest.value = null
+                        if (uris.isEmpty()) {
+                            result.complete(prompt.dismiss())
+                        } else {
+                            result.complete(prompt.confirm(ctx, uris.toTypedArray()))
+                        }
+                    },
+                    onCancel = {
+                        _filePickerRequest.value = null
+                        result.complete(prompt.dismiss())
+                    }
+                )
+                return result
             }
         }
     }
