@@ -466,3 +466,10 @@ Entry format:
 - Tested (how, result): Updated `DownloadsAndGrabberTest`; pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
 - Decisions made: none.
 - Open problems / next step: Verify web download prompt, notification, and file opening on a phone; proceed to Settings & Privacy wiring.
+
+## 2026-12-30, Antigravity, Wire HTTPS-Only, ETP, GPC, JS, Clear-on-Exit, and Custom Theme
+- What changed: Wired `https_only` (`GeckoRuntimeSettings.HTTPS_ONLY`), `etp_level` (`ContentBlocking.EtpLevel`), `fingerprintingProtection` (`ContentBlocking.AntiTracking`), `javascript_enabled`, and `setGlobalPrivacyControl` / `setGlobalPrivacyControlEnabled` in `GeckoEngineAdapter.applyPrivacyConfig`; added `clearDataByFlags` and `clear_on_exit` handling in `MainActivity.onDestroy`; wired `CustomThemeStore` palette overrides into `OrbitComposeTheme`.
+- Files: `app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/ui/theme/OrbitComposeTheme.kt`, `app/src/main/java/com/sekaiorbit/browser/browser/MainActivity.kt`, `docs/WORK_LOG.md`
+- Tested (how, result): Pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
+- Decisions made: none.
+- Open problems / next step: Verify HTTPS-Only, ETP, JS toggle, Clear-on-Exit, and Custom Theme on a phone; proceed to M6 add-on prompt & AMO check.

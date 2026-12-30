@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
 import com.sekaiorbit.browser.base.OrbitActivity
+import com.sekaiorbit.browser.customtheme.CustomThemeStore
 import com.sekaiorbit.browser.ui.LocalSystemBars
 import com.sekaiorbit.browser.ui.SystemBars
 import com.sekaiorbit.browser.util.get
@@ -77,7 +78,16 @@ fun resolveOrbitColors(
     intensity: SurfaceIntensity
 ): OrbitColors {
     val mode = if (isLight) ThemeMode.LIGHT else ThemeMode.DARK
-    return resolveOrbitTheme(context, mode, accent, intensity).toOrbitColors()
+    val base = resolveOrbitTheme(context, mode, accent, intensity).toOrbitColors()
+    if (!CustomThemeStore.isEnabled(context)) return base
+    val palette = CustomThemeStore.load(context)
+    return base.copy(
+        primary = Color(palette.primaryArgb),
+        background = Color(palette.backgroundArgb),
+        surface = Color(palette.surfaceArgb),
+        cardBackground = Color(palette.surfaceArgb),
+        addressBarColor = Color(palette.addressBarArgb)
+    )
 }
 
 @Composable
@@ -102,8 +112,9 @@ fun OrbitComposeTheme(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val accent = remember(revision) { prefs[AppearancePrefs.ACCENT] }
     val intensity = remember(revision) { prefs[AppearancePrefs.INTENSITY] }
+    val customRev = remember(revision) { prefs.getLong(CustomThemeStore.PREF_CUSTOM_REVISION, 0L) }
 
-    val orbitColors = remember(isLightTheme, accent, intensity, revision) {
+    val orbitColors = remember(isLightTheme, accent, intensity, revision, customRev) {
         resolveOrbitColors(context, isLightTheme, accent, intensity)
     }
 

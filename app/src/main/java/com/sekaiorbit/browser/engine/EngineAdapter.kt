@@ -124,6 +124,7 @@ interface EngineRuntimeController {
     fun clearReaderArticle()
     fun pushBlockerConfig(manager: WebsiteBlockerManager)
     fun applyPrivacyConfig(context: Context, config: PrivacyConfig)
+    fun clearDataByFlags(cookies: Boolean, cache: Boolean)
     fun listExtensions(context: Context, onResult: (List<OrbitExtension>) -> Unit)
     fun installExtension(context: Context, url: String, onResult: (Boolean) -> Unit)
     fun setExtensionEnabled(context: Context, id: String, enabled: Boolean, onDone: () -> Unit)

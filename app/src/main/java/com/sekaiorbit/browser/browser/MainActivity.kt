@@ -256,6 +256,23 @@ class MainActivity : OrbitActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing && !isChangingConfigurations) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+            if (prefs.getBoolean("clear_on_exit", false)) {
+                if (prefs.getBoolean("clear_on_exit_history", false)) {
+                    historyManager.clear()
+                }
+                if (prefs.getBoolean("clear_on_exit_tabs", false)) {
+                    tabManager.tabs.map { it.id }.forEach { tabManager.closeTab(it) }
+                    sessionManager.saveSession(tabManager)
+                }
+                val clearCookies = prefs.getBoolean("clear_on_exit_cookies", false)
+                val clearCache = prefs.getBoolean("clear_on_exit_cache", false)
+                if (clearCookies || clearCache) {
+                    GeckoEngineAdapter.clearDataByFlags(cookies = clearCookies, cache = clearCache)
+                }
+            }
+        }
         if (isFinishing) {
             tabManager.tabs.forEach { it.engine.release() }
         }
@@ -270,6 +287,7 @@ class MainActivity : OrbitActivity() {
     }
 
     private fun bumpRevision() {
+        GeckoEngineAdapter.applyPrivacyConfig(this, PrivacyPrefs.read(this))
         uiRevision++
     }
 

@@ -3,6 +3,7 @@ package com.sekaiorbit.browser.engine
 import android.content.Context
 import android.view.View
 import android.webkit.URLUtil
+import androidx.preference.PreferenceManager
 import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
 import com.sekaiorbit.browser.browser.reader.ReaderArticle
 import com.sekaiorbit.browser.extensions.OrbitExtension
@@ -19,8 +20,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
+import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
@@ -532,8 +535,9 @@ class GeckoEngineAdapter(
             synchronized(this) {
                 sharedRuntime?.let { return it }
                 val config = PrivacyPrefs.read(context.applicationContext)
+                val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
                 val settings = GeckoRuntimeSettings.Builder()
-                    .javaScriptEnabled(true)
+                    .javaScriptEnabled(prefs.getBoolean("javascript_enabled", true))
                     .aboutConfigEnabled(false)
                     .build()
                 return GeckoRuntime.create(context.applicationContext, settings).also { rt ->
@@ -608,9 +612,38 @@ class GeckoEngineAdapter(
         override fun applyPrivacyConfig(context: Context, config: PrivacyConfig) {
             val rt = sharedRuntime ?: return
             val s = rt.settings
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
             runCatching {
-                val method = s.javaClass.getMethod("setGlobalPrivacyControlEnabled", Boolean::class.javaPrimitiveType)
-                method.invoke(s, config.globalPrivacyControl)
+                s.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
+            }
+            runCatching {
+                val httpsOnly = prefs.getBoolean("https_only", true)
+                s.allowInsecureConnections = if (httpsOnly) {
+                    GeckoRuntimeSettings.HTTPS_ONLY
+                } else {
+                    GeckoRuntimeSettings.ALLOW_ALL
+                }
+            }
+            runCatching {
+                val etpLevel = when (prefs.getString("etp_level", "standard")) {
+                    "off" -> ContentBlocking.EtpLevel.NONE
+                    "strict" -> ContentBlocking.EtpLevel.STRICT
+                    else -> ContentBlocking.EtpLevel.DEFAULT
+                }
+                s.contentBlocking.setEnhancedTrackingProtectionLevel(etpLevel)
+                val antiTracking = if (config.fingerprintingProtection) {
+                    ContentBlocking.AntiTracking.DEFAULT or
+                        ContentBlocking.AntiTracking.STP or
+                        ContentBlocking.AntiTracking.FINGERPRINTING
+                } else {
+                    ContentBlocking.AntiTracking.DEFAULT or ContentBlocking.AntiTracking.STP
+                }
+                s.contentBlocking.setAntiTracking(antiTracking)
+            }
+            runCatching {
+                s::class.java.methods
+                    .firstOrNull { it.name == "setGlobalPrivacyControlEnabled" || it.name == "setGlobalPrivacyControl" }
+                    ?.invoke(s, config.globalPrivacyControl)
             }
             runCatching {
                 val trrMethod = s.javaClass.getMethod("setTrustedRecursiveResolverMode", Int::class.javaPrimitiveType)
@@ -622,6 +655,16 @@ class GeckoEngineAdapter(
             }
             if (dohUri.isNotEmpty()) {
                 runCatching { s.trustedRecursiveResolverUri = dohUri }
+            }
+        }
+
+        override fun clearDataByFlags(cookies: Boolean, cache: Boolean) {
+            val rt = sharedRuntime ?: return
+            var flags = 0L
+            if (cookies) flags = flags or StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.SITE_DATA
+            if (cache) flags = flags or StorageController.ClearFlags.ALL_CACHES
+            if (flags != 0L) {
+                rt.storageController.clearData(flags)
             }
         }
 
