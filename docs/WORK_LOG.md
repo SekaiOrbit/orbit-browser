@@ -473,3 +473,10 @@ Entry format:
 - Tested (how, result): Pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
 - Decisions made: none.
 - Open problems / next step: Verify HTTPS-Only, ETP, JS toggle, Clear-on-Exit, and Custom Theme on a phone; proceed to M6 add-on prompt & AMO check.
+
+## 2026-12-30, Antigravity, M6 WebExtension install permission prompt & AMO host restriction
+- What changed: Added `UrlSafety.isMozillaAddonUrl` (restricting add-on installs to HTTPS `addons.mozilla.org`); added `EngineExtensionInstallPrompt` and `WebExtensionController.PromptDelegate.onInstallPromptRequest` in `GeckoEngineAdapter`; wired `.xpi` responses in `onExternalResponse` and rendered the extension permission + incognito-allowance dialog in `MainActivity`.
+- Files: `app/src/main/java/com/sekaiorbit/browser/util/UrlSafety.kt`, `app/src/test/java/com/sekaiorbit/browser/UrlSafetyTest.kt`, `app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/browser/MainActivity.kt`, `docs/WORK_LOG.md`
+- Tested (how, result): Added `UrlSafetyTest.onlyHttpsMozillaAddonsUrlsAreAllowedForAddons`; pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
+- Decisions made: none.
+- Open problems / next step: Verify uBlock Origin install prompt on a phone; fix M2 `geckoview-update.yml` workflow.

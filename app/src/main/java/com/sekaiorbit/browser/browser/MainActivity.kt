@@ -388,6 +388,7 @@ private fun OrbitBrowserRoot(
     val capturedMedia by GeckoEngineAdapter.capturedMedia.collectAsState()
     val contextHit by GeckoEngineAdapter.contextHit.collectAsState()
     val extractedReader by GeckoEngineAdapter.readerArticle.collectAsState()
+    val extInstallPrompt by GeckoEngineAdapter.extensionInstallPrompt.collectAsState()
     if (activeTab != null) {
         if (sessionState.title.isNotBlank()) activeTab.title = sessionState.title
         if (sessionState.url.isNotBlank()) activeTab.url = sessionState.url
@@ -1122,6 +1123,40 @@ private fun OrbitBrowserRoot(
             },
             dismissButton = {
                 TextButton(onClick = { activeTab?.engine?.dismissDownloadRequest() }) { Text("Cancel") }
+            }
+        )
+    }
+
+    extInstallPrompt?.let { prompt ->
+        var allowPrivate by remember(prompt) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = prompt.onCancel,
+            title = { Text("Install ${prompt.name}?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (prompt.permissions.isNotEmpty()) {
+                        Text("Permissions:\n• " + prompt.permissions.joinToString("\n• "))
+                    }
+                    if (prompt.origins.isNotEmpty()) {
+                        Text("Sites:\n• " + prompt.origins.take(5).joinToString("\n• "))
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { allowPrivate = !allowPrivate }
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = allowPrivate,
+                            onCheckedChange = { allowPrivate = it }
+                        )
+                        Text("Allow in Incognito tabs")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { prompt.onConfirm(allowPrivate) }) { Text("Install") }
+            },
+            dismissButton = {
+                TextButton(onClick = prompt.onCancel) { Text("Cancel") }
             }
         )
     }

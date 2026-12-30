@@ -242,11 +242,18 @@ class GeckoEngineAdapter(
                     val contentDisposition = response.headers.entries
                         .firstOrNull { it.key.equals("content-disposition", ignoreCase = true) }?.value
                     val fileName = URLUtil.guessFileName(safeUrl, contentDisposition, mimeType)
-                    _downloadRequest.value = EngineDownloadRequest(
-                        url = safeUrl,
-                        fileName = fileName,
-                        mimeType = mimeType
-                    )
+                    val isXpi = mimeType?.contains("application/x-xpinstall", ignoreCase = true) == true ||
+                        safeUrl.substringBefore('?').endsWith(".xpi", ignoreCase = true) ||
+                        fileName.endsWith(".xpi", ignoreCase = true)
+                    if (isXpi && UrlSafety.isMozillaAddonUrl(safeUrl)) {
+                        appContext?.let { installExtension(it, safeUrl) {} }
+                    } else {
+                        _downloadRequest.value = EngineDownloadRequest(
+                            url = safeUrl,
+                            fileName = fileName,
+                            mimeType = mimeType
+                        )
+                    }
                 } finally {
                     runCatching { response.body?.close() }
                 }
@@ -501,6 +508,9 @@ class GeckoEngineAdapter(
         private val _readerArticle = MutableStateFlow<ReaderArticle?>(null)
         override val readerArticle: StateFlow<ReaderArticle?> = _readerArticle.asStateFlow()
 
+        private val _extensionInstallPrompt = MutableStateFlow<EngineExtensionInstallPrompt?>(null)
+        override val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?> = _extensionInstallPrompt.asStateFlow()
+
         override fun clearCapturedMedia() {
             _capturedMedia.value = emptyList()
         }
@@ -543,6 +553,35 @@ class GeckoEngineAdapter(
                 return GeckoRuntime.create(context.applicationContext, settings).also { rt ->
                     sharedRuntime = rt
                     applyPrivacyConfig(context.applicationContext, config)
+                    rt.webExtensionController.promptDelegate = object : WebExtensionController.PromptDelegate {
+                        override fun onInstallPromptRequest(
+                            extension: WebExtension,
+                            permissions: Array<out String>,
+                            origins: Array<out String>,
+                            dataCollectionPermissions: Array<out String>
+                        ): GeckoResult<WebExtension.PermissionPromptResponse> {
+                            val result = GeckoResult<WebExtension.PermissionPromptResponse>()
+                            _extensionInstallPrompt.value = EngineExtensionInstallPrompt(
+                                id = extension.id,
+                                name = extension.metaData?.name ?: extension.id,
+                                permissions = permissions.toList(),
+                                origins = origins.toList(),
+                                onConfirm = { allowPrivate ->
+                                    _extensionInstallPrompt.value = null
+                                    result.complete(
+                                        WebExtension.PermissionPromptResponse(true, allowPrivate, false)
+                                    )
+                                },
+                                onCancel = {
+                                    _extensionInstallPrompt.value = null
+                                    result.complete(
+                                        WebExtension.PermissionPromptResponse(false, false, false)
+                                    )
+                                }
+                            )
+                            return result
+                        }
+                    }
                     installCoreExtension(rt)
                 }
             }
@@ -689,6 +728,10 @@ class GeckoEngineAdapter(
         }
 
         override fun installExtension(context: Context, url: String, onResult: (Boolean) -> Unit) {
+            if (!UrlSafety.isMozillaAddonUrl(url)) {
+                onResult(false)
+                return
+            }
             val rt = ensureRuntime(context)
             rt.webExtensionController.install(url).accept(
                 { onResult(true) },

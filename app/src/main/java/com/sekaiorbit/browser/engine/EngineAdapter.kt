@@ -87,6 +87,15 @@ data class EngineDownloadRequest(
     val mimeType: String?
 )
 
+data class EngineExtensionInstallPrompt(
+    val id: String,
+    val name: String,
+    val permissions: List<String>,
+    val origins: List<String>,
+    val onConfirm: (allowPrivate: Boolean) -> Unit,
+    val onCancel: () -> Unit
+)
+
 interface EngineAdapter {
     val state: StateFlow<EngineSessionState>
     val activePrompt: StateFlow<EnginePromptRequest?>
@@ -118,6 +127,7 @@ interface EngineRuntimeController {
     val capturedMedia: StateFlow<List<CapturedMediaItem>>
     val contextHit: StateFlow<ContextHit?>
     val readerArticle: StateFlow<ReaderArticle?>
+    val extensionInstallPrompt: StateFlow<EngineExtensionInstallPrompt?>
     fun clearCapturedMedia()
     fun dismissContextHit()
     fun requestReaderExtraction()

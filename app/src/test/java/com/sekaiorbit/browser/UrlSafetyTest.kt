@@ -34,4 +34,12 @@ class UrlSafetyTest {
             assertNull(UrlSafety.sanitizeLink(url))
         }
     }
+
+    @Test
+    fun onlyHttpsMozillaAddonsUrlsAreAllowedForAddons() {
+        assertTrue(UrlSafety.isMozillaAddonUrl("https://addons.mozilla.org/firefox/downloads/file/123/ublock_origin.xpi"))
+        assertFalse(UrlSafety.isMozillaAddonUrl("http://addons.mozilla.org/firefox/downloads/file/123/ublock.xpi"))
+        assertFalse(UrlSafety.isMozillaAddonUrl("https://evil.example.com/ublock.xpi"))
+        assertFalse(UrlSafety.isMozillaAddonUrl("https://addons.mozilla.org.evil.com/ublock.xpi"))
+    }
 }

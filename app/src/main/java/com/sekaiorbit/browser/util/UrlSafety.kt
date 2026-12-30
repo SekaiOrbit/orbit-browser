@@ -31,4 +31,16 @@ object UrlSafety {
         val lower = raw.trim().lowercase(Locale.ROOT)
         return BLOCKED_SCHEMES.any { lower.startsWith(it) }
     }
+
+    fun isMozillaAddonUrl(raw: String?): Boolean {
+        val safe = sanitizeLink(raw) ?: return false
+        return try {
+            val uri = URI(safe)
+            val host = uri.host?.lowercase(Locale.ROOT) ?: return false
+            uri.scheme.equals("https", ignoreCase = true) &&
+                (host == "addons.mozilla.org" || host.endsWith(".addons.mozilla.org"))
+        } catch (_: Exception) {
+            false
+        }
+    }
 }
