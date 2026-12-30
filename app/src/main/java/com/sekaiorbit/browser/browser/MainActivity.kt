@@ -260,10 +260,12 @@ class MainActivity : OrbitActivity() {
             val prefs = PreferenceManager.getDefaultSharedPreferences(this)
             if (prefs.getBoolean("clear_on_exit", false)) {
                 if (prefs.getBoolean("clear_on_exit_history", false)) {
-                    historyManager.clear()
+                    historyManager.clearAll()
                 }
                 if (prefs.getBoolean("clear_on_exit_tabs", false)) {
-                    tabManager.tabs.map { it.id }.forEach { tabManager.closeTab(it) }
+                    for (i in tabManager.tabs.lastIndex downTo 0) {
+                        tabManager.closeTab(i)
+                    }
                     sessionManager.saveSession(tabManager)
                 }
                 val clearCookies = prefs.getBoolean("clear_on_exit_cookies", false)
