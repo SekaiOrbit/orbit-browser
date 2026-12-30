@@ -19,7 +19,7 @@ jobs:
       - name: Check latest Mozilla GeckoView release on Maven
         id: check
         run: |
-          CURRENT=$(grep -E '^geckoview\s*=' gradle/libs.versions.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          CURRENT=$(grep -E '^geckoview = "' gradle/libs.versions.toml | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           META_URL="https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml"
           LATEST=$(curl -fsSL "$META_URL" | grep -oE '<release>[^<]+</release>' | sed -E 's/<\/?release>//g' | head -n1)
           echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
@@ -41,17 +41,17 @@ jobs:
           BRANCH="chore/geckoview-$LATEST"
           git config user.name "orbit-bot"
           git config user.email "orbit-bot@users.noreply.github.com"
+          if ! git ls-remote --exit-code --heads origin beta >/dev/null 2>&1; then
+            git push origin HEAD:refs/heads/beta
+          fi
           git checkout -B "$BRANCH"
           git add gradle/libs.versions.toml
           git commit -m "Update GeckoView from $CURRENT to $LATEST"
-          git push -f origin "$BRANCH"
-          if git ls-remote --exit-code --heads origin beta >/dev/null 2>&1; then
-            BASE_BRANCH="beta"
-          else
-            BASE_BRANCH="main"
+          if ! git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git push origin "$BRANCH"
           fi
           gh pr create \
-            --base "$BASE_BRANCH" \
+            --base beta \
             --head "$BRANCH" \
             --title "Update GeckoView to $LATEST" \
             --body "Automated M2 engine update check from $CURRENT to $LATEST." || true

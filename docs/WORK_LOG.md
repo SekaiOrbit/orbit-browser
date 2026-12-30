@@ -480,3 +480,10 @@ Entry format:
 - Tested (how, result): Added `UrlSafetyTest.onlyHttpsMozillaAddonsUrlsAreAllowedForAddons`; pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
 - Decisions made: none.
 - Open problems / next step: Verify uBlock Origin install prompt on a phone; fix M2 `geckoview-update.yml` workflow.
+
+## 2026-12-30, Antigravity, M2 Fix GeckoView update workflow version parser and beta PR target
+- What changed: Fixed `geckoview-update.yml` version extraction so it only matches `geckoview = "..."` in `gradle/libs.versions.toml` (preventing multi-line `$GITHUB_OUTPUT` failure), removed `git push -f`, and targeted `beta` as the PR base branch (creating `beta` if absent).
+- Files: `.github/workflows/geckoview-update.yml`, `docs/WORK_LOG.md`
+- Tested (how, result): Verified `grep -E '^geckoview = "' gradle/libs.versions.toml` matches a single line; pending GitHub Actions run.
+- Decisions made: none.
+- Open problems / next step: Push `main` to GitHub and verify the Android CI workflow builds and signs both `play` and `full` release APKs.
