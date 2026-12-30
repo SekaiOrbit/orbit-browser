@@ -2,6 +2,7 @@ package com.sekaiorbit.browser.engine
 
 import android.content.Context
 import android.view.View
+import android.webkit.URLUtil
 import com.sekaiorbit.browser.blocker.WebsiteBlockerManager
 import com.sekaiorbit.browser.browser.reader.ReaderArticle
 import com.sekaiorbit.browser.extensions.OrbitExtension
@@ -29,6 +30,7 @@ import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtensionController
+import org.mozilla.geckoview.WebResponse
 
 class GeckoEngineAdapter(
     private val isIncognito: Boolean = false,
@@ -51,6 +53,9 @@ class GeckoEngineAdapter(
 
     private val _filePickerRequest = MutableStateFlow<FilePickerRequest?>(null)
     override val filePickerRequest: StateFlow<FilePickerRequest?> = _filePickerRequest.asStateFlow()
+
+    private val _downloadRequest = MutableStateFlow<EngineDownloadRequest?>(null)
+    override val downloadRequest: StateFlow<EngineDownloadRequest?> = _downloadRequest.asStateFlow()
 
     private var appContext: Context? = null
     private var session: GeckoSession? = null
@@ -143,6 +148,10 @@ class GeckoEngineAdapter(
         session?.finder?.clear()
     }
 
+    override fun dismissDownloadRequest() {
+        _downloadRequest.value = null
+    }
+
     override fun clearData() {
         val runtime = sharedRuntime ?: return
         val contextId = WebProfiles.geckoContextId(profileId, isIncognito)
@@ -159,6 +168,7 @@ class GeckoEngineAdapter(
         _activePrompt.value = null
         _androidPermissionRequest.value = null
         _filePickerRequest.value = null
+        _downloadRequest.value = null
         detachView()
         session?.close()
         session = null
@@ -218,6 +228,24 @@ class GeckoEngineAdapter(
                 _state.update { it.copy(isCrashed = true, isLoading = false) }
                 sharedRuntime?.let { runtime ->
                     runCatching { session.open(runtime) }
+                }
+            }
+
+            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+                try {
+                    val safeUrl = UrlSafety.sanitizeLink(response.uri) ?: return
+                    val mimeType = response.headers.entries
+                        .firstOrNull { it.key.equals("content-type", ignoreCase = true) }?.value
+                    val contentDisposition = response.headers.entries
+                        .firstOrNull { it.key.equals("content-disposition", ignoreCase = true) }?.value
+                    val fileName = URLUtil.guessFileName(safeUrl, contentDisposition, mimeType)
+                    _downloadRequest.value = EngineDownloadRequest(
+                        url = safeUrl,
+                        fileName = fileName,
+                        mimeType = mimeType
+                    )
+                } finally {
+                    runCatching { response.body?.close() }
                 }
             }
         }

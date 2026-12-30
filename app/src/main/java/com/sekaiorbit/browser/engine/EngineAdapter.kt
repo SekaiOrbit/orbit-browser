@@ -81,11 +81,18 @@ data class FilePickerRequest(
     val onCancel: () -> Unit
 )
 
+data class EngineDownloadRequest(
+    val url: String,
+    val fileName: String,
+    val mimeType: String?
+)
+
 interface EngineAdapter {
     val state: StateFlow<EngineSessionState>
     val activePrompt: StateFlow<EnginePromptRequest?>
     val androidPermissionRequest: StateFlow<AndroidPermissionRequest?>
     val filePickerRequest: StateFlow<FilePickerRequest?>
+    val downloadRequest: StateFlow<EngineDownloadRequest?>
     val currentUrl: String get() = state.value.url
     val audioState: TabAudioState get() = state.value.audioState
 
@@ -101,6 +108,7 @@ interface EngineAdapter {
     fun setMuted(muted: Boolean)
     fun findInPage(query: String, forward: Boolean = true)
     fun clearFindMatches()
+    fun dismissDownloadRequest()
     fun clearData()
     fun trimMemory(level: Int)
     fun release()

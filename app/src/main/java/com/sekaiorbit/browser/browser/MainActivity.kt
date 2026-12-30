@@ -161,7 +161,7 @@ class MainActivity : OrbitActivity() {
         thumbnailCache = TabThumbnailCache(this)
         bookmarkManager = BookmarkManager(this)
         historyManager = HistoryManager(this)
-        downloadManager = OrbitDownloadManager(this)
+        downloadManager = OrbitDownloadManager.getInstance(this)
         blockerManager = WebsiteBlockerManager(this)
         GeckoEngineAdapter.pushBlockerConfig(blockerManager)
         tabManager.activeProfileId = ActiveProfile.get(this)
@@ -365,6 +365,7 @@ private fun OrbitBrowserRoot(
     val activePrompt by activeTab?.engine?.activePrompt?.collectAsState() ?: remember { mutableStateOf(null) }
     val androidPermReq by activeTab?.engine?.androidPermissionRequest?.collectAsState() ?: remember { mutableStateOf(null) }
     val filePickerReq by activeTab?.engine?.filePickerRequest?.collectAsState() ?: remember { mutableStateOf(null) }
+    val downloadReq by activeTab?.engine?.downloadRequest?.collectAsState() ?: remember { mutableStateOf(null) }
     val blockerMode by blockerManager.mode.collectAsState()
     val capturedMedia by GeckoEngineAdapter.capturedMedia.collectAsState()
     val contextHit by GeckoEngineAdapter.contextHit.collectAsState()
@@ -1083,6 +1084,28 @@ private fun OrbitBrowserRoot(
                 )
             }
         }
+    }
+
+    downloadReq?.let { req ->
+        AlertDialog(
+            onDismissRequest = { activeTab?.engine?.dismissDownloadRequest() },
+            title = { Text("Download file?") },
+            text = { Text("${req.fileName}\n${formatUrlForDisplay(req.url)}") },
+            confirmButton = {
+                TextButton(onClick = {
+                    downloadManager.enqueue(
+                        url = req.url,
+                        fileName = req.fileName,
+                        mimeType = req.mimeType ?: "application/octet-stream"
+                    )
+                    activeTab?.engine?.dismissDownloadRequest()
+                    Toast.makeText(context, "Downloading ${req.fileName}", Toast.LENGTH_SHORT).show()
+                }) { Text("Download") }
+            },
+            dismissButton = {
+                TextButton(onClick = { activeTab?.engine?.dismissDownloadRequest() }) { Text("Cancel") }
+            }
+        )
     }
 }
 

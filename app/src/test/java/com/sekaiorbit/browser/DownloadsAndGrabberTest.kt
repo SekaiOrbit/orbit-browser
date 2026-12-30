@@ -1,6 +1,7 @@
 package com.sekaiorbit.browser
 
 import com.sekaiorbit.browser.downloads.OrbitDownloadManager
+import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.grabber.GrabberCategory
 import com.sekaiorbit.browser.grabber.GrabberRepository
 import org.junit.Assert.assertEquals
@@ -12,6 +13,8 @@ class DownloadsAndGrabberTest {
     fun downloadFilenameGuessingAndSanitizingWork() {
         assertEquals("archive.zip", OrbitDownloadManager.guessFileName("https://example.com/files/archive.zip?token=1"))
         assertEquals("a_b_c.bin", OrbitDownloadManager.sanitizeFileName("a/b:c.bin"))
+        val req = EngineDownloadRequest("https://example.com/file.pdf", "file.pdf", "application/pdf")
+        assertEquals("file.pdf", req.fileName)
     }
 
     @Test

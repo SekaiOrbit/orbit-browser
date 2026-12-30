@@ -1,11 +1,15 @@
 package com.sekaiorbit.browser.downloads
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.app.NotificationCompat
+import com.sekaiorbit.browser.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +18,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,14 +29,18 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.coroutineContext
 
 class OrbitDownloadManager(context: Context) {
     private val appContext = context.applicationContext
     private val dbHelper = DownloadDatabase(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val activeJobs = mutableMapOf<String, Job>()
+    private val activeJobs = ConcurrentHashMap<String, Job>()
+    private val notificationManager =
+        appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -104,6 +113,8 @@ class OrbitDownloadManager(context: Context) {
                             errorMessage = err.message ?: "Download failed"
                         )
                     }
+                    val failedName = _tasks.value.firstOrNull { it.id == id }?.fileName ?: "Download"
+                    postNotification(id, failedName, "Download failed", ongoing = false)
                 }
             }
             activeJobs.remove(id)
@@ -132,13 +143,19 @@ class OrbitDownloadManager(context: Context) {
 
         val dir = partDir(id).apply { mkdirs() }
         val targetFile = File(dir, initial.fileName)
+        postNotification(id, initial.fileName, "Downloading…", ongoing = true)
 
         if (rangeSupported) {
-            downloadSegmented(id, initial.url, targetFile, total, initial.segments)
+            try {
+                downloadSegmented(id, initial.url, targetFile, total, initial.segments)
+            } catch (_: RangeIgnoredException) {
+                downloadSingleStream(id, initial.url, targetFile, total)
+            }
         } else {
             downloadSingleStream(id, initial.url, targetFile, total)
         }
 
+        coroutineContext.ensureActive()
         val exportedPath = exportToPublicDownloads(targetFile, initial.fileName, initial.mimeType)
         partDir(id).deleteRecursively()
 
@@ -150,12 +167,14 @@ class OrbitDownloadManager(context: Context) {
                 localPath = exportedPath
             )
         }
+        postNotification(id, initial.fileName, "Download complete", ongoing = false)
     }
 
     private fun probeRemote(url: String): Pair<Long, Boolean> {
         val req = Request.Builder().url(url).head().build()
         return runCatching {
             client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use -1L to false
                 val len = resp.header("Content-Length")?.toLongOrNull() ?: -1L
                 val acceptRanges = resp.header("Accept-Ranges")?.equals("bytes", ignoreCase = true) == true
                 len to acceptRanges
@@ -193,6 +212,10 @@ class OrbitDownloadManager(context: Context) {
                         .addHeader("Range", "bytes=$start-$end")
                         .build()
                     client.newCall(req).execute().use { resp ->
+                        if (resp.code != 206) {
+                            if (resp.code == 200) throw RangeIgnoredException()
+                            error("HTTP ${resp.code}")
+                        }
                         val body = resp.body ?: error("Empty response body")
                         body.byteStream().use { input ->
                             RandomAccessFile(output, "rw").use { raf ->
@@ -226,6 +249,7 @@ class OrbitDownloadManager(context: Context) {
             reqBuilder.addHeader("Range", "bytes=$existingLen-")
         }
         client.newCall(reqBuilder.build()).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
             val body = resp.body ?: error("Empty response body")
             val append = resp.code == 206 && existingLen > 0L
             var current = if (append) existingLen else 0L
@@ -290,7 +314,39 @@ class OrbitDownloadManager(context: Context) {
         updated?.let { dbHelper.upsert(it) }
     }
 
+    private fun postNotification(id: String, title: String, text: String, ongoing: Boolean) {
+        val nm = notificationManager ?: return
+        runCatching {
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_LOW)
+                )
+            }
+            val notif = NotificationCompat.Builder(appContext, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setOngoing(ongoing)
+                .setAutoCancel(!ongoing)
+                .build()
+            nm.notify(id.hashCode(), notif)
+        }
+    }
+
+    private class RangeIgnoredException : Exception()
+
     companion object {
+        private const val CHANNEL_ID = "orbit_downloads"
+
+        @Volatile
+        private var instance: OrbitDownloadManager? = null
+
+        fun getInstance(context: Context): OrbitDownloadManager {
+            return instance ?: synchronized(this) {
+                instance ?: OrbitDownloadManager(context.applicationContext).also { instance = it }
+            }
+        }
+
         fun guessFileName(url: String): String {
             val path = url.substringBefore('?').substringBefore('#')
             val last = path.substringAfterLast('/').trim()

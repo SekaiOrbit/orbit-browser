@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import com.sekaiorbit.browser.engine.AndroidPermissionRequest
 import com.sekaiorbit.browser.engine.EngineAdapter
+import com.sekaiorbit.browser.engine.EngineDownloadRequest
 import com.sekaiorbit.browser.engine.EnginePromptRequest
 import com.sekaiorbit.browser.engine.EngineSessionState
 import com.sekaiorbit.browser.engine.FilePickerRequest
@@ -22,6 +23,7 @@ private class RecordingEngineAdapter : EngineAdapter {
     override val activePrompt: StateFlow<EnginePromptRequest?> = MutableStateFlow(null)
     override val androidPermissionRequest: StateFlow<AndroidPermissionRequest?> = MutableStateFlow(null)
     override val filePickerRequest: StateFlow<FilePickerRequest?> = MutableStateFlow(null)
+    override val downloadRequest: StateFlow<EngineDownloadRequest?> = MutableStateFlow(null)
     val loadedUrls = mutableListOf<String>()
 
     override fun initialize(context: Context) = Unit
@@ -39,6 +41,7 @@ private class RecordingEngineAdapter : EngineAdapter {
     override fun setMuted(muted: Boolean) = Unit
     override fun findInPage(query: String, forward: Boolean) = Unit
     override fun clearFindMatches() = Unit
+    override fun dismissDownloadRequest() = Unit
     override fun clearData() = Unit
     override fun trimMemory(level: Int) = Unit
     override fun release() = Unit

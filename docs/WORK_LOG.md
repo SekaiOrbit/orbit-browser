@@ -459,3 +459,10 @@ Entry format:
 - Tested (how, result): Added `EngineContractsTest`; pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
 - Decisions made: none.
 - Open problems / next step: Verify camera/mic/location, JS alert/confirm/prompt, and `<input type="file">` on a phone; proceed to M4 web downloads.
+
+## 2026-12-30, Antigravity, M4 Web downloads, corruption/race fixes, notifications & FileProvider
+- What changed: Added `EngineDownloadRequest`, `downloadRequest`, and `dismissDownloadRequest()` to `EngineAdapter`; wired `ContentDelegate.onExternalResponse` in `GeckoEngineAdapter` (sanitized URLs, header filename guessing, response body closing); hardened `OrbitDownloadManager` (`getInstance` singleton, `ConcurrentHashMap`, HTTP status + `206` validation with single-stream fallback, `ensureActive()` cancellation guard, start/complete/fail notifications); added `FileProvider` (`file_paths.xml`, `AndroidManifest.xml`) and safe file opening in `DownloadsScreen`; wired download confirmation dialog in `MainActivity`.
+- Files: `app/src/main/java/com/sekaiorbit/browser/engine/EngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/engine/GeckoEngineAdapter.kt`, `app/src/main/java/com/sekaiorbit/browser/downloads/OrbitDownloadManager.kt`, `app/src/main/java/com/sekaiorbit/browser/downloads/DownloadsScreen.kt`, `app/src/main/java/com/sekaiorbit/browser/browser/MainActivity.kt`, `app/src/main/res/xml/file_paths.xml`, `app/src/main/AndroidManifest.xml`, `app/src/test/java/com/sekaiorbit/browser/TabRestoreHelperTest.kt`, `app/src/test/java/com/sekaiorbit/browser/TabManagerTest.kt`, `app/src/test/java/com/sekaiorbit/browser/DownloadsAndGrabberTest.kt`, `docs/WORK_LOG.md`
+- Tested (how, result): Updated `DownloadsAndGrabberTest`; pending GitHub Actions CI run (`testPlayDebugUnitTest`, `testFullDebugUnitTest`, `assemblePlayRelease`, `assembleFullRelease`).
+- Decisions made: none.
+- Open problems / next step: Verify web download prompt, notification, and file opening on a phone; proceed to Settings & Privacy wiring.

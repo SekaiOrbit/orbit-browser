@@ -2,6 +2,9 @@ package com.sekaiorbit.browser.downloads
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,11 +150,19 @@ fun DownloadsScreen(
                         color = colors.cardBackground,
                         modifier = Modifier.fillMaxWidth().clickable(enabled = task.status == DownloadStatus.COMPLETED && !task.localPath.isNullOrBlank()) {
                             runCatching {
+                                val path = task.localPath ?: return@runCatching
+                                val uri = if (path.startsWith("content://")) {
+                                    Uri.parse(path)
+                                } else {
+                                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(path))
+                                }
                                 val intent = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(Uri.parse(task.localPath), task.mimeType)
+                                    setDataAndType(uri, task.mimeType)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
                                 context.startActivity(intent)
+                            }.onFailure {
+                                Toast.makeText(context, "No app available to open this file", Toast.LENGTH_SHORT).show()
                             }
                         }
                     ) {
