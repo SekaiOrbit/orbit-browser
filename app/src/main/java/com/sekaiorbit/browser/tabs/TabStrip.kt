@@ -85,8 +85,8 @@ fun OrbitTabStrip(
 
                     Row(
                         modifier = Modifier
-                            .height(30.dp)
-                            .widthIn(min = if (tab.isPinned) 40.dp else 110.dp, max = 180.dp)
+                            .height(36.dp)
+                            .widthIn(min = if (tab.isPinned) 40.dp else 116.dp, max = 190.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(chipBg)
                             .then(borderMod)
@@ -125,14 +125,17 @@ fun OrbitTabStrip(
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = "Close tab",
-                                tint = colors.secondaryText,
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .clickable { onCloseTab(tab.id) }
-                            )
+                            IconButton(
+                                onClick = { onCloseTab(tab.id) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Close tab",
+                                    tint = colors.secondaryText,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
                     }
                 }

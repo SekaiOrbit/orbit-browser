@@ -11,6 +11,7 @@ import com.sekaiorbit.browser.privacy.DohProvider
 import com.sekaiorbit.browser.privacy.PrivacyConfig
 import com.sekaiorbit.browser.privacy.PrivacyPrefs
 import com.sekaiorbit.browser.profiles.WebProfiles
+import com.sekaiorbit.browser.util.UrlSafety
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,7 +77,8 @@ class GeckoEngineAdapter(
     }
 
     override fun loadUrl(url: String) {
-        session?.loadUri(url)
+        val target = if (url == "about:blank") url else UrlSafety.sanitizeLink(url) ?: return
+        session?.loadUri(target)
     }
 
     override fun goBack() {
@@ -173,7 +175,9 @@ class GeckoEngineAdapter(
 
         geckoSession.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
-                _state.update { it.copy(isLoading = true, progress = 10, url = url, isCrashed = false) }
+                _state.update {
+                    it.copy(isLoading = true, progress = 10, url = url, isCrashed = false, loadFailed = false)
+                }
             }
 
             override fun onProgressChange(session: GeckoSession, progress: Int) {
@@ -181,7 +185,9 @@ class GeckoEngineAdapter(
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
-                _state.update { it.copy(isLoading = false, progress = if (success) 100 else 0) }
+                _state.update {
+                    it.copy(isLoading = false, progress = if (success) 100 else 0, loadFailed = !success)
+                }
             }
         }
 
@@ -192,6 +198,9 @@ class GeckoEngineAdapter(
 
             override fun onCrash(session: GeckoSession) {
                 _state.update { it.copy(isCrashed = true, isLoading = false) }
+                sharedRuntime?.let { runtime ->
+                    runCatching { session.open(runtime) }
+                }
             }
         }
 
@@ -309,8 +318,7 @@ class GeckoEngineAdapter(
                                                 )
                                             }
                                             "mediaDetected" -> {
-                                                val url = obj.optString("url")
-                                                if (url.isBlank()) return
+                                                val url = UrlSafety.sanitizeLink(obj.optString("url")) ?: return
                                                 val kind = runCatching {
                                                     MediaCaptureKind.valueOf(obj.optString("kind", "VIDEO"))
                                                 }.getOrDefault(MediaCaptureKind.VIDEO)
@@ -324,9 +332,9 @@ class GeckoEngineAdapter(
                                                 }
                                             }
                                             "contextHit" -> {
-                                                val link = obj.optString("linkUrl")
-                                                val img = obj.optString("imageUrl")
-                                                if (link.isNotBlank() || img.isNotBlank()) {
+                                                val link = UrlSafety.sanitizeLink(obj.optString("linkUrl")).orEmpty()
+                                                val img = UrlSafety.sanitizeLink(obj.optString("imageUrl")).orEmpty()
+                                                if (link.isNotEmpty() || img.isNotEmpty()) {
                                                     _contextHit.value = ContextHit(
                                                         linkUrl = link,
                                                         imageUrl = img,

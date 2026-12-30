@@ -32,6 +32,7 @@ data class EngineSessionState(
     val isSecure: Boolean = false,
     val isDesktopMode: Boolean = false,
     val isCrashed: Boolean = false,
+    val loadFailed: Boolean = false,
     val audioState: TabAudioState = TabAudioState.NONE,
     val isIncognito: Boolean = false,
     val profileId: String = "default"

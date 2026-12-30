@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,12 +108,14 @@ import com.sekaiorbit.browser.tabs.ClosedTabRecord
 import com.sekaiorbit.browser.tabs.OrbitTabStrip
 import com.sekaiorbit.browser.tabs.TabManager
 import com.sekaiorbit.browser.tabs.TabMenuScreen
+import com.sekaiorbit.browser.tabs.TabRestoreHelper
 import com.sekaiorbit.browser.tabs.TabSessionManager
 import com.sekaiorbit.browser.tabs.TabStripPrefs
 import com.sekaiorbit.browser.tabs.TabThumbnailCache
 import com.sekaiorbit.browser.ui.theme.LocalOrbitColors
 import com.sekaiorbit.browser.ui.theme.OrbitComposeTheme
 import com.sekaiorbit.browser.util.copyToClipboard
+import com.sekaiorbit.browser.util.UrlSafety
 import com.sekaiorbit.browser.util.formatUrlForDisplay
 
 private enum class BrowserOverlay {
@@ -166,9 +169,13 @@ class MainActivity : OrbitActivity() {
         if (restored == 0) {
             createAndSelectTab(url = null, isIncognito = false)
         }
-        handleIncomingIntent(intent)?.let { url ->
-            createAndSelectTab(url = url, isIncognito = false)
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)?.let { url ->
+                createAndSelectTab(url = url, isIncognito = false)
+            }
+            clearIncomingIntent()
         }
+        resumePendingUrl(tabManager.activeTab)
 
         setContent {
             OrbitComposeTheme(revision = uiRevision) {
@@ -215,12 +222,7 @@ class MainActivity : OrbitActivity() {
                             val idx = tabManager.indexOf(tabId)
                             if (idx >= 0) {
                                 tabManager.switchTo(idx)
-                                tabManager.activeTab?.let { tab ->
-                                    tab.pendingUrl?.let { pending ->
-                                        tab.pendingUrl = null
-                                        tab.engine.loadUrl(pending)
-                                    }
-                                }
+                                resumePendingUrl(tabManager.activeTab)
                                 bumpRevision()
                             }
                         },
@@ -234,10 +236,12 @@ class MainActivity : OrbitActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        handleIncomingIntent(intent)?.let { url ->
-            createAndSelectTab(url = url, isIncognito = false)
+        if (!isLocked) {
+            handleIncomingIntent(intent)?.let { url ->
+                createAndSelectTab(url = url, isIncognito = false)
+            }
         }
+        setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
     }
 
     override fun onStop() {
@@ -263,11 +267,20 @@ class MainActivity : OrbitActivity() {
         uiRevision++
     }
 
+    private fun resumePendingUrl(tab: BrowserTab?) {
+        if (tab == null) return
+        val url = TabRestoreHelper.consumePendingUrl(tab) ?: return
+        val safeUrl = UrlSafety.sanitizeLink(url) ?: return
+        tab.engine.initialize(this)
+        tab.engine.loadUrl(safeUrl)
+    }
+
     private fun createAndSelectTab(url: String?, isIncognito: Boolean): BrowserTab {
         val profileId = ActiveProfile.get(this)
+        val safeUrl = url?.let { UrlSafety.sanitizeLink(it) }
         val engine = GeckoEngineAdapter(isIncognito = isIncognito, profileId = profileId).also {
             it.initialize(this)
-            if (!url.isNullOrBlank()) it.loadUrl(url)
+            if (safeUrl != null) it.loadUrl(safeUrl)
         }
         val tab = BrowserTab(
             title = "New Tab",
@@ -296,12 +309,12 @@ class MainActivity : OrbitActivity() {
         }
     }
 
-    private fun handleIncomingIntent(intent: Intent?): String? {
-        val raw = intent?.dataString ?: return null
-        val scheme = Uri.parse(raw).scheme?.lowercase() ?: return null
-        if (scheme != "http" && scheme != "https") return null
-        return raw
+    private fun clearIncomingIntent() {
+        setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
     }
+
+    private fun handleIncomingIntent(intent: Intent?): String? =
+        UrlSafety.sanitizeLink(intent?.dataString)
 }
 
 @Composable
@@ -365,8 +378,15 @@ private fun OrbitBrowserRoot(
         mutableStateOf(if (isHome) "" else formatUrlForDisplay(sessionState.url))
     }
 
-    BackHandler(enabled = overlay != BrowserOverlay.NONE || showFindBar || sessionState.canGoBack) {
+    BackHandler(enabled = overlay != BrowserOverlay.NONE || showFindBar ||
+        showOverflowMenu || showSiteInfo || showCookiesControl ||
+        pendingGate != null || contextHit != null || sessionState.canGoBack) {
         when {
+            pendingGate != null -> pendingGate = null
+            contextHit != null -> GeckoEngineAdapter.dismissContextHit()
+            showOverflowMenu -> showOverflowMenu = false
+            showSiteInfo -> showSiteInfo = false
+            showCookiesControl -> showCookiesControl = false
             overlay != BrowserOverlay.NONE -> overlay = BrowserOverlay.NONE
             showFindBar -> {
                 showFindBar = false
@@ -376,6 +396,8 @@ private fun OrbitBrowserRoot(
         }
     }
 
+    @Composable
+    fun OverlayContent() {
     when (overlay) {
         BrowserOverlay.TABS -> {
             val closedTabs = remember(revision) { sessionManager.listClosedTabs() }
@@ -445,7 +467,7 @@ private fun OrbitBrowserRoot(
         BrowserOverlay.BOOKMARKS -> {
             BookmarksScreen(
                 manager = bookmarkManager,
-                onOpenUrl = { url -> activeTab?.engine?.loadUrl(url) },
+                onOpenUrl = { url -> UrlSafety.sanitizeLink(url)?.let { activeTab?.engine?.loadUrl(it) } },
                 onDismiss = { overlay = BrowserOverlay.NONE }
             )
             return
@@ -453,7 +475,7 @@ private fun OrbitBrowserRoot(
         BrowserOverlay.HISTORY -> {
             HistoryScreen(
                 manager = historyManager,
-                onOpenUrl = { url -> activeTab?.engine?.loadUrl(url) },
+                onOpenUrl = { url -> UrlSafety.sanitizeLink(url)?.let { activeTab?.engine?.loadUrl(it) } },
                 onDismiss = { overlay = BrowserOverlay.NONE }
             )
             return
@@ -592,6 +614,7 @@ private fun OrbitBrowserRoot(
         }
         BrowserOverlay.NONE -> Unit
     }
+    }
 
     @Composable
     fun BrowserToolbar() {
@@ -606,23 +629,30 @@ private fun OrbitBrowserRoot(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+                fun goHome() {
+                    activeTab?.engine?.stop()
+                    activeTab?.engine?.loadUrl("about:blank")
+                    activeTab?.title = "New Tab"
+                    activeTab?.url = ""
+                }
                 if (showHomeBtn && !homeBtnRight) {
-                    IconButton(
-                        onClick = {
-                            activeTab?.engine?.stop()
-                            activeTab?.engine?.loadUrl("about:blank")
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
+                    IconButton(onClick = { goHome() }, modifier = Modifier.size(32.dp)) {
                         Icon(imageVector = Icons.Rounded.Home, contentDescription = "Home", tint = colors.iconTint)
                     }
                 }
                 IconButton(
                     onClick = { activeTab?.engine?.goBack() },
                     enabled = sessionState.canGoBack,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(30.dp)
                 ) {
                     Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = colors.iconTint)
+                }
+                IconButton(
+                    onClick = { activeTab?.engine?.goForward() },
+                    enabled = sessionState.canGoForward,
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Forward", tint = colors.iconTint)
                 }
                 Surface(
                     modifier = Modifier.weight(1f).clickable { overlay = BrowserOverlay.SEARCH },
@@ -630,22 +660,26 @@ private fun OrbitBrowserRoot(
                     color = colors.addressBarColor
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(
-                            imageVector = when {
-                                isHome -> Icons.Rounded.Search
-                                sessionState.isSecure -> Icons.Rounded.Lock
-                                else -> Icons.Rounded.Public
-                            },
-                            contentDescription = "Site info",
-                            tint = if (sessionState.isSecure && !isHome) colors.primary else colors.secondaryText,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clickable(enabled = !isHome) { showSiteInfo = true }
-                        )
+                        IconButton(
+                            onClick = { showSiteInfo = true },
+                            enabled = !isHome,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = when {
+                                    isHome -> Icons.Rounded.Search
+                                    sessionState.isSecure -> Icons.Rounded.Lock
+                                    else -> Icons.Rounded.Public
+                                },
+                                contentDescription = "Site info",
+                                tint = if (sessionState.isSecure && !isHome) colors.primary else colors.secondaryText,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             if (input.isEmpty()) {
                                 Text(text = "Search or type URL", color = colors.secondaryText, fontSize = 14.sp, maxLines = 1)
@@ -668,18 +702,25 @@ private fun OrbitBrowserRoot(
                         }
                     }
                 }
+                IconButton(
+                    onClick = {
+                        if (sessionState.isLoading) activeTab?.engine?.stop()
+                        else activeTab?.engine?.reload()
+                    },
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = if (sessionState.isLoading) Icons.Rounded.Close else Icons.Rounded.Refresh,
+                        contentDescription = if (sessionState.isLoading) "Stop" else "Reload",
+                        tint = colors.iconTint
+                    )
+                }
                 if (showHomeBtn && homeBtnRight) {
-                    IconButton(
-                        onClick = {
-                            activeTab?.engine?.stop()
-                            activeTab?.engine?.loadUrl("about:blank")
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
+                    IconButton(onClick = { goHome() }, modifier = Modifier.size(32.dp)) {
                         Icon(imageVector = Icons.Rounded.Home, contentDescription = "Home", tint = colors.iconTint)
                     }
                 }
-                IconButton(onClick = { overlay = BrowserOverlay.MEDIA_CAPTURE }, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = { overlay = BrowserOverlay.MEDIA_CAPTURE }, modifier = Modifier.size(30.dp)) {
                     Icon(imageVector = Icons.Rounded.PlayCircleOutline, contentDescription = "Media Capture", tint = colors.iconTint)
                 }
                 Surface(
@@ -692,23 +733,24 @@ private fun OrbitBrowserRoot(
                         color = colors.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)
                     )
                 }
-                IconButton(onClick = { showOverflowMenu = true }, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = { showOverflowMenu = true }, modifier = Modifier.size(30.dp)) {
                     Icon(imageVector = Icons.Rounded.MoreVert, contentDescription = "Menu", tint = colors.iconTint)
                 }
             }
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
             .systemBarsPadding()
             .imePadding()
     ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         if (addressBarAtTop) {
             BrowserToolbar()
         }
@@ -741,12 +783,15 @@ private fun OrbitBrowserRoot(
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (activeTab != null) {
-                AndroidView(
-                    factory = { ctx -> activeTab.engine.attachView(ctx) },
-                    update = { activeTab.engine.attachView(context) },
-                    modifier = Modifier.fillMaxSize()
-                )
+            val currentTab = activeTab
+            if (currentTab != null) {
+                key(currentTab.id) {
+                    AndroidView(
+                        factory = { ctx -> currentTab.engine.initialize(ctx); currentTab.engine.attachView(ctx) },
+                        onRelease = { currentTab.engine.detachView() },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
             if (isHome) {
                 val recentHistory = remember(revision, sessionState.url) {
@@ -774,11 +819,40 @@ private fun OrbitBrowserRoot(
                     color = colors.primary
                 )
             }
+            if (!isHome && (sessionState.isCrashed || sessionState.loadFailed) && !sessionState.isLoading) {
+                Column(
+                    modifier = Modifier.fillMaxSize().background(colors.background).padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (sessionState.isCrashed) "This tab crashed" else "This page could not be loaded",
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = formatUrlForDisplay(sessionState.url),
+                        color = colors.secondaryText,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 16.dp)
+                    )
+                    Button(onClick = { activeTab?.engine?.reload() }) {
+                        Text("Try again")
+                    }
+                }
+            }
         }
 
         if (!addressBarAtTop) {
             BrowserToolbar()
         }
+    }
+    if (overlay != BrowserOverlay.NONE) {
+        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
+            OverlayContent()
+        }
+    }
     }
 
     if (showOverflowMenu) {
@@ -895,8 +969,11 @@ private fun OrbitBrowserRoot(
                 context.startActivity(Intent.createChooser(sendIntent, "Share link"))
             },
             onDownloadUrl = { url ->
-                downloadManager.enqueue(url = url, mimeType = "image/*")
-                Toast.makeText(context, "Downloading image...", Toast.LENGTH_SHORT).show()
+                val safe = UrlSafety.sanitizeLink(url)
+                if (safe != null) {
+                    downloadManager.enqueue(url = safe, mimeType = "image/*")
+                    Toast.makeText(context, "Downloading image...", Toast.LENGTH_SHORT).show()
+                }
             },
             onDismiss = { GeckoEngineAdapter.dismissContextHit() }
         )
@@ -928,10 +1005,7 @@ private fun OrbitBrowserRoot(
 internal fun normalizeNavigationInput(context: android.content.Context, raw: String): String {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return ""
-    val lower = trimmed.lowercase()
-    if (lower.startsWith("javascript:") || lower.startsWith("file:") || lower.startsWith("intent:")) {
-        return ""
-    }
+    if (UrlSafety.hasBlockedScheme(trimmed)) return ""
     if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
         return trimmed
     }
