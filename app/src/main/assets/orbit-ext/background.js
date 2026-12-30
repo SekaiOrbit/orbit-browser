@@ -4,21 +4,51 @@ let blockerConfig = {
   allowlistedHosts: []
 };
 
-const port = browser.runtime.connectNative("orbitCore");
-port.onMessage.addListener((msg) => {
-  if (!msg || typeof msg !== "object") return;
-  if (msg.type === "blockerConfig") {
-    blockerConfig = {
-      mode: msg.mode || "standard",
-      blockedHosts: Array.isArray(msg.blockedHosts) ? msg.blockedHosts : [],
-      allowlistedHosts: Array.isArray(msg.allowlistedHosts) ? msg.allowlistedHosts : []
-    };
-  } else if (msg.type === "extractReader") {
-    browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
-      tabs.forEach((t) => browser.tabs.sendMessage(t.id, { type: "extractReader" }).catch(() => {}));
-    });
+let port = null;
+
+function safePost(msg) {
+  if (!port) return false;
+  try {
+    port.postMessage(msg);
+    return true;
+  } catch (_) {
+    return false;
   }
-});
+}
+
+function connectPort() {
+  try {
+    port = browser.runtime.connectNative("orbitCore");
+    port.onMessage.addListener((msg) => {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "blockerConfig") {
+        blockerConfig = {
+          mode: msg.mode || "standard",
+          blockedHosts: Array.isArray(msg.blockedHosts) ? msg.blockedHosts.slice(0, 5000) : [],
+          allowlistedHosts: Array.isArray(msg.allowlistedHosts) ? msg.allowlistedHosts.slice(0, 5000) : []
+        };
+      } else if (msg.type === "extractReader") {
+        const targetTabId = typeof msg.tabId === "number" ? msg.tabId : null;
+        if (targetTabId !== null) {
+          browser.tabs.sendMessage(targetTabId, { type: "extractReader" }).catch(() => {});
+        } else {
+          browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
+            tabs.forEach((t) => browser.tabs.sendMessage(t.id, { type: "extractReader" }).catch(() => {}));
+          });
+        }
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      port = null;
+      setTimeout(connectPort, 1000);
+    });
+  } catch (_) {
+    port = null;
+    setTimeout(connectPort, 1000);
+  }
+}
+
+connectPort();
 
 function extractHost(url) {
   try {
@@ -45,14 +75,16 @@ browser.webRequest.onBeforeRequest.addListener(
     const reqHost = extractHost(details.url);
     if (!reqHost) return {};
     const docHost = extractHost(details.documentUrl || details.originUrl || "");
-    if (docHost && blockerConfig.allowlistedHosts.includes(docHost)) return {};
+    if (docHost && matchesDomainSet(docHost, blockerConfig.allowlistedHosts)) return {};
 
-    if (blockerConfig.mode === "standard" && docHost && reqHost === docHost) {
+    // A direct navigation to a blocked host must stay blocked in Standard mode.
+    // The first-party exception applies only to subresources on that page.
+    if (blockerConfig.mode === "standard" && details.type !== "main_frame" && docHost && reqHost === docHost) {
       return {};
     }
 
     if (matchesDomainSet(reqHost, blockerConfig.blockedHosts)) {
-      port.postMessage({ type: "blockedRequest", host: reqHost, url: details.url });
+      safePost({ type: "blockedRequest", host: reqHost, url: details.url });
       return { cancel: true };
     }
     return {};
@@ -64,7 +96,7 @@ browser.webRequest.onBeforeRequest.addListener(
 browser.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || typeof msg !== "object") return;
   if (msg.type === "mediaDetected" || msg.type === "contextHit" || msg.type === "readerExtracted") {
-    port.postMessage({
+    safePost({
       ...msg,
       pageUrl: sender && sender.tab ? sender.tab.url : ""
     });

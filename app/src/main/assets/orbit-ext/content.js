@@ -45,19 +45,33 @@
     }
   });
 
+  function safeHttpUrl(value) {
+    if (!value || typeof value !== "string") return "";
+    try {
+      const parsed = new URL(value);
+      return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname
+        ? parsed.href
+        : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
   document.addEventListener("contextmenu", (ev) => {
+    if (!ev.isTrusted) return;
     const target = ev.target;
     if (!target || !target.closest) return;
     const anchor = target.closest("a[href]");
     const img = target.closest("img[src]");
-    const linkUrl = anchor ? anchor.href : "";
-    const imageUrl = img ? img.src : "";
+    const linkUrl = safeHttpUrl(anchor ? anchor.href : "");
+    const imageUrl = safeHttpUrl(img ? img.src : "");
     if (linkUrl || imageUrl) {
+      const rawTitle = (anchor && anchor.textContent ? anchor.textContent.trim() : "") || (img ? img.alt : "");
       browser.runtime.sendMessage({
         type: "contextHit",
         linkUrl,
         imageUrl,
-        title: (anchor && anchor.textContent ? anchor.textContent.trim() : "") || (img ? img.alt : "")
+        title: String(rawTitle || "").slice(0, 300)
       });
     }
   }, true);

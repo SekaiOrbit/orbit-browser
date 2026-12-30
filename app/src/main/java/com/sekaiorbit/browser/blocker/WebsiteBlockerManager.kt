@@ -105,9 +105,7 @@ class WebsiteBlockerManager(context: Context) {
         val host = extractHost(domain)
         val next = listCustomBlocked().toMutableSet().apply { remove(host) }
         prefs.edit().putStringSet(PREF_CUSTOM_BLOCKED, next).apply()
-        if (host !in defaultAdAndTrackerHosts) {
-            blockedHosts.remove(host)
-        }
+        rebuildHostSet()
     }
 
     fun toggleAllowlist(hostOrUrl: String): Boolean {
@@ -135,14 +133,8 @@ class WebsiteBlockerManager(context: Context) {
         val isFirstParty = pageHost.isNotBlank() && registeredDomain(reqHost) == registeredDomain(pageHost)
         if (currentMode == BlockerMode.STANDARD && isFirstParty) return false
 
-        val matched = matchesDomainSet(reqHost, blockedHosts)
-        if (matched) {
-            _blockedCount.update { it + 1 }
-            _recentBlocked.update { list ->
-                (listOf(BlockedEvent(reqHost, requestUrl)) + list).take(60)
-            }
-        }
-        return matched
+        // Counting happens only in recordBlockedFromEngine so this pure predicate cannot double count.
+        return matchesDomainSet(reqHost, blockedHosts)
     }
 
     companion object {
