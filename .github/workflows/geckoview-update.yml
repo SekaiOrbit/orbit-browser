@@ -66,4 +66,4 @@ jobs:
             --base beta \
             --head "$BRANCH" \
             --title "Update GeckoView to $LATEST" \
-            --body "Automated GeckoView engine update from \`$CURRENT\` to \`$LATEST\` targeting \`beta\`." || true
+            --body "Automated GeckoView engine update from \`$CURRENT\` to \`$LATEST\` targeting \`beta\`."
