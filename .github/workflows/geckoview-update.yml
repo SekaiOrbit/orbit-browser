@@ -15,6 +15,12 @@ env:
 jobs:
   check-geckoview:
     runs-on: ubuntu-latest
+    outputs:
+      update_available: ${{ steps.check.outputs.update_available }}
+      current: ${{ steps.check.outputs.current }}
+      latest: ${{ steps.check.outputs.latest }}
+      branch: ${{ steps.pr.outputs.branch }}
+      pr_number: ${{ steps.pr.outputs.pr_number }}
     steps:
       - name: Checkout beta branch
         uses: actions/checkout@v7
@@ -40,6 +46,7 @@ jobs:
           fi
 
       - name: Open PR into beta branch if update found
+        id: pr
         if: steps.check.outputs.update_available == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,19 +58,119 @@ jobs:
           git config user.name "orbit-bot"
           git config user.email "orbit-bot@users.noreply.github.com"
 
-          if ! git ls-remote --exit-code --heads origin beta >/dev/null 2>&1; then
-            git push origin HEAD:refs/heads/beta
-          fi
-
           git checkout -B "$BRANCH"
           git add app/build.gradle.kts
           git commit -m "Update GeckoView from $CURRENT to $LATEST"
-          if ! git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            git push origin "$BRANCH"
-          fi
+          git push -f origin "$BRANCH"
 
-          gh pr create \
-            --base beta \
-            --head "$BRANCH" \
-            --title "Update GeckoView to $LATEST" \
-            --body "Automated GeckoView engine update from \`$CURRENT\` to \`$LATEST\` targeting \`beta\`."
+          EXISTING_PR=$(gh pr list --base beta --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            PR_NUM="$EXISTING_PR"
+          else
+            PR_URL=$(gh pr create \
+              --base beta \
+              --head "$BRANCH" \
+              --title "Update GeckoView to $LATEST" \
+              --body "Automated GeckoView engine update from \`$CURRENT\` to \`$LATEST\` targeting \`beta\`.")
+            PR_NUM="${PR_URL##*/}"
+          fi
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "pr_number=$PR_NUM" >> "$GITHUB_OUTPUT"
+
+  unit-test-pr:
+    needs: check-geckoview
+    if: needs.check-geckoview.outputs.update_available == 'true'
+    uses: ./.github/workflows/beta-unit-tests.yml
+    with:
+      ref: ${{ needs.check-geckoview.outputs.branch }}
+
+  merge-and-release-beta:
+    needs: [check-geckoview, unit-test-pr]
+    if: success() && needs.check-geckoview.outputs.update_available == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge PR into beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.check-geckoview.outputs.pr_number }}
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR_NUMBER" --squash --delete-branch
+
+      - name: Checkout updated beta branch
+        uses: actions/checkout@v7
+        with:
+          ref: beta
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Set up native build cache
+        uses: ./.github/actions/native-cache
+
+      - name: Cache Gradle Wrapper JAR
+        id: cache-wrapper-jar
+        uses: actions/cache@v6
+        with:
+          path: gradle/wrapper/gradle-wrapper.jar
+          key: gradle-wrapper-jar-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Provision Gradle Wrapper JAR
+        if: steps.cache-wrapper-jar.outputs.cache-hit != 'true'
+        run: |
+          GRADLE_VERSION=$(grep -oP '(?<=gradle-)[0-9]+\.[0-9]+(\.[0-9]+)?(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)
+          cp gradle/wrapper/gradle-wrapper.properties /tmp/gradle-wrapper.properties.bak
+          curl -fL -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+          unzip -q /tmp/gradle-bin.zip -d /tmp/gradle-dist
+          "/tmp/gradle-dist/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
+          cp /tmp/gradle-wrapper.properties.bak gradle/wrapper/gradle-wrapper.properties
+
+      - name: Grant Execute Permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Decode Signing Keystore
+        env:
+          ORBIT_KEYSTORE_BASE64: ${{ secrets.ORBIT_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$ORBIT_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${{ runner.temp }}/orbit.jks"
+
+      - name: Build Signed Beta APK (arm64-v8a)
+        env:
+          ORBIT_KEYSTORE_PATH: ${{ runner.temp }}/orbit.jks
+          ORBIT_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_KEYSTORE_PASSWORD }}
+          ORBIT_KEY_ALIAS: ${{ secrets.ORBIT_KEY_ALIAS }}
+          ORBIT_KEY_PASSWORD: ${{ secrets.ORBIT_KEY_PASSWORD }}
+        run: ./gradlew assembleGithubRelease -PonlyAbi=arm64-v8a -PskipMinify -x lintVitalGithubRelease
+
+      - name: Verify release APK signing certificate
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk | grep -qi "415f5e6fa334a875bd857c4d9071d0530a27224298a71384f370f464193a831b"
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/orbit.jks"
+
+      - name: Publish Beta Pre-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ needs.check-geckoview.outputs.latest }}
+        run: |
+          set -euo pipefail
+          TAG="beta-geckoview-$LATEST"
+          APK="app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --target beta \
+              --prerelease \
+              --title "Orbit Browser Beta (GeckoView $LATEST)" \
+              --notes "Automated beta release after unit tests passed for GeckoView \`$LATEST\`."
+          fi
