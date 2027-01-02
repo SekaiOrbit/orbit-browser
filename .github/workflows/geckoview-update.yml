@@ -16,9 +16,10 @@ jobs:
   check-geckoview:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout beta branch
         uses: actions/checkout@v7
         with:
+          ref: beta
           fetch-depth: 0
 
       - name: Check latest Mozilla GeckoView release on Maven
@@ -28,6 +29,7 @@ jobs:
           CURRENT=$(grep -oP '(?<=org\.mozilla\.geckoview:geckoview:)[^"]+' app/build.gradle.kts | head -n1)
           META_URL="https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml"
           LATEST=$(curl -fsSL "$META_URL" | grep -oE '<release>[^<]+</release>' | sed -E 's/<\/?release>//g' | head -n1)
+          echo "Current GeckoView: $CURRENT | Latest Maven: $LATEST"
           echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
           echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
           if [ -n "$CURRENT" ] && [ -n "$LATEST" ] && [ "$LATEST" != "$CURRENT" ]; then
