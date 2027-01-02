@@ -1,0 +1,1 @@
+Android Firefox-based browser with ADM, media capture, and extensions.

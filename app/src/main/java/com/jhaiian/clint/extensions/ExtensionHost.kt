@@ -1,0 +1,277 @@
+package com.jhaiian.clint.extensions
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.R
+import com.jhaiian.clint.browser.dialogs.ColorPickerDialog
+import com.jhaiian.clint.browser.dialogs.DateTimePickerDialog
+import com.jhaiian.clint.browser.dialogs.JsDialog
+import com.jhaiian.clint.browser.dialogs.SelectPickerDialog
+import com.jhaiian.clint.parental.ParentalGateHost
+import com.jhaiian.clint.ui.ClintDialog
+import com.jhaiian.clint.ui.ClintDialogActionFooter
+import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
+
+@Composable
+fun ExtensionHost(browserInsets: WindowInsets = WindowInsets(0, 0, 0, 0)) {
+    val token = remember { Any() }
+    DisposableEffect(token) {
+        ClintExtensions.registerHost(token)
+        onDispose { ClintExtensions.unregisterHost(token) }
+    }
+    if (ClintExtensions.activeHost !== token) return
+
+    val context = LocalContext.current
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+
+    when (val modal = ClintExtensions.modal) {
+        is ExtensionModal.Permission -> ExtensionPromptDialog(modal.prompt)
+        is ExtensionModal.Unsigned -> UnsignedInstallDialog(modal.request)
+        is ExtensionModal.Gate -> ParentalGateHost(modal.request) { ClintExtensions.dismissModal(modal) }
+        null -> Unit
+    }
+    ExtensionPopupHost.popup?.let { popup ->
+        key(popup) { ExtensionPopupWindow(popup, browserInsets) }
+    }
+    ExtensionPopupHost.dialog?.let { request ->
+        JsDialog(request) { ExtensionPopupHost.dismissDialog(request) }
+    }
+    ExtensionPopupHost.selectRequest?.let { request ->
+        SelectPickerDialog(request) { ExtensionPopupHost.dismissSelect(request) }
+    }
+    ExtensionPopupHost.dateTimeRequest?.let { request ->
+        key(request) { DateTimePickerDialog(request) { ExtensionPopupHost.dismissDateTime(request) } }
+    }
+    ExtensionPopupHost.colorRequest?.let { request ->
+        key(request) { ColorPickerDialog(request) { ExtensionPopupHost.dismissColor(request) } }
+    }
+    ExtensionFilePicker()
+}
+
+@Composable
+private fun ExtensionFilePicker() {
+    val single = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        ExtensionPopupHost.finishFilePick(listOfNotNull(uri))
+    }
+    val multiple = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        ExtensionPopupHost.finishFilePick(uris)
+    }
+    val request = ExtensionPopupHost.fileRequest
+    LaunchedEffect(request) {
+        if (request == null || request.launched) return@LaunchedEffect
+        request.launched = true
+        val launched = runCatching {
+            if (request.multiple) multiple.launch(request.mimeTypes) else single.launch(request.mimeTypes)
+        }.isSuccess
+        if (!launched) ExtensionPopupHost.finishFilePick(emptyList())
+    }
+}
+
+@Composable
+private fun ExtensionPromptDialog(prompt: ExtensionPrompt) {
+    val colors = LocalClintColors.current
+    var allowPrivate by remember(prompt) { mutableStateOf(false) }
+    var icon by remember(prompt) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(prompt) {
+        ignoreErrors {
+            prompt.extension.metaData.icon.getBitmap(144).accept(
+                { bitmap -> if (bitmap != null) icon = bitmap.asImageBitmap() },
+                { }
+            )
+        }
+    }
+    val permissions = ExtensionPermissions.visible(prompt.permissions)
+    val access = ExtensionPermissions.hostAccess(prompt.origins)
+    val hasHosts = access.allSites || access.domains.isNotEmpty()
+    val hasAny = permissions.isNotEmpty() || hasHosts || prompt.dataCollection.isNotEmpty()
+    val risk = ExtensionPermissions.risk(prompt.permissions, prompt.origins)
+    val deny = { ClintExtensions.answer(prompt, false) }
+
+    val titleRes = when (prompt) {
+        is ExtensionPrompt.Install -> R.string.ext_prompt_install_title
+        is ExtensionPrompt.Update -> R.string.ext_prompt_update_title
+        is ExtensionPrompt.Optional -> R.string.ext_prompt_optional_title
+    }
+    val messageRes = when (prompt) {
+        is ExtensionPrompt.Install -> R.string.ext_prompt_install_message
+        is ExtensionPrompt.Update -> R.string.ext_prompt_update_message
+        is ExtensionPrompt.Optional -> R.string.ext_prompt_optional_message
+    }
+    val positiveRes = when (prompt) {
+        is ExtensionPrompt.Install -> R.string.ext_prompt_add
+        is ExtensionPrompt.Update -> R.string.ext_prompt_update_action
+        is ExtensionPrompt.Optional -> R.string.ext_prompt_allow
+    }
+
+    ClintDialog(
+        title = stringResource(titleRes, prompt.name),
+        onDismiss = deny,
+        cancelable = true,
+        footer = {
+            ClintDialogActionFooter(
+                onCancel = deny,
+                positiveLabel = stringResource(positiveRes),
+                onPositive = {
+                    if (prompt is ExtensionPrompt.Install) ClintExtensions.answerInstall(prompt, true, allowPrivate)
+                    else ClintExtensions.answer(prompt, true)
+                },
+                cancelLabel = if (prompt is ExtensionPrompt.Optional) stringResource(R.string.ext_prompt_deny) else stringResource(R.string.action_cancel)
+            )
+        }
+    ) {
+        Column(Modifier.padding(horizontal = 8.dp)) {
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                ExtensionIconTile(icon, prompt.extension.id, prompt.name, 56.dp)
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(riskLabel(risk), color = riskColor(risk), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    RiskMeter(risk, Modifier.padding(top = 8.dp))
+                }
+            }
+            Text(
+                stringResource(messageRes),
+                color = colors.secondaryText,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+            )
+            if (hasAny) {
+                if (prompt is ExtensionPrompt.Install) {
+                    Text(
+                        stringResource(R.string.ext_prompt_can),
+                        color = colors.onSurface,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                    )
+                }
+                permissions.forEach { permission ->
+                    val spec = ExtensionPermissions.spec(permission)
+                    PermissionLine(spec.icon, permissionText(permission), spec.risk)
+                }
+                HostAccessLine(prompt.origins)
+                DataCollectionLines(prompt.dataCollection)
+            } else {
+                Text(
+                    stringResource(R.string.ext_prompt_no_perms),
+                    color = colors.onSurface,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                )
+            }
+            if (prompt is ExtensionPrompt.Install) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { allowPrivate = !allowPrivate }
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.ext_prompt_private),
+                        color = colors.onSurface,
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f).padding(end = 12.dp)
+                    )
+                    ClintSwitch(checked = allowPrivate)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnsignedInstallDialog(request: UnsignedInstallRequest) {
+    val colors = LocalClintColors.current
+    val deny = { ClintExtensions.answerUnsigned(request, false) }
+    ClintDialog(
+        title = stringResource(R.string.ext_unsigned_title),
+        onDismiss = deny,
+        cancelable = true,
+        footer = {
+            ClintDialogActionFooter(
+                onCancel = deny,
+                positiveLabel = stringResource(R.string.ext_unsigned_install_anyway),
+                onPositive = { ClintExtensions.answerUnsigned(request, true) }
+            )
+        }
+    ) {
+        Column(Modifier.padding(horizontal = 8.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.colorErrorContainer)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = colors.colorError,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    request.fileName,
+                    color = colors.colorOnErrorContainer,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp)
+                )
+            }
+            Text(
+                stringResource(R.string.ext_unsigned_message),
+                color = colors.onSurface,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+            )
+            Text(
+                stringResource(R.string.ext_unsigned_note),
+                color = colors.secondaryText,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+            )
+        }
+    }
+}

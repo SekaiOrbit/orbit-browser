@@ -1,0 +1,23 @@
+version: 2
+registries:
+  mozilla-maven:
+    type: maven-repository
+    url: https://maven.mozilla.org/maven2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    registries:
+      - mozilla-maven
+    schedule:
+      interval: "cron"
+      cronjob: "0 0 * * *"
+    open-pull-requests-limit: 20
+
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: "cron"
+      cronjob: "0 0 * * *"
+    open-pull-requests-limit: 20
