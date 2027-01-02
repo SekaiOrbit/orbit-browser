@@ -3,6 +3,9 @@ name: Build Orbit Browser
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -45,14 +48,23 @@ jobs:
         run: chmod +x gradlew
 
       - name: Decode Signing Keystore
+        env:
+          ORBIT_KEYSTORE_BASE64: ${{ secrets.ORBIT_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "${{ secrets.BASE_64_SIGNING_KEY }}" | tr -d '\n' | base64 -d > app/release_keystore.jks
-
-      - name: Create local.properties
-        run: printf '%s\n' "${{ secrets.LOCAL_PROPERTIES }}" > local.properties
+          set -euo pipefail
+          printf '%s' "$ORBIT_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${{ runner.temp }}/orbit.jks"
 
       - name: Build GitHub Release APKs
+        env:
+          ORBIT_KEYSTORE_PATH: ${{ runner.temp }}/orbit.jks
+          ORBIT_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_KEYSTORE_PASSWORD }}
+          ORBIT_KEY_ALIAS: ${{ secrets.ORBIT_KEY_ALIAS }}
+          ORBIT_KEY_PASSWORD: ${{ secrets.ORBIT_KEY_PASSWORD }}
         run: ./gradlew assembleGithubRelease
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/orbit.jks"
 
       - name: List generated APKs
         run: find app/build/outputs/apk/github/release -name "*.apk" | sort
@@ -60,7 +72,7 @@ jobs:
       - name: Upload Universal APK
         uses: actions/upload-artifact@v7
         with:
-          name: Clint-Universal
+          name: Orbit-Universal
           path: app/build/outputs/apk/github/release/app-github-universal-release.apk
           if-no-files-found: error
 
@@ -74,7 +86,7 @@ jobs:
       - name: Upload armeabi-v7a APK
         uses: actions/upload-artifact@v7
         with:
-          name: Clint-armeabi-v7a
+          name: Orbit-armeabi-v7a
           path: app/build/outputs/apk/github/release/app-github-armeabi-v7a-release.apk
           if-no-files-found: warn
 

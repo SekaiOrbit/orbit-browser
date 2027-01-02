@@ -63,12 +63,11 @@ jobs:
         uses: ./.github/actions/native-cache
 
       - name: Restore signing keystore
+        env:
+          ORBIT_KEYSTORE_BASE64: ${{ secrets.ORBIT_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "${{ secrets.BASE_64_SIGNING_KEY }}" | tr -d '\n' | base64 -d > app/release_keystore.jks
-
-      - name: Create local.properties
-        run: |
-          printf '%s\n' "${{ secrets.LOCAL_PROPERTIES }}" > local.properties
+          set -euo pipefail
+          printf '%s' "$ORBIT_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${{ runner.temp }}/orbit.jks"
 
       - name: Grant Gradle wrapper execute permission
         run: |
@@ -92,8 +91,17 @@ jobs:
           cp /tmp/gradle-wrapper.properties.bak gradle/wrapper/gradle-wrapper.properties
 
       - name: Build GitHub release APKs
+        env:
+          ORBIT_KEYSTORE_PATH: ${{ runner.temp }}/orbit.jks
+          ORBIT_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_KEYSTORE_PASSWORD }}
+          ORBIT_KEY_ALIAS: ${{ secrets.ORBIT_KEY_ALIAS }}
+          ORBIT_KEY_PASSWORD: ${{ secrets.ORBIT_KEY_PASSWORD }}
         run: |
           ./gradlew assembleGithubRelease
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/orbit.jks"
 
       - name: Rename APKs
         id: apks

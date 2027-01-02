@@ -1,7 +1,29 @@
+# Gradle & Kotlin
 .gradle/
 build/
+**/build/
+.kotlin/
 .cxx/
 .ccache/
+native/**/build-*/
+
+# Local config & keystores
 local.properties
 *.jks
-native/**/build-*/
+*.keystore
+*.pem
+*.p12
+google-services.json
+
+# Build outputs
+*.apk
+*.aab
+output-metadata.json
+
+# IDE & OS
+.idea/
+*.iml
+*.log
+*.hprof
+captures/
+.DS_Store
