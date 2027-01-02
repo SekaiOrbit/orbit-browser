@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+      - beta
+  pull_request:
+    branches:
+      - main
+      - beta
   workflow_dispatch:
 
 permissions:
@@ -51,6 +56,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Decode Signing Keystore
+        if: github.event_name != 'pull_request'
         env:
           ORBIT_KEYSTORE_BASE64: ${{ secrets.ORBIT_KEYSTORE_BASE64 }}
         run: |
@@ -59,13 +65,14 @@ jobs:
 
       - name: Build Orbit Browser Release APK (arm64-v8a)
         env:
-          ORBIT_KEYSTORE_PATH: ${{ runner.temp }}/orbit.jks
+          ORBIT_KEYSTORE_PATH: ${{ github.event_name != 'pull_request' && format('{0}/orbit.jks', runner.temp) || '' }}
           ORBIT_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_KEYSTORE_PASSWORD }}
           ORBIT_KEY_ALIAS: ${{ secrets.ORBIT_KEY_ALIAS }}
           ORBIT_KEY_PASSWORD: ${{ secrets.ORBIT_KEY_PASSWORD }}
         run: ./gradlew assembleGithubRelease -PonlyAbi=arm64-v8a -PskipMinify -x lintVitalGithubRelease
 
       - name: Verify release APK signing certificate
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
