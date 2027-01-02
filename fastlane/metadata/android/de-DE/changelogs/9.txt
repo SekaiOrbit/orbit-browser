@@ -2,6 +2,6 @@
 • Verknüpfungen mit eigenen Einstellungen, Symbol-Editor und Ordnern
 • App-Symbol zur Auswahl
 • Neues Design für den Website-Blocker, jetzt mit HaGeZi-Listen
-• „Clint beenden“ im Menü
+• „Orbit beenden“ im Menü
 • Verlässlichere Restzeit bei Downloads
 • Mit Lucky abspielen

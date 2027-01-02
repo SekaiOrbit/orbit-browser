@@ -1,10 +1,10 @@
-Clint Gecko adalah browser open source berbasis Firefox dengan ADM (Advanced Download Manager) dan Media Capture bawaan. Tujuan Clint Gecko adalah menjadi browser serba bisa andalan Anda, yang tetap nyaman dipakai dan bisa diatur sesuka hati. Di setiap update, Clint Gecko makin dekat dengan tujuan itu.
+Orbit Browser adalah browser open source berbasis Firefox dengan ADM (Advanced Download Manager) dan Media Capture bawaan. Tujuan Orbit Browser adalah menjadi browser serba bisa andalan Anda, yang tetap nyaman dipakai dan bisa diatur sesuka hati. Di setiap update, Orbit Browser makin dekat dengan tujuan itu.
 
 Ekosistem Jhaiian menawarkan hingga 500 kombinasi tema, jadi Anda bisa mengatur tampilan browser sesuai selera.
 
-Privasi juga jadi prioritas. Clint Gecko diatur untuk menonaktifkan telemetri GeckoView dan Mozilla, sehingga data telemetri tidak dikirim ke Mozilla lewat layanan tersebut. Clint sendiri tidak mengumpulkan data pribadi Anda karena tidak punya backend, analitik, atau server pengumpul data. Semuanya dirancang untuk berjalan langsung di perangkat Anda.
+Privasi juga jadi prioritas. Orbit Browser diatur untuk menonaktifkan telemetri GeckoView dan Mozilla, sehingga data telemetri tidak dikirim ke Mozilla lewat layanan tersebut. Orbit sendiri tidak mengumpulkan data pribadi Anda karena tidak punya backend, analitik, atau server pengumpul data. Semuanya dirancang untuk berjalan langsung di perangkat Anda.
 
-Fork resmi dari Clint Browser (github.com/jhaiian/ClintBrowser). Kalau Anda ingin versi yang lebih ringan berbasis Android WebView, coba Clint Browser versi aslinya.
+Fork resmi dari Orbit Browser (github.com/jhaiian/ClintBrowser). Kalau Anda ingin versi yang lebih ringan berbasis Android WebView, coba Orbit Browser versi aslinya.
 
 Dibuat dan dikelola oleh @jhaiian, developer tunggal dari Filipina.
 
@@ -36,7 +36,7 @@ Dibuat dan dikelola oleh @jhaiian, developer tunggal dari Filipina.
 • Lokasi download sesuai pilihan
 
 <b>TAMPILAN DAN PENYESUAIAN</b>
-Clint Gecko dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang bisa diatur sesuka hati.
+Orbit Browser dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang bisa diatur sesuka hati.
 • 50 warna aksen
 • Tema Terang dan Gelap
 • 5 tingkat intensitas permukaan

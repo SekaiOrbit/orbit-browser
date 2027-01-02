@@ -62,7 +62,7 @@
     <string name="shortcut_icon_profile_badge_summary">Maglagay ng tuldok na kulay ng profile para madaling makilala ang mga shortcut ng parehong site sa magkaibang profile</string>
     <string name="shortcut_notification_channel_desc">Mga notification mula sa website ng shortcut na ito</string>
     <string name="shortcut_overrides_title">Sariling settings</string>
-    <string name="shortcut_overrides_summary">Gagana lang ang mga ito habang bukas ang shortcut na ito. Susundin ng iba ang settings mo sa Clint.</string>
+    <string name="shortcut_overrides_summary">Gagana lang ang mga ito habang bukas ang shortcut na ito. Susundin ng iba ang settings mo sa Orbit.</string>
     <string name="shortcut_overrides_group_display">Display</string>
     <string name="shortcut_overrides_group_behavior">Kilos</string>
     <string name="shortcut_overrides_group_privacy">Privacy at pag-block</string>
@@ -126,7 +126,7 @@
     <string name="shortcut_manager_created">Ginawa: %1$s</string>
     <string name="shortcut_manager_sort_by_created">Petsa ng paggawa</string>
     <string name="shortcut_manager_already_pinned">Nasa home screen mo na ang shortcut na ito</string>
-    <string name="share_to_web_app_label">Mga Shortcut ng Clint</string>
+    <string name="share_to_web_app_label">Mga Shortcut ng Orbit</string>
     <string name="share_to_web_app_title">Ipadala sa shortcut</string>
     <string name="share_to_web_app_copied">Nakopya ang text. I-paste ito sa %1$s.</string>
     <string name="shortcut_widget_label">Mga Shortcut</string>
@@ -235,7 +235,7 @@
     <string name="incognito_search_history_title">Ipakita ang history ng paghahanap sa Incognito Mode</string>
     <string name="incognito_search_history_summary">Isama ang naka-save mong history ng paghahanap bilang mga suggestion habang nagba-browse sa Incognito</string>
     <string name="remember_browsing_mode_title">Tandaan ang browsing mode</string>
-    <string name="remember_browsing_mode_summary">Buksan ulit ang Clint sa Incognito o normal na mode, kung alin ang huli mong ginamit</string>
+    <string name="remember_browsing_mode_summary">Buksan ulit ang Orbit sa Incognito o normal na mode, kung alin ang huli mong ginamit</string>
     <string name="incognito_notification_channel_name">Mga Incognito tab</string>
     <string name="incognito_notification_channel_desc">Lumalabas habang may bukas na Incognito tab para maisara mo lahat sa isang tap</string>
     <string name="incognito_notification_title">May bukas na Incognito tab</string>
@@ -354,7 +354,7 @@
     <string name="suggestions_api_custom_desc">Magdagdag ng sarili mong suggestions API</string>
     <string name="suggestions_api_off">Naka-off</string>
     <string name="suggestions_api_off_desc">Walang suggestion mula sa web</string>
-    <string name="suggestions_google_warning_message">Makikita ng Google ang bawat letrang tina-type mo habang naghahanap, at maiuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Clint.\n\nPara mas protektado ang privacy mo, manatili na lang sa DuckDuckGo.</string>
+    <string name="suggestions_google_warning_message">Makikita ng Google ang bawat letrang tina-type mo habang naghahanap, at maiuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Orbit.\n\nPara mas protektado ang privacy mo, manatili na lang sa DuckDuckGo.</string>
     <string name="custom_search_suggestions_api_dialog_title">Custom na Search Suggestions API</string>
     <string name="custom_search_suggestions_api_name_hint">Pangalan</string>
     <string name="custom_search_suggestions_api_name_required">Kailangan ng pangalan</string>
@@ -369,7 +369,7 @@
     <string name="js_warning_message">Maraming feature ng app ang umaasa sa JavaScript, gaya ng web notifications, desktop mode, at reader mode. Puwede ring masira o hindi maayos na lumabas ang mga website.\n\nSigurado ka bang gusto mong i-off ito?</string>
     <string name="action_turn_off_anyway">I-off pa rin</string>
     <string name="google_warning_title">Paalala sa privacy</string>
-    <string name="google_warning_message">Kokolektahin ng Google ang search data mo at iuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Clint.\n\nPara mas protektado ang privacy mo, subukan na lang ang DuckDuckGo o Brave.</string>
+    <string name="google_warning_message">Kokolektahin ng Google ang search data mo at iuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Orbit.\n\nPara mas protektado ang privacy mo, subukan na lang ang DuckDuckGo o Brave.</string>
     <string name="use_google_anyway">Gamitin pa rin ang Google</string>
     <string name="choose_another">Pumili ng iba</string>
     <string name="new_tab">Bagong Tab</string>
@@ -386,20 +386,20 @@
     <string name="about_section_license">LISENSYA</string>
     <string name="about_section_repository">SOURCE CODE</string>
     <string name="about_created_by">Ginawa ni</string>
-    <string name="about_description">Ang Clint Gecko ay isang open-source na browser na batay sa Firefox, na may built-in na ADM (Advanced Download Manager) at Media Capture. Layunin ng Clint Gecko na maging all-in-one mong browser habang nananatiling kaaya-aya gamitin at lubos na customizable. Sa bawat update, palapit nang palapit ang Clint Gecko sa layuning iyon.\n\nAng Jhaiian ecosystem ay may hanggang 500 posibleng kombinasyon ng theme para maiayon mo ang iyong karanasan sa pagba-browse sa gusto mo.\n\nPrayoridad din ang privacy. Naka-opt out ang Clint Gecko sa telemetry ng GeckoView at Mozilla, kaya walang telemetry data na naipapadala sa Mozilla sa pamamagitan ng mga serbisyong iyon. Hindi kumokolekta ng personal mong data ang Clint dahil wala itong backend, analytics, o server para sa pangongolekta ng data. Idinisenyo ang lahat para gumana mismo sa iyong device.</string>
+    <string name="about_description">Ang Orbit Browser ay isang open-source na browser na batay sa Firefox, na may built-in na ADM (Advanced Download Manager) at Media Capture. Layunin ng Orbit Browser na maging all-in-one mong browser habang nananatiling kaaya-aya gamitin at lubos na customizable. Sa bawat update, palapit nang palapit ang Orbit Browser sa layuning iyon.\n\nAng SekaiOrbit ecosystem ay may hanggang 500 posibleng kombinasyon ng theme para maiayon mo ang iyong karanasan sa pagba-browse sa gusto mo.\n\nPrayoridad din ang privacy. Naka-opt out ang Orbit Browser sa telemetry ng GeckoView at Mozilla, kaya walang telemetry data na naipapadala sa Mozilla sa pamamagitan ng mga serbisyong iyon. Hindi kumokolekta ng personal mong data ang Orbit dahil wala itong backend, analytics, o server para sa pangongolekta ng data. Idinisenyo ang lahat para gumana mismo sa iyong device.</string>
     <string name="about_version_info">Bersyon: %1$s (build %2$d)\nDevice architecture: %3$s</string>
-    <string name="about_license_text">Ang source code ng proyektong ito ay lisensyado sa ilalim ng GNU General Public License v3.0 (GPLv3).\n\nAng mga pangalang \"Clint\" at \"Clint Gecko,\" ang logo, mga screenshot, at lahat ng kaugnay na branding asset ay mga trademark o proprietary asset ng may-akda at hindi sakop ng GPL license. Kailangan ng malinaw na pahintulot mula sa may-akda para magamit ang mga asset na ito.</string>
+    <string name="about_license_text">Ang source code ng proyektong ito ay lisensyado sa ilalim ng GNU General Public License v3.0 (GPLv3).\n\nAng mga pangalang \"Orbit\" at \"Orbit Browser,\" ang logo, mga screenshot, at lahat ng kaugnay na branding asset ay mga trademark o proprietary asset ng may-akda at hindi sakop ng GPL license. Kailangan ng malinaw na pahintulot mula sa may-akda para magamit ang mga asset na ito.</string>
     <string name="about_license_link_label">Tingnan ang GPL v3.0 license \u2197</string>
     <string name="about_opensource_text">Nasa GitHub ang kumpletong source code. Welcome ang mga kontribusyon, bug report, at feature request.</string>
-    <string name="about_github_url">github.com/jhaiian/ClintGecko \u2197</string>
+    <string name="about_github_url">github.com/SekaiOrbit/orbit-browser \u2197</string>
     <string name="about_section_keep_android_open">KEEP ANDROID OPEN</string>
     <string name="about_keep_android_open_text">Ipinapatupad ng Google ang sapilitang pag-verify ng pagkakakilanlan ng mga developer, na banta sa sideloading at sa malayang app ecosystem ng Android, pati na sa mga app na tulad nito. Alamin ang higit pa at iparinig ang boses mo.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
-    <string name="support_clint_title">Suportahan ang Clint</string>
-    <string name="support_clint_summary">Tulungang manatiling libre ang Clint habambuhay. Pag-isipang mag-donate sa developer ng Clint.</string>
+    <string name="support_clint_title">Suportahan ang Orbit</string>
+    <string name="support_clint_summary">Tulungang manatiling libre ang Orbit habambuhay. Pag-isipang mag-donate sa developer ng Orbit.</string>
     <string name="support_clint_view_supporters_title">Tingnan ang mga Kasalukuyang Supporter</string>
-    <string name="support_clint_view_supporters_summary">Tingnan ang lahat ng sumusuporta sa development ng Clint</string>
-    <string name="support_clint_markdown">## Tulungan Mong Manatiling Libre ang Clint Magpakailanman 💜\n\nAng Clint ay isang independent at open-source na proyekto na ginawa ng nag-iisang developer na naniniwalang karapat-dapat ang lahat sa customizable na karanasan sa pagba-browse nang walang ads, paywall, o naka-lock na features.\n\nAng mga donasyon mo ay nakakatulong sa patuloy na development, maintenance, at mga pagpapabuti sa hinaharap. Malaking bagay ang bawat ambag, gaano man kaliit, at nakakatulong itong panatilihing sumusulong ang Clint.\n\nPalaging libre ang Clint. Salamat sa pagiging bahagi ng paglalakbay na ito. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_view_supporters_summary">Tingnan ang lahat ng sumusuporta sa development ng Orbit</string>
+    <string name="support_clint_markdown">## Tulungan Mong Manatiling Libre ang Orbit Magpakailanman 💜\n\nAng Orbit ay isang independent at open-source na proyekto na ginawa ng nag-iisang developer na naniniwalang karapat-dapat ang lahat sa customizable na karanasan sa pagba-browse nang walang ads, paywall, o naka-lock na features.\n\nAng mga donasyon mo ay nakakatulong sa patuloy na development, maintenance, at mga pagpapabuti sa hinaharap. Malaking bagay ang bawat ambag, gaano man kaliit, at nakakatulong itong panatilihing sumusulong ang Orbit.\n\nPalaging libre ang Orbit. Salamat sa pagiging bahagi ng paglalakbay na ito. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/SekaiOrbit)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/SekaiOrbit)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/SekaiOrbit)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/SekaiOrbit)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/SekaiOrbit/orbit-browser)</string>
     <string name="default_browser_title">Default na Browser</string>
     <string name="default_browser_none">Wala</string>
     <string name="look_and_feel">Hitsura</string>
@@ -518,7 +518,7 @@
     <string name="download_manager_title">Download Manager</string>
     <string name="download_manager_summary">Piliin kung aling app ang hahawak sa mga bagong download</string>
     <string name="download_manager_dialog_title">Piliin ang download manager</string>
-    <string name="download_manager_option_clint">Clint (Default)</string>
+    <string name="download_manager_option_clint">Orbit (Default)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -648,7 +648,7 @@
     <string name="download_appearance_notif_live_title">Mga live update</string>
     <string name="download_appearance_notif_live_summary">Ipakita ang mga kasalukuyang download bilang live update sa status bar, lock screen, o island</string>
     <string name="download_appearance_notif_live_blocked_title">Payagan sa mga setting ng system</string>
-    <string name="download_appearance_notif_live_blocked_summary">Hinaharang ng Android ang mga live update ng Clint. I-tap para buksan ang mga setting</string>
+    <string name="download_appearance_notif_live_blocked_summary">Hinaharang ng Android ang mga live update ng Orbit. I-tap para buksan ang mga setting</string>
     <string name="download_dialog_ui_title">UI</string>
     <string name="download_dialog_ui_standard">Standard</string>
     <string name="download_dialog_ui_standard_desc">Maluwag na layout na may mga heading ng seksyon at paglalarawan</string>
@@ -711,7 +711,7 @@
     <string name="crash_copy">Kopyahin ang crash report</string>
     <string name="crash_delete">Burahin ang report</string>
     <string name="crash_report_title">MAGSUMITE NG BUG REPORT</string>
-    <string name="crash_report_instructions">Tulungang pagandahin ang Clint sa pag-report ng mga bug sa GitHub. Walang data na awtomatikong ipinapadala \u2014 ikaw ang pipili kung ano ang ibabahagi.</string>
+    <string name="crash_report_instructions">Tulungang pagandahin ang Orbit sa pag-report ng mga bug sa GitHub. Walang data na awtomatikong ipinapadala \u2014 ikaw ang pipili kung ano ang ibabahagi.</string>
     <string name="crash_steps_title">Paano magsumite ng report</string>
     <string name="crash_step_reproduce">I-reproduce ang crash o bug</string>
     <string name="crash_step_expand">Buksan ang crash entry para i-expand ito</string>
@@ -725,16 +725,16 @@
     <string name="crash_template_copied">Nakopya ang template sa clipboard</string>
     <string name="crash_open_github">Buksan ang GitHub Issues</string>
     <string name="about_section_contact">CONTACT</string>
-    <string name="about_contact_email">jhaiian@proton.me</string>
+    <string name="about_contact_email">support@sekaiorbit.com</string>
     <string name="about_section_contributors">MGA CONTRIBUTOR</string>
     <string name="about_section_more_apps">IBA PANG APP NG DEVELOPER</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">Open-source na local music player na may synced lyrics at napapasadyang mga tema.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Video player para sa Android na gawa sa Rust, may motion interpolation.</string>
-    <string name="about_app_clint_browser">Clint Browser</string>
+    <string name="about_app_clint_browser">Orbit Browser</string>
     <string name="about_app_clint_browser_summary">Magaang browser na may ADM, ad blocking, media capture, at suporta sa maraming profile.</string>
-    <string name="about_contributors_text">Tingnan ang kumpletong listahan ng mga taong nag-contribute sa Clint.</string>
+    <string name="about_contributors_text">Tingnan ang kumpletong listahan ng mga taong nag-contribute sa Orbit.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
     <string name="about_section_libraries">MGA GINAMIT NA LIBRARY</string>
     <string name="about_library_geckoview_label">GeckoView by Mozilla</string>
@@ -773,7 +773,7 @@
     <string name="about_library_backdrop_label">Backdrop</string>
     <string name="about_library_backdrop_license">Apache License 2.0 \u2197</string>
     <string name="about_library_backdrop_usage">Gumagawa ng blur, kinang ng gilid, at refraction para sa Liquid glass na hitsura.</string>
-    <string name="about_linktree_url">jhaiian \u2197</string>
+    <string name="about_linktree_url">SekaiOrbit \u2197</string>
     <string name="open_in_app_dialog_title">Buksan sa app?</string>
     <string name="open_in_app_dialog_message">Gustong buksan ng %1$s ang %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Manatili dito</string>
@@ -981,9 +981,9 @@
     <string name="download_storage_permission_message">Kailangan ang access sa storage para i-save ang mga na-download na file sa iyong Downloads folder.</string>
     <string name="voice_search">Voice search</string>
     <string name="voice_search_permission_title">Access sa microphone</string>
-    <string name="voice_search_permission_message">Kailangan ng Clint ng access sa microphone para gamitin ang voice search.</string>
+    <string name="voice_search_permission_message">Kailangan ng Orbit ng access sa microphone para gamitin ang voice search.</string>
     <string name="local_network_permission_title">Access sa local network</string>
-    <string name="local_network_permission_message">Nasa local network mo ang %1$s. Para mabuksan ito, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
+    <string name="local_network_permission_message">Nasa local network mo ang %1$s. Para mabuksan ito, payagan ang Orbit na kumonekta sa mga kalapit na device.</string>
     <string name="local_network_permission_denied_message">Hindi mabubuksan ang mga page sa local network mo kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
     <string name="voice_search_not_available">Hindi available ang voice search sa device na ito</string>
 
@@ -995,7 +995,7 @@
     <string name="install_apk_dialog_message">Gusto mo bang i-install ang \"%1$s\"?\n\nMag-install lang ng APK mula sa mga source na pinagkakatiwalaan mo.</string>
     <string name="install_apk_dialog_confirm">I-install</string>
     <string name="install_apk_permission_title">Kailangan ng permission</string>
-    <string name="install_apk_permission_message">Para makapag-install ng APK, kailangan ng Clint ng permission na mag-install ng mga app mula sa hindi kilalang source. Dadalhin ka sa Settings para i-enable ito.</string>
+    <string name="install_apk_permission_message">Para makapag-install ng APK, kailangan ng Orbit ng permission na mag-install ng mga app mula sa hindi kilalang source. Dadalhin ka sa Settings para i-enable ito.</string>
 
     <string name="restart_required_title">Kailangan ng restart</string>
     <string name="restart_required_message">Kailangang mag-restart ang app para mailapat ang pagbabagong ito.</string>
@@ -1015,7 +1015,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s na-download</string>
     <string name="update_up_to_date_title">Updated ka na</string>
-    <string name="update_up_to_date_message">Pinakabagong bersyon na ng Clint Gecko ang gamit mo.</string>
+    <string name="update_up_to_date_message">Pinakabagong bersyon na ng Orbit Browser ang gamit mo.</string>
     <string name="update_check_failed_title">Nabigong mag-check ng update</string>
     <string name="update_check_failed_message">Hindi makakonekta sa update server. Paki-check ang koneksyon mo at subukan ulit.</string>
 
@@ -1027,7 +1027,7 @@
     <string name="download_info_with_time">%1$s  \u2022  %2$s</string>
     <string name="download_error_unknown">Hindi kilalang error</string>
     <string name="download_error_playlist_unavailable">Hindi makuha ang playlist ng video. Baka expired na ito — subukang i-detect ulit ang media.</string>
-    <string name="download_error_stream_encryption_unsupported">Gumagamit ang stream na ito ng %1$s encryption, na hindi kayang i-decrypt ng Clint.</string>
+    <string name="download_error_stream_encryption_unsupported">Gumagamit ang stream na ito ng %1$s encryption, na hindi kayang i-decrypt ng Orbit.</string>
     <string name="download_error_stream_key_unavailable">Hindi makuha ang key na kailangan para i-decrypt ang stream na ito. Baka expired na ito — subukang i-detect ulit ang media.</string>
     <string name="download_error_link_expired">Nag-expire ang download link habang naka-pause. I-restart ang download para makakuha ng bagong link.</string>
     <string name="download_error_connection_stalled">Huminto ang koneksyon: hindi na nagpapadala ng data ang server</string>
@@ -1058,7 +1058,7 @@
     <string name="download_eta_minutes">%1$dm %2$ds</string>
     <string name="download_eta_minutes_only">%1$dm</string>
     <string name="download_eta_hours">%1$dh %2$dm</string>
-    <string name="download_notification_channel_name">Mga Download ng Clint</string>
+    <string name="download_notification_channel_name">Mga Download ng Orbit</string>
     <string name="download_notification_channel_desc">Progress ng pag-download ng file</string>
     <string name="download_event_notification_channel_name">Mga Alerto sa Download</string>
     <string name="download_event_notification_channel_desc">Mga notification kapag natapos, nabigo, o nire-retry ang isang download</string>
@@ -1086,7 +1086,7 @@
     <string name="download_concurrent_segments_title">Sabay-sabay na Segments</string>
     <string name="download_concurrent_segments_desc">Pinakamataas na bilang ng video/audio segments na ida-download nang sabay-sabay kapag kumukuha ng HLS o DASH streams. Awtomatikong inaayos ito ng engine batay sa bilis, hanggang sa limitasyong ito.</string>
     <string name="download_setting_auto">Awtomatiko</string>
-    <string name="download_setting_auto_hint">I-slide hanggang dulo pakanan para sa Awtomatiko, at kusa itong aayusin ng Clint habang nagda-download.</string>
+    <string name="download_setting_auto_hint">I-slide hanggang dulo pakanan para sa Awtomatiko, at kusa itong aayusin ng Orbit habang nagda-download.</string>
     <string name="downloads_setting_auto_value">Awtomatiko · %1$s</string>
     <string name="download_section_speed_limit">SPEED LIMIT</string>
     <string name="download_speed_limit_title">Speed Limit</string>
@@ -1109,7 +1109,7 @@
     <string name="download_resumable_no">Puwedeng ituloy: Hindi</string>
 
     <string name="setup_default_browser_title">Default na Browser</string>
-    <string name="setup_default_browser_description">Gawing default browser mo ang Clint Gecko para awtomatikong dito magbukas ang mga link mula sa ibang app. Opsyonal lang ito, puwede mo itong baguhin anumang oras sa settings ng iyong device.</string>
+    <string name="setup_default_browser_description">Gawing default browser mo ang Orbit Browser para awtomatikong dito magbukas ang mga link mula sa ibang app. Opsyonal lang ito, puwede mo itong baguhin anumang oras sa settings ng iyong device.</string>
     <string name="setup_default_browser_set_button">Itakda bilang Default na Browser</string>
 
     <string name="document_viewer_error">Hindi na-load ang dokumento.\nPaki-check ang iyong koneksyon at subukan ulit.</string>
@@ -1228,7 +1228,7 @@
     <string name="accent_copper_desc">Mahinang makintab na mapula-pulang kayumangging tones sa buong UI</string>
     <string name="pref_surface_intensity_title">Surface Intensity</string>
     <string name="pref_app_icon_title">App Icon</string>
-    <string name="pref_app_icon_summary">Piliin kung ano ang itsura ng Clint sa home screen mo</string>
+    <string name="pref_app_icon_summary">Piliin kung ano ang itsura ng Orbit sa home screen mo</string>
     <string name="app_icon_dialog_note">Puwedeng abutin nang ilang segundo bago lumabas ang bagong icon sa launcher mo. May mga launcher ding nag-aalis ng lumang shortcut sa home screen, kaya baka kailangan mo itong idagdag ulit.</string>
     <string name="app_icon_classic">Classic</string>
     <string name="app_icon_daylight">Maliwanag</string>
@@ -1255,7 +1255,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">Purong itim na surface, accent color lang sa mga button at icon</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Purong puting surface, accent color lang sa mga button at icon</string>
     <string name="pref_misc_title">Miscellaneous</string>
-    <string name="pref_misc_summary">Gawing default browser ang Clint o ulitin ang setup wizard</string>
+    <string name="pref_misc_summary">Gawing default browser ang Orbit o ulitin ang setup wizard</string>
     <string name="pref_rerun_setup_title">Ulitin ang Setup Wizard</string>
     <string name="pref_rerun_setup_summary">Ulitin ang unang setup ng app</string>
     <string name="rerun_setup_confirm_title">Ulitin ang Setup Wizard?</string>
@@ -1283,8 +1283,8 @@
     <string name="setup_terms_continue">Sumang-ayon at Magpatuloy</string>
 
     <string name="setup_restore_title">I-restore mula sa Backup</string>
-    <string name="setup_restore_subtitle">May backup ka ba ng Clint Gecko? I-restore ito ngayon para maibalik ang mga setting at data mo, o laktawan para mag-set up mula sa simula.</string>
-    <string name="setup_restore_card_desc">Pumili ng .clintbackup file mula sa iyong device</string>
+    <string name="setup_restore_subtitle">May backup ka ba ng Orbit Browser? I-restore ito ngayon para maibalik ang mga setting at data mo, o laktawan para mag-set up mula sa simula.</string>
+    <string name="setup_restore_card_desc">Pumili ng .orbitbackup file mula sa iyong device</string>
     <string name="setup_restore_button">I-restore ang Backup</string>
     <string name="setup_next">Susunod</string>
     <string name="setup_skip">Laktawan</string>
@@ -1520,11 +1520,11 @@
     <string name="about_section_legal">LEGAL</string>
     <string name="about_legal_view">Tingnan</string>
     <string name="about_section_community">KOMUNIDAD</string>
-    <string name="about_community_discord_text">Sumali sa opisyal na komunidad ng Clint Gecko sa Discord at Reddit para magbahagi ng feedback, mag-report ng bug, at makipag-ugnayan sa iba pang user.</string>
+    <string name="about_community_discord_text">Sumali sa opisyal na komunidad ng Orbit Browser sa Discord at Reddit para magbahagi ng feedback, mag-report ng bug, at makipag-ugnayan sa iba pang user.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">github.com/SekaiOrbit/orbit-browser</string>
     <string name="about_contact_email_label">Email</string>
 
     <string name="exit_confirmation_title">Kumpirmasyon sa Pag-exit</string>
@@ -1545,7 +1545,7 @@
     <string name="back_return_home_title">Bumalik sa home page</string>
     <string name="back_return_home_summary">Kapag walang naunang page, bubuksan ng Back ang home page sa halip na isara ang browser</string>
     <string name="exit_dialog_title">Mag-exit?</string>
-    <string name="exit_dialog_message">Sigurado ka bang gusto mong mag-exit sa Clint?</string>
+    <string name="exit_dialog_message">Sigurado ka bang gusto mong mag-exit sa Orbit?</string>
     <string name="exit_dialog_confirm">Mag-exit</string>
 
     <string name="image_open_in_new_tab">Buksan ang larawan sa bagong tab</string>
@@ -1647,7 +1647,7 @@
     <string name="history_delete_desc">Alisin sa history</string>
     <string name="suggestion_url_desc">URL ng pahina</string>
     <string name="suggestion_section_search">Mga search suggestion</string>
-    <string name="suggestion_section_clint">Mga page ng Clint</string>
+    <string name="suggestion_section_clint">Mga page ng Orbit</string>
     <string name="history_title">History</string>
     <string name="history_summary">Tingnan at i-manage ang history ng pag-browse at paghahanap</string>
     <string name="history_empty">Wala pang history</string>
@@ -1778,7 +1778,7 @@
     <string name="site_info_popups_desc">Puwedeng magbukas ang site na ito ng mga bagong tab nang hindi nagtatanong</string>
 
     <string name="battery_opt_rationale_title">Payagan ang pag-download sa background</string>
-    <string name="battery_opt_rationale_message">Para magpatuloy ang mga download kapag lumipat ka sa ibang app, payagan ang Clint na i-ignore ang battery optimization. Kung hindi, maaaring i-pause o i-cancel ng system ang mga aktibong download habang nasa background ang app.</string>
+    <string name="battery_opt_rationale_message">Para magpatuloy ang mga download kapag lumipat ka sa ibang app, payagan ang Orbit na i-ignore ang battery optimization. Kung hindi, maaaring i-pause o i-cancel ng system ang mga aktibong download habang nasa background ang app.</string>
     <string name="download_metered_warning_title">May nakitang metered na network</string>
     <string name="download_metered_warning_message">Naka-enable ang \u201cUnmetered lang\u201d, pero nakakonekta ka sa metered na network. Gusto mo bang gamitin ang metered na network para i-download ang file na ito?</string>
     <string name="action_download_anyway">I-download pa rin</string>
@@ -1789,7 +1789,7 @@
     <string name="download_conflict_update_link">I-update ang Link</string>
     <string name="download_already_active_title">Dina-download na</string>
     <string name="download_already_active_message">Dina-download na ang \"%1$s\". I-download ulit ito bilang hiwalay na file?</string>
-    <string name="download_foreground_notification_title">Mga Download ng Clint</string>
+    <string name="download_foreground_notification_title">Mga Download ng Orbit</string>
     <string name="download_foreground_notification_text">Tumatakbo ang mga download sa background</string>
     <plurals name="download_notification_group_summary">
         <item quantity="other">%1$d download ang isinasagawa</item>
@@ -2068,9 +2068,9 @@
     <string name="restore_action_continue">Magpatuloy</string>
 
     <string name="restore_invalid_title">Hindi Wastong Backup File</string>
-    <string name="restore_invalid_message">Hindi ito wastong Clint backup file, o sira ito.</string>
+    <string name="restore_invalid_message">Hindi ito wastong Orbit backup file, o sira ito.</string>
     <string name="restore_unsupported_title">Hindi Suportadong Bersyon ng Backup</string>
-    <string name="restore_unsupported_message">Ginawa ang backup na ito gamit ang mas bagong bersyon ng Clint at hindi ito maibabalik dito.</string>
+    <string name="restore_unsupported_message">Ginawa ang backup na ito gamit ang mas bagong bersyon ng Orbit at hindi ito maibabalik dito.</string>
     <string name="restore_generic_error_title">Hindi Mabuksan ang Backup</string>
     <string name="restore_generic_error_message">May naganap na error habang binabasa ang backup file.</string>
 
@@ -2081,7 +2081,7 @@
     <string name="restore_confirm_message">Papalitan ng restore ang kasalukuyan mong data sa mga napiling kategorya. Hindi na ito mababawi.</string>
 
     <string name="restore_result_success_title">Kumpleto na ang Restore</string>
-    <string name="restore_result_success_message">Naibalik na ang data mo. Kailangang mag-restart ng Clint para mailapat ang mga pagbabago.</string>
+    <string name="restore_result_success_message">Naibalik na ang data mo. Kailangang mag-restart ng Orbit para mailapat ang mga pagbabago.</string>
     <string name="restore_result_partial_note">Hindi nakita sa backup na ito: %1$s</string>
     <string name="restore_result_error_title">Nabigo ang Restore</string>
     <string name="restore_result_error_message">May naganap na error habang ibinabalik ang iyong data.</string>
@@ -2290,7 +2290,7 @@
     <string name="open_in_app_mode_open_desc">Buksan agad ang mga link sa kanilang app nang hindi nagtatanong</string>
     <string name="open_in_app_dont_ask_again">Huwag nang itanong ulit</string>
     <string name="homepage_title">Homepage</string>
-    <string name="homepage_clint">Homepage ng Clint</string>
+    <string name="homepage_clint">Homepage ng Orbit</string>
     <string name="homepage_clint_desc">Malinis na panimulang pahina na may mga paborito at shortcut mo</string>
     <string name="homepage_search_engine">Homepage ng Search Engine</string>
     <string name="homepage_search_engine_desc">Buksan ang homepage ng napili mong search engine</string>
@@ -2314,13 +2314,13 @@
     <string name="homepage_image_full_brightness_title">Larawan sa Buong Liwanag</string>
     <string name="homepage_image_full_brightness_summary">Ipakita ang larawan mo kung ano talaga ito, nang walang pampadilim na overlay</string>
     <string name="homepage_show_favorites_title">Ipakita ang mga paborito</string>
-    <string name="homepage_show_favorites_summary">Ipakita ang mga naka-pin mong site at folder sa homepage ng Clint</string>
+    <string name="homepage_show_favorites_summary">Ipakita ang mga naka-pin mong site at folder sa homepage ng Orbit</string>
     <string name="homepage_show_quick_actions_title">Ipakita ang mga mabilisang shortcut</string>
-    <string name="homepage_show_quick_actions_summary">Ipakita ang iyong mga button ng mabilisang aksyon sa homepage ng Clint</string>
+    <string name="homepage_show_quick_actions_summary">Ipakita ang iyong mga button ng mabilisang aksyon sa homepage ng Orbit</string>
     <string name="homepage_show_recent_title">Ipakita ang kamakailang binisita</string>
-    <string name="homepage_show_recent_summary">Ipakita ang mga site na kamakailan mong binisita sa homepage ng Clint</string>
+    <string name="homepage_show_recent_summary">Ipakita ang mga site na kamakailan mong binisita sa homepage ng Orbit</string>
     <string name="homepage_center_content_title">I-center ang nilalaman</string>
-    <string name="homepage_center_content_summary">I-center nang patayo ang nilalaman ng homepage ng Clint sa screen</string>
+    <string name="homepage_center_content_summary">I-center nang patayo ang nilalaman ng homepage ng Orbit sa screen</string>
     <string name="homepage_image_error">Hindi magamit ang larawang iyon. Subukan ang iba.</string>
     <string name="homepage_section_header">Header</string>
     <string name="homepage_section_shortcuts">Mga shortcut at istilo</string>
@@ -2501,7 +2501,7 @@
     <string name="shared_compile_action_retry">Subukan ulit</string>
     <string name="ext_title">Mga Extension</string>
     <string name="ext_settings_summary">Mga add-on, pahintulot, at update</string>
-    <string name="ext_hero_tagline">Gawing sa iyo ang Clint gamit ang mga add-on mula sa Firefox community.</string>
+    <string name="ext_hero_tagline">Gawing sa iyo ang Orbit gamit ang mga add-on mula sa Firefox community.</string>
     <string name="ext_hero_summary">%1$d naka-on · %2$d naka-off</string>
     <string name="ext_get_addons">Mag-browse ng mga add-on</string>
     <string name="ext_install_file">Mula sa file</string>
@@ -2562,7 +2562,7 @@
     <string name="ext_sites_some">Magbasa at magbago ng data sa mga website na ito</string>
     <string name="ext_sites_more">+%1$d pa</string>
     <string name="ext_remove_title">Alisin ang %1$s?</string>
-    <string name="ext_remove_message">Mabubura sa Clint ang extension at ang data nito.</string>
+    <string name="ext_remove_message">Mabubura sa Orbit ang extension at ang data nito.</string>
     <string name="ext_remove_action">Alisin</string>
     <string name="ext_link_title">Mag-install mula sa link</string>
     <string name="ext_link_message">I-paste ang direktang link sa package ng extension. Mag-install lang ng mga extension mula sa mga source na pinagkakatiwalaan mo.</string>
@@ -2613,16 +2613,16 @@
     <string name="ext_toast_no_extensions">Walang extension na ia-update</string>
     <string name="ext_err_network">Nabigo ang download. Tingnan ang koneksyon mo at subukan ulit.</string>
     <string name="ext_err_corrupt">Sira ang file ng extension.</string>
-    <string name="ext_err_file">Hindi mabuksan ng Clint ang file ng extension.</string>
+    <string name="ext_err_file">Hindi mabuksan ng Orbit ang file ng extension.</string>
     <string name="ext_err_unsigned">Hindi pirmado ng Mozilla ang extension na ito kaya hindi ito mai-install.</string>
     <string name="ext_err_unsupported">Hindi ito sinusuportahang uri ng extension.</string>
     <string name="ext_err_blocked">Naka-block ang extension na ito dahil kilala itong mapanganib.</string>
-    <string name="ext_err_incompatible">Hindi compatible ang extension na ito sa bersyong ito ng Clint.</string>
+    <string name="ext_err_incompatible">Hindi compatible ang extension na ito sa bersyong ito ng Orbit.</string>
     <string name="ext_err_insecure">Sa mga secure na link (https) lang puwedeng mag-install ng extension.</string>
     <string name="ext_err_generic">Hindi ma-install ang extension.</string>
     <string name="ext_unsigned_title">I-install ang hindi beripikadong extension?</string>
     <string name="ext_unsigned_message">Hindi pa ito nire-review o pinipirmahan ng Mozilla. Puwede nitong makita o baguhin ang ginagawa mo sa mga website, kaya i-install lang kung tiwala ka sa pinanggalingan nito.</string>
-    <string name="ext_unsigned_note">Hindi kusang nag-a-update ang mga hindi beripikadong extension. Nilo-load ulit ito ng Clint tuwing magbubukas ito.</string>
+    <string name="ext_unsigned_note">Hindi kusang nag-a-update ang mga hindi beripikadong extension. Nilo-load ulit ito ng Orbit tuwing magbubukas ito.</string>
     <string name="ext_unsigned_install_anyway">I-install pa rin</string>
     <string name="ext_unsigned_failed">Hindi ma-install ang hindi beripikadong extension na ito.</string>
     <string name="ext_perm_unknown">Gamitin ang feature na “%1$s”</string>
@@ -2646,13 +2646,13 @@
     <string name="ext_perm_nativeMessaging">Makipag-usap sa ibang app sa device mo</string>
     <string name="ext_perm_notifications">Magpakita ng mga notification</string>
     <string name="ext_perm_privacy">Magpalit ng mga setting ng privacy</string>
-    <string name="ext_perm_proxy">Kontrolin kung paano kumokonekta ang Clint sa internet</string>
+    <string name="ext_perm_proxy">Kontrolin kung paano kumokonekta ang Orbit sa internet</string>
     <string name="ext_perm_scripting">Magpatakbo ng mga script sa mga website</string>
     <string name="ext_perm_search">Gumamit ng mga search engine</string>
     <string name="ext_perm_sessions">Makita ang mga kamakailang isinarang tab</string>
     <string name="ext_perm_storage">Mag-save ng sarili nitong data</string>
     <string name="ext_perm_tabs">Makita ang mga pamagat at address ng mga tab mo</string>
-    <string name="ext_perm_theme">Baguhin ang itsura ng Clint</string>
+    <string name="ext_perm_theme">Baguhin ang itsura ng Orbit</string>
     <string name="ext_perm_topSites">Makita ang mga pinakamadalas mong binibisita</string>
     <string name="ext_perm_unlimitedStorage">Mag-imbak ng maraming data</string>
     <string name="ext_perm_userScripts">Magpatakbo ng mga user script sa mga website</string>
@@ -2701,7 +2701,7 @@
     <string name="custom_themes_intro">Bumuo ng tema sa pamamagitan ng pagpili ng bawat kulay. May light at dark na palette ang bawat tema, at ang tumutugma sa tema ng app ang gagamitin.</string>
     <string name="custom_theme_create">Gumawa ng tema</string>
     <string name="custom_theme_empty_title">Wala ka pang custom na tema</string>
-    <string name="custom_theme_empty_message">Gawin ang una mong tema at ayusin ang Clint Browser ayon sa gusto mo.</string>
+    <string name="custom_theme_empty_message">Gawin ang una mong tema at ayusin ang Orbit Browser ayon sa gusto mo.</string>
     <string name="custom_theme_active">Ginagamit</string>
     <string name="custom_theme_tap_to_apply">I-tap para gamitin ang temang ito</string>
     <string name="custom_theme_edit">I-edit</string>
@@ -2811,7 +2811,7 @@
     <string name="download_update_link_dialog_audio_label">Link ng audio</string>
     <string name="download_update_link_dialog_segments_mismatch">Hindi tugma ang playlist na ito sa orihinal (%1$d segment kumpara sa %2$d)</string>
     <string name="menu_cookies_control">Kontrol ng cookie</string>
-    <string name="menu_exit">Lumabas sa Clint</string>
+    <string name="menu_exit">Lumabas sa Orbit</string>
     <string name="cookies_control_title">Kontrol ng cookie</string>
     <string name="cookies_control_cookie_count">Mga naka-save na cookie: %1$d</string>
     <string name="cookies_control_delete_cookies">Burahin ang mga cookie</string>
@@ -3043,7 +3043,7 @@
     <string name="mega_error_blocked">Hinarangan ng MEGA ang access sa link na ito</string>
     <string name="mega_error_quota">Naabot mo na ang transfer limit ng MEGA sa ngayon. Subukan ulit mamaya.</string>
     <string name="mega_error_invalid_key">Mali o kulang ang decryption key sa link na ito</string>
-    <string name="mega_error_unsupported">Hindi pa kayang i-download ng Clint ang MEGA file na ito</string>
+    <string name="mega_error_unsupported">Hindi pa kayang i-download ng Orbit ang MEGA file na ito</string>
     <string name="mega_error_busy">Abala ang MEGA ngayon. Subukan ulit maya-maya.</string>
     <string name="mega_error_generic">Hindi mabuksan ng MEGA ang link na ito (error %d)</string>
     <string name="mega_error_network">Hindi maabot ang MEGA. Tingnan ang koneksyon mo at subukan ulit.</string>
@@ -3061,7 +3061,7 @@
     </plurals>
     <string name="torrent_settings_title">Mga Torrent</string>
     <string name="torrent_settings_summary">Mga magnet link, tracker, VPN, proxy, pag-seed, at limit sa upload</string>
-    <string name="torrent_open_in_clint_title">Buksan ang mga torrent sa Clint</string>
+    <string name="torrent_open_in_clint_title">Buksan ang mga torrent sa Orbit</string>
     <string name="torrent_open_in_clint_summary">Dito i-download ang mga torrent mula sa magnet link at .torrent file sa halip na sa ibang app.</string>
     <string name="torrent_sequential_title">Sunod-sunod na pag-download</string>
     <string name="torrent_sequential_summary">I-download ang bawat file nang sunod-sunod, mula simula hanggang dulo. Posibleng mas mabagal ito.</string>
@@ -3081,7 +3081,7 @@
     <string name="torrent_feed_interval_hour">Bawat oras</string>
     <string name="torrent_feed_interval_manual">Kapag nag-refresh lang ako</string>
     <string name="torrent_feeds_empty">Wala pang RSS feed</string>
-    <string name="torrent_feeds_empty_message">Magdagdag ng feed mula sa isang torrent site para makita rito ang mga bago nitong torrent. Puwede ring i-download ng Clint ang mga iyon para sa iyo.</string>
+    <string name="torrent_feeds_empty_message">Magdagdag ng feed mula sa isang torrent site para makita rito ang mga bago nitong torrent. Puwede ring i-download ng Orbit ang mga iyon para sa iyo.</string>
     <string name="torrent_feed_add">Magdagdag ng RSS feed</string>
     <string name="torrent_feed_address">Address ng feed</string>
     <string name="torrent_feed_add_message">Kopyahin ang RSS link mula sa torrent site at i-paste dito.</string>
@@ -3098,7 +3098,7 @@
     <string name="torrent_feed_updated">Na-update %1$s</string>
     <string name="torrent_feed_no_entries">Walang torrent sa feed na ito ngayon.</string>
     <string name="torrent_feed_auto_title">Awtomatikong mag-download</string>
-    <string name="torrent_feed_auto_summary">Dina-download ng Clint ang mga bagong torrent na tugma sa mga rule mo.</string>
+    <string name="torrent_feed_auto_summary">Dina-download ng Orbit ang mga bagong torrent na tugma sa mga rule mo.</string>
     <string name="torrent_feed_auto_all">Lahat ng bagong torrent</string>
     <string name="torrent_feed_auto_new_only">Mga torrent lang na darating mula ngayon ang ida-download. I-tap ang mga mas luma para ikaw mismo ang mag-download.</string>
     <string name="torrent_feed_once_title">I-download nang isang beses ang bawat episode</string>
@@ -3111,8 +3111,8 @@
     <string name="torrent_feed_entry_waiting">Naghihintay na maidagdag</string>
     <string name="torrent_feed_entry_added">Naidagdag na</string>
     <string name="torrent_feed_entry_failed">Hindi naidagdag. I-tap para subukan ulit.</string>
-    <string name="torrent_feed_local_network_message">Nasa local network mo ang %1$s. Para ma-load ang feed na ito, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
-    <string name="torrent_feed_local_network_denied_message">Hindi makakapag-load ang Clint ng feed mula sa local network mo kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
+    <string name="torrent_feed_local_network_message">Nasa local network mo ang %1$s. Para ma-load ang feed na ito, payagan ang Orbit na kumonekta sa mga kalapit na device.</string>
+    <string name="torrent_feed_local_network_denied_message">Hindi makakapag-load ang Orbit ng feed mula sa local network mo kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
     <plurals name="torrent_feed_interval_hours">
         <item quantity="one">Bawat %1$d oras</item>
         <item quantity="other">Bawat %1$d na oras</item>
@@ -3136,8 +3136,8 @@
     <string name="torrent_watch_title">Bantayan ang isang folder</string>
     <string name="torrent_watch_summary">Awtomatikong i-download ang torrent mula sa anumang .torrent file na ilalagay mo sa folder. Hindi kasama ang mga file na naroon na.</string>
     <string name="torrent_watch_folder_title">Folder</string>
-    <string name="torrent_watch_timing">Tinitingnan agad habang bukas ang Clint, at halos kada 15 minuto kapag nakasara ito.</string>
-    <string name="torrent_watch_unavailable">Hindi mabuksan ng Clint ang folder na ito. Pindutin para piliin ulit.</string>
+    <string name="torrent_watch_timing">Tinitingnan agad habang bukas ang Orbit, at halos kada 15 minuto kapag nakasara ito.</string>
+    <string name="torrent_watch_unavailable">Hindi mabuksan ng Orbit ang folder na ito. Pindutin para piliin ulit.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Gumamit ng SOCKS5 proxy</string>
     <string name="torrent_use_proxy_summary">Pinapadaan ang mga torrent sa isang proxy server. Kapag hindi na gumana ang proxy, maghihintay ang mga torrent sa halip na gamitin ang sarili mong koneksyon.</string>
@@ -3147,24 +3147,24 @@
     <string name="torrent_proxy_host_invalid">Maglagay ng pangalan ng server o IP address na walang http://.</string>
     <string name="torrent_proxy_port">Port</string>
     <string name="torrent_proxy_message">Iwanang blangko ang username at password kung hindi kailangan ng proxy. Gumagana lang ang DHT at ilang tracker kung sinusuportahan ng proxy ang UDP.</string>
-    <string name="torrent_proxy_local_network_message">Nasa local network mo ang %1$s. Para magamit ang proxy na ito, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
-    <string name="torrent_proxy_local_network_denied_message">Hindi maaabot ng Clint ang proxy sa local network mo kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
+    <string name="torrent_proxy_local_network_message">Nasa local network mo ang %1$s. Para magamit ang proxy na ito, payagan ang Orbit na kumonekta sa mga kalapit na device.</string>
+    <string name="torrent_proxy_local_network_denied_message">Hindi maaabot ng Orbit ang proxy sa local network mo kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
     <plurals name="torrent_connection_limit_value">
         <item quantity="one">Hanggang %d koneksyon</item>
         <item quantity="other">Hanggang %d na koneksyon</item>
     </plurals>
-    <string name="torrent_local_network_message">Para makausap ang router mo at makahanap ng mga tao sa parehong Wi-Fi, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
-    <string name="torrent_local_network_denied_message">Hindi makakausap ng Clint ang router mo o makakahanap ng mga tao sa parehong Wi-Fi kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
+    <string name="torrent_local_network_message">Para makausap ang router mo at makahanap ng mga tao sa parehong Wi-Fi, payagan ang Orbit na kumonekta sa mga kalapit na device.</string>
+    <string name="torrent_local_network_denied_message">Hindi makakausap ng Orbit ang router mo o makakahanap ng mga tao sa parehong Wi-Fi kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
     <string name="torrent_section_blocking">MGA NAKA-BLOCK NA PEER</string>
     <string name="torrent_banned_title">Mga na-ban na peer</string>
-    <string name="torrent_banned_summary">Hindi kailanman kokonekta ang Clint sa mga address na idaragdag mo rito.</string>
+    <string name="torrent_banned_summary">Hindi kailanman kokonekta ang Orbit sa mga address na idaragdag mo rito.</string>
     <string name="torrent_banned_message">Maglagay ng isang address sa bawat linya. Puwede rin ang mga range gaya ng 192.0.2.0/24 o 192.0.2.1-192.0.2.50.</string>
     <string name="torrent_banned_invalid">Tingnan ang \"%1$s\". Hindi ito IP address o range ng mga address.</string>
     <string name="torrent_blocklist_title">Gumamit ng blocklist</string>
     <string name="torrent_blocklist_summary">Tinatanggihan ang mga peer na nasa listahan ang address. Mas protektado ka kung gagamit ka ng VPN o proxy.</string>
     <string name="torrent_blocklist_link_title">Link ng blocklist</string>
-    <string name="torrent_blocklist_link_summary">Dina-download ng Clint ang listahan at ina-update ito linggo-linggo.</string>
-    <string name="torrent_blocklist_link_message">Ida-download ng Clint ang listahan kapag nag-save ka. Puwede ang P2P, DAT, at CIDR na listahan, naka-zip man o hindi. Burahin ang link para alisin ang listahan.</string>
+    <string name="torrent_blocklist_link_summary">Dina-download ng Orbit ang listahan at ina-update ito linggo-linggo.</string>
+    <string name="torrent_blocklist_link_message">Ida-download ng Orbit ang listahan kapag nag-save ka. Puwede ang P2P, DAT, at CIDR na listahan, naka-zip man o hindi. Burahin ang link para alisin ang listahan.</string>
     <string name="torrent_blocklist_file_title">File ng blocklist</string>
     <string name="torrent_blocklist_file_summary">Mag-load ng P2P, DAT, o CIDR na listahang naka-save sa device mo.</string>
     <string name="torrent_blocklist_loading">Nilo-load ang blocklist…</string>
@@ -3186,7 +3186,7 @@
     </plurals>
     <string name="torrent_section_trackers">MGA TRACKER</string>
     <string name="torrent_add_trackers_title">Gumamit ng dagdag na tracker</string>
-    <string name="torrent_add_trackers_summary">Ikinokonekta ka ng mga tracker sa mga taong may parehong file. Nagdadagdag ang Clint ng iba pang tracker sa bawat torrent, maliban sa mga pribado.</string>
+    <string name="torrent_add_trackers_summary">Ikinokonekta ka ng mga tracker sa mga taong may parehong file. Nagdadagdag ang Orbit ng iba pang tracker sa bawat torrent, maliban sa mga pribado.</string>
     <string name="torrent_tracker_list_title">Mga default na tracker</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d tracker</item>
@@ -3197,7 +3197,7 @@
     <string name="torrent_load_list_title">Kumuha ng mga tracker mula sa listahan</string>
     <string name="torrent_load_list_summary">Dina-download ang listahan ng tracker mula sa isang URL isang beses sa isang araw at idinadagdag ang mga ito sa bawat torrent, kasama ng mga default. Hindi kasama ang mga pribadong torrent.</string>
     <string name="torrent_list_url_title">URL ng listahan ng tracker</string>
-    <string name="torrent_list_url_message">Ida-download ulit ng Clint ang listahan kapag nag-save ka. Burahin ang address para bumalik sa built-in na listahan.</string>
+    <string name="torrent_list_url_message">Ida-download ulit ng Orbit ang listahan kapag nag-save ka. Burahin ang address para bumalik sa built-in na listahan.</string>
     <string name="torrent_list_url_invalid">Maglagay ng address na nagsisimula sa http:// o https://.</string>
     <string name="torrent_list_loading">Dina-download ang listahan…</string>
     <string name="torrent_list_failed">Hindi na-download ang listahan. Tingnan ang address at ang koneksyon mo.</string>
@@ -3245,25 +3245,25 @@
     <string name="torrent_limit_upload_action">Limitahan ang upload</string>
     <string name="torrent_add_title">Mag-download ng torrent</string>
     <string name="torrent_add_reading">Binabasa ang torrent…</string>
-    <string name="torrent_add_loading_hint">Puwede mo na itong idagdag. Ida-download ng Clint ang lahat ng file pagdating ng listahan.</string>
+    <string name="torrent_add_loading_hint">Puwede mo na itong idagdag. Ida-download ng Orbit ang lahat ng file pagdating ng listahan.</string>
     <string name="torrent_add_vpn_hint">I-on ang VPN mo para makuha ang listahan ng mga file. VPN lang ang ginagamit ng mga torrent ngayon.</string>
-    <string name="torrent_add_move_hint">Hindi direktang makakapag-save ang Clint sa folder na ito. Sa sarili muna nitong storage ito magda-download, saka ililipat ang mga file kapag tapos na. Kailangan nito ng kaunting dagdag na espasyo, at hindi na maise-seed ang torrent pagkatapos.</string>
+    <string name="torrent_add_move_hint">Hindi direktang makakapag-save ang Orbit sa folder na ito. Sa sarili muna nitong storage ito magda-download, saka ililipat ang mga file kapag tapos na. Kailangan nito ng kaunting dagdag na espasyo, at hindi na maise-seed ang torrent pagkatapos.</string>
     <string name="torrent_add_move_hint_access">Payagan ang All Files Access sa mga setting ng Download para direktang makapag-save dito.</string>
     <string name="torrent_save_file_instead">Ang .torrent file na lang ang i-save</string>
     <string name="torrent_open_file">Magbukas ng .torrent file</string>
     <string name="torrent_already_added_title">Nasa mga download mo na</string>
     <string name="torrent_already_added_message">Dina-download o sine-seed pa ang \"%1$s\".</string>
     <string name="torrent_existing_title">Nandoon na ang mga file</string>
-    <string name="torrent_existing_message">Mayroon nang \"%1$s\" sa folder na ito. Kapag ginamit mo ang mga nandoong file, iche-check ng Clint ang mga ito at papalitan ang hindi tugma.</string>
+    <string name="torrent_existing_message">Mayroon nang \"%1$s\" sa folder na ito. Kapag ginamit mo ang mga nandoong file, iche-check ng Orbit ang mga ito at papalitan ang hindi tugma.</string>
     <string name="torrent_existing_reuse">Gamitin ang mga nandoong file</string>
     <string name="torrent_existing_second_copy">Mag-save ng pangalawang kopya</string>
     <string name="torrent_notice_title">Bago ang una mong torrent</string>
-    <string name="torrent_privacy_ip">Nakikita ng lahat ng nagshe-share ng parehong torrent at ng mga tracker nito ang IP address mo. Hindi ito itinatago ng mga setting ng privacy ng Clint o ng mga Incognito tab.</string>
+    <string name="torrent_privacy_ip">Nakikita ng lahat ng nagshe-share ng parehong torrent at ng mga tracker nito ang IP address mo. Hindi ito itinatago ng mga setting ng privacy ng Orbit o ng mga Incognito tab.</string>
     <string name="torrent_privacy_dns">May mga lookup na gumagamit ng karaniwang DNS ng phone mo, kahit naka-on ang Secure DNS.</string>
     <string name="torrent_details_action">Mga detalye ng torrent</string>
     <string name="torrent_details_files">Mga file</string>
     <string name="torrent_details_peers">Mga peer</string>
-    <string name="torrent_details_no_files">Lalabas dito ang listahan ng mga file kapag natanggap na ito ng Clint.</string>
+    <string name="torrent_details_no_files">Lalabas dito ang listahan ng mga file kapag natanggap na ito ng Orbit.</string>
     <string name="torrent_details_no_peers">Walang nakakonektang peer sa ngayon.</string>
     <string name="torrent_details_trackers">Mga tracker</string>
     <string name="torrent_details_no_trackers">Walang ginagamit na tracker sa ngayon.</string>
@@ -3303,7 +3303,7 @@
     <string name="torrent_remove_tracker">Alisin ang tracker</string>
     <string name="torrent_recheck">Puwersahang suriin ulit</string>
     <string name="torrent_recheck_title">Suriin ulit ang mga file ng torrent na ito?</string>
-    <string name="torrent_recheck_message">Ikukumpara ng Clint ang bawat file sa orihinal na torrent at ida-download ulit ang mga bahaging sira, nabago, o nawawala. Mawawala ang anumang binago mo sa mga file na ito.</string>
+    <string name="torrent_recheck_message">Ikukumpara ng Orbit ang bawat file sa orihinal na torrent at ida-download ulit ang mga bahaging sira, nabago, o nawawala. Mawawala ang anumang binago mo sa mga file na ito.</string>
     <string name="torrent_save_file">I-save ang .torrent file</string>
     <string name="torrent_share_file">Ibahagi ang .torrent file</string>
     <string name="torrent_file_saved">Na-save ang .torrent file</string>
@@ -3314,17 +3314,17 @@
     <string name="torrent_create_choose_folder">Pumili ng folder</string>
     <string name="torrent_create_reading">Binabasa ang mga file…</string>
     <string name="torrent_create_seed_summary">Mada-download lang ng iba ang mga file habang may nagse-seed nito.</string>
-    <string name="torrent_create_copy_hint">Hindi ma-seed ng Clint ang mga file na ito mula sa kinalalagyan nila, kaya magse-save muna ito ng kopya (%1$s) sa Downloads folder mo.</string>
+    <string name="torrent_create_copy_hint">Hindi ma-seed ng Orbit ang mga file na ito mula sa kinalalagyan nila, kaya magse-save muna ito ng kopya (%1$s) sa Downloads folder mo.</string>
     <string name="torrent_create_action">Gumawa</string>
     <string name="torrent_create_progress">Ginagawa ang torrent… %1$d%%</string>
-    <string name="torrent_create_background_hint">Puwede mo itong itago. Tuloy pa rin ang Clint sa background.</string>
+    <string name="torrent_create_background_hint">Puwede mo itong itago. Tuloy pa rin ang Orbit sa background.</string>
     <string name="torrent_create_hide">Itago</string>
     <string name="torrent_create_done">Handa na ang torrent mo. Ibahagi ito sa mga gusto mong makakuha ng mga file na ito.</string>
     <string name="torrent_create_done_seeding">Ituloy ang pag-seed hanggang may ibang nakakuha na ng lahat ng file.</string>
     <string name="torrent_create_copy_magnet">Kopyahin ang magnet link</string>
     <string name="torrent_create_notification_done">Handa na ang torrent. I-tap para ibahagi.</string>
     <string name="torrent_create_failed_title">Hindi magawa ang torrent</string>
-    <string name="torrent_create_error_read">Hindi mabasa ng Clint ang ilan sa mga file na ito. Tingnan kung naroon pa ang mga ito, saka subukan ulit.</string>
+    <string name="torrent_create_error_read">Hindi mabasa ng Orbit ang ilan sa mga file na ito. Tingnan kung naroon pa ang mga ito, saka subukan ulit.</string>
     <string name="torrent_create_error_empty">Walang maibabahagi rito. Pumili ng ibang file o folder.</string>
     <string name="torrent_stop_seeding">Itigil ang pag-seed</string>
     <string name="torrent_start_seeding">Simulan ang pag-seed</string>
@@ -3362,14 +3362,14 @@
         <item quantity="other">%1$d na file</item>
     </plurals>
     <string name="torrent_error_invalid_magnet">Sira o kulang ang magnet link na ito. Subukang kopyahin ulit.</string>
-    <string name="torrent_error_invalid_file">Hindi mabasa ng Clint ang .torrent file na ito. Subukang i-download ulit.</string>
+    <string name="torrent_error_invalid_file">Hindi mabasa ng Orbit ang .torrent file na ito. Subukang i-download ulit.</string>
     <string name="torrent_error_already_added">Nasa mga download mo na ang torrent na ito.</string>
-    <string name="torrent_error_storage">Hindi makapag-save ng mga file ang Clint sa folder na ito. Pumili ng ibang folder at subukan ulit.</string>
-    <string name="torrent_error_seed_files">Hindi ma-seed ng Clint ang torrent na ito dahil nailipat, nabago, o na-delete ang mga file nito.</string>
-    <string name="torrent_error_recheck_access">Hindi pinapayagan ang Clint na baguhin ang mga file ng torrent na ito, kaya hindi nito masusuri ulit ang mga ito.</string>
-    <string name="torrent_error_existing_files">Hindi pinapayagan ang Clint na baguhin ang mga file na nandoon na. Mag-save na lang ng pangalawang kopya.</string>
+    <string name="torrent_error_storage">Hindi makapag-save ng mga file ang Orbit sa folder na ito. Pumili ng ibang folder at subukan ulit.</string>
+    <string name="torrent_error_seed_files">Hindi ma-seed ng Orbit ang torrent na ito dahil nailipat, nabago, o na-delete ang mga file nito.</string>
+    <string name="torrent_error_recheck_access">Hindi pinapayagan ang Orbit na baguhin ang mga file ng torrent na ito, kaya hindi nito masusuri ulit ang mga ito.</string>
+    <string name="torrent_error_existing_files">Hindi pinapayagan ang Orbit na baguhin ang mga file na nandoon na. Mag-save na lang ng pangalawang kopya.</string>
     <string name="torrent_error_file_too_large">Hindi tumatanggap ang storage na ito ng mga file na lampas sa 4 GB. Pumili ng ibang folder at subukan ulit.</string>
-    <string name="torrent_error_engine">Hindi gumagana ang mga torrent sa device na ito dahil may kulang na bahagi ang app. I-install ulit ang Clint at subukan muli.</string>
+    <string name="torrent_error_engine">Hindi gumagana ang mga torrent sa device na ito dahil may kulang na bahagi ang app. I-install ulit ang Orbit at subukan muli.</string>
     <string name="torrent_error_android_version">Kailangan ng Android 9 o mas bago para sa mga torrent.</string>
     <string name="torrent_error_move_space">Kulang ang espasyo para i-download ang torrent na ito.\n\nKailangan: %1$s (kasama ang espasyo para sa paglipat ng pinakamalaking file)\nAvailable: %2$s</string>
     <string name="address_bar_copy_link">Kopyahin ang link ng page</string>
@@ -3431,10 +3431,10 @@
     <string name="video_player_subtitle_failed">Hindi ma-load ang subtitle na ito</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">Gamitin sa fullscreen ng website</string>
-    <string name="video_player_site_fullscreen_summary">Buksan ang video sa player ng Clint kapag pinindot mo ang sariling fullscreen button ng website. Kapag naka-off, ang player ng website ang gagamitin at bubukas lang ang player ng Clint mula sa floating na video button</string>
+    <string name="video_player_site_fullscreen_summary">Buksan ang video sa player ng Orbit kapag pinindot mo ang sariling fullscreen button ng website. Kapag naka-off, ang player ng website ang gagamitin at bubukas lang ang player ng Orbit mula sa floating na video button</string>
     <string name="video_player_floating_button_title">Floating na video button</string>
-    <string name="video_player_floating_button_summary">Magpakita ng mga button sa ibabaw ng video para buksan ito sa player ng Clint. Gagana pa rin ang fullscreen ng website kahit naka-off ito</string>
-    <string name="custom_tab_open_in_clint">Buksan sa Clint</string>
+    <string name="video_player_floating_button_summary">Magpakita ng mga button sa ibabaw ng video para buksan ito sa player ng Orbit. Gagana pa rin ang fullscreen ng website kahit naka-off ito</string>
+    <string name="custom_tab_open_in_clint">Buksan sa Orbit</string>
     <string name="menu_find_in_page">Maghanap sa pahina</string>
     <string name="menu_download_page">I-download ang pahina</string>
     <string name="download_page_pdf">PDF</string>
@@ -3528,19 +3528,19 @@
     <string name="perf_boost_stop_animated_images_summary">Ipinapakita bilang larawang hindi gumagalaw ang mga GIF at iba pang animated na larawan. Kapalit: hindi na magpe-play ang mga animated na larawan at maiikling loop</string>
     <string name="lucky_play_with">I-play sa Lucky</string>
     <string name="lucky_prompt_title">Panoorin sa Lucky</string>
-    <string name="lucky_prompt_intro">Ang Lucky ay libreng video player na gawa ng parehong developer ng Clint, kaya magkasundo talaga silang dalawa.</string>
+    <string name="lucky_prompt_intro">Ang Lucky ay libreng video player na gawa ng parehong developer ng Orbit, kaya magkasundo talaga silang dalawa.</string>
     <string name="lucky_feature_formats_title">Halos lahat ay kayang i-play</string>
     <string name="lucky_feature_formats_summary">May sarili itong engine na kayang magbukas ng HLS at DASH stream at halos lahat ng video format.</string>
     <string name="lucky_feature_picture_title">Napakagandang larawan at tunog</string>
     <string name="lucky_feature_picture_summary">Totoong HDR, makinis na galaw, at surround sound hanggang 7.1.</string>
-    <string name="lucky_feature_handoff_title">Tuloy-tuloy mula sa Clint</string>
-    <string name="lucky_feature_handoff_summary">Ipinapasa ng Clint ang link, cookies, at headers, kaya magpe-play agad ang video.</string>
+    <string name="lucky_feature_handoff_title">Tuloy-tuloy mula sa Orbit</string>
+    <string name="lucky_feature_handoff_summary">Ipinapasa ng Orbit ang link, cookies, at headers, kaya magpe-play agad ang video.</string>
     <string name="lucky_feature_free_title">Libre at open source</string>
     <string name="lucky_feature_free_summary">Walang ads, walang account, walang tracking.</string>
     <string name="lucky_prompt_get">Kunin ang Lucky</string>
     <string name="lucky_prompt_not_now">Mamaya na</string>
     <string name="lucky_update_title">I-update ang Lucky</string>
-    <string name="lucky_update_message">Hindi pa ito kayang buksan ng bersyon mo ng Lucky. Mag-update sa pinakabagong bersyon para mag-play ng video direkta mula sa Clint.</string>
+    <string name="lucky_update_message">Hindi pa ito kayang buksan ng bersyon mo ng Lucky. Mag-update sa pinakabagong bersyon para mag-play ng video direkta mula sa Orbit.</string>
     <string name="lucky_update_action">I-update ang Lucky</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3571,7 +3571,7 @@
     <string name="grabber_add_paused">Idagdag nang naka-pause</string>
     <string name="grabber_already_downloading">Dina-download na ang mga file na ito</string>
     <string name="grabber_start_title">Kunin ang mga file mula sa kahit anong page</string>
-    <string name="grabber_start_hint">Maglagay ng address ng page at hahanapin ng Clint ang mga file doon.</string>
+    <string name="grabber_start_hint">Maglagay ng address ng page at hahanapin ng Orbit ang mga file doon.</string>
     <string name="grabber_start_action">Maglagay ng address</string>
     <string name="grabber_empty_title">Walang nakitang file</string>
     <string name="grabber_empty_hint">Subukan ang mas malalim na pag-scan o i-on ang iba pang uri ng file.</string>
@@ -3769,7 +3769,7 @@
     <string name="glass_surface_settings_cards_summary">Ang mga card sa mga page ng setting tulad nito</string>
     <string name="glass_section_background">Background</string>
     <string name="glass_ambient_title">Ambient glow</string>
-    <string name="glass_ambient_summary">Malambot na kulay mula sa accent at mga button mo sa likod ng sariling mga page ng Clint, para may maipakita ang salamin. Hindi nito tinatakpan ang mga website</string>
+    <string name="glass_ambient_summary">Malambot na kulay mula sa accent at mga button mo sa likod ng sariling mga page ng Orbit, para may maipakita ang salamin. Hindi nito tinatakpan ang mga website</string>
     <string name="glass_ambient_strength_title">Lakas ng glow</string>
     <string name="glass_ambient_homepage_hint">May sariling background ang homepage mo, kaya hindi lumalabas doon ang glow.</string>
     <string name="glass_section_power">Baterya</string>

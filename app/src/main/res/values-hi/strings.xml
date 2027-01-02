@@ -62,7 +62,7 @@
     <string name="shortcut_icon_profile_badge_summary">प्रोफ़ाइल के रंग का एक बिंदु जोड़ें, ताकि अलग-अलग प्रोफ़ाइल में एक ही साइट के शॉर्टकट आसानी से पहचाने जा सकें</string>
     <string name="shortcut_notification_channel_desc">इस शॉर्टकट की वेबसाइट से आने वाली सूचनाएं</string>
     <string name="shortcut_overrides_title">अलग सेटिंग</string>
-    <string name="shortcut_overrides_summary">ये सिर्फ़ तब लागू होती हैं जब यह शॉर्टकट खुला हो। बाकी सब आपकी Clint सेटिंग के हिसाब से चलता है।</string>
+    <string name="shortcut_overrides_summary">ये सिर्फ़ तब लागू होती हैं जब यह शॉर्टकट खुला हो। बाकी सब आपकी Orbit सेटिंग के हिसाब से चलता है।</string>
     <string name="shortcut_overrides_group_display">डिस्प्ले</string>
     <string name="shortcut_overrides_group_behavior">व्यवहार</string>
     <string name="shortcut_overrides_group_privacy">निजता और ब्लॉकिंग</string>
@@ -126,7 +126,7 @@
     <string name="shortcut_manager_created">%1$s को बनाया गया</string>
     <string name="shortcut_manager_sort_by_created">बनाने की तारीख</string>
     <string name="shortcut_manager_already_pinned">यह शॉर्टकट पहले से ही आपकी होम स्क्रीन पर है</string>
-    <string name="share_to_web_app_label">Clint शॉर्टकट</string>
+    <string name="share_to_web_app_label">Orbit शॉर्टकट</string>
     <string name="share_to_web_app_title">शॉर्टकट में भेजें</string>
     <string name="share_to_web_app_copied">टेक्स्ट कॉपी हो गया। इसे %1$s में पेस्ट करें।</string>
     <string name="shortcut_widget_label">शॉर्टकट</string>
@@ -235,7 +235,7 @@
     <string name="incognito_search_history_title">गुप्त मोड में सर्च हिस्ट्री दिखाएं</string>
     <string name="incognito_search_history_summary">गुप्त मोड में ब्राउज़ करते समय सेव की गई सर्च हिस्ट्री को सुझावों में शामिल करें</string>
     <string name="remember_browsing_mode_title">ब्राउज़िंग मोड याद रखें</string>
-    <string name="remember_browsing_mode_summary">Clint को उसी मोड में दोबारा खोलें जो आपने आखिरी बार इस्तेमाल किया था, चाहे गुप्त हो या सामान्य</string>
+    <string name="remember_browsing_mode_summary">Orbit को उसी मोड में दोबारा खोलें जो आपने आखिरी बार इस्तेमाल किया था, चाहे गुप्त हो या सामान्य</string>
     <string name="incognito_notification_channel_name">गुप्त टैब</string>
     <string name="incognito_notification_channel_desc">गुप्त टैब खुले रहने पर दिखता है, ताकि आप एक टैप में सभी को बंद कर सकें</string>
     <string name="incognito_notification_title">गुप्त टैब खुले हैं</string>
@@ -354,7 +354,7 @@
     <string name="suggestions_api_custom_desc">अपना सुझाव API जोड़ें</string>
     <string name="suggestions_api_off">बंद</string>
     <string name="suggestions_api_off_desc">वेब से कोई सुझाव नहीं</string>
-    <string name="suggestions_google_warning_message">सर्च करते समय आप जो भी अक्षर टाइप करेंगे, वह Google को भेजा जाएगा और आपके खाते या IP पते से जोड़ा जाएगा. Clint इसे रोक नहीं सकता.\n\nबेहतर निजता के लिए DuckDuckGo ही इस्तेमाल करते रहें.</string>
+    <string name="suggestions_google_warning_message">सर्च करते समय आप जो भी अक्षर टाइप करेंगे, वह Google को भेजा जाएगा और आपके खाते या IP पते से जोड़ा जाएगा. Orbit इसे रोक नहीं सकता.\n\nबेहतर निजता के लिए DuckDuckGo ही इस्तेमाल करते रहें.</string>
     <string name="custom_search_suggestions_api_dialog_title">कस्टम सर्च सुझाव API</string>
     <string name="custom_search_suggestions_api_name_hint">नाम</string>
     <string name="custom_search_suggestions_api_name_required">नाम डालना ज़रूरी है</string>
@@ -369,7 +369,7 @@
     <string name="js_warning_message">ऐप की कई सुविधाएं JavaScript पर निर्भर हैं, जैसे वेब सूचनाएं, डेस्कटॉप मोड और रीडर मोड. वेबसाइटें भी खराब हो सकती हैं या ठीक से नहीं दिख सकतीं.\n\nक्या आप वाकई इसे बंद करना चाहते हैं?</string>
     <string name="action_turn_off_anyway">फिर भी बंद करें</string>
     <string name="google_warning_title">निजता से जुड़ी सूचना</string>
-    <string name="google_warning_message">Google आपका सर्च डेटा इकट्ठा करेगा और उसे आपके खाते या IP पते से जोड़ेगा. Clint इसे रोक नहीं सकता.\n\nबेहतर निजता के लिए DuckDuckGo या Brave इस्तेमाल करके देखें.</string>
+    <string name="google_warning_message">Google आपका सर्च डेटा इकट्ठा करेगा और उसे आपके खाते या IP पते से जोड़ेगा. Orbit इसे रोक नहीं सकता.\n\nबेहतर निजता के लिए DuckDuckGo या Brave इस्तेमाल करके देखें.</string>
     <string name="use_google_anyway">फिर भी Google इस्तेमाल करें</string>
     <string name="choose_another">कोई दूसरा चुनें</string>
     <string name="new_tab">नया टैब</string>
@@ -386,20 +386,20 @@
     <string name="about_section_license">लाइसेंस</string>
     <string name="about_section_repository">सोर्स कोड</string>
     <string name="about_created_by">बनाने वाले</string>
-    <string name="about_description">Clint Gecko एक ओपन-सोर्स ब्राउज़र है, जो Firefox पर आधारित है. इसमें ADM (Advanced Download Manager) और मीडिया कैप्चर पहले से मौजूद हैं. Clint Gecko का मकसद है आपका सबसे बेहतरीन ऑल-इन-वन ब्राउज़र बनना, जो इस्तेमाल में आसान हो और जिसे अपनी पसंद के हिसाब से पूरी तरह बदला जा सके. हर अपडेट के साथ Clint Gecko इस मकसद के और करीब पहुंच रहा है.\n\nJhaiian इकोसिस्टम में थीम के 500 तक कॉम्बिनेशन मिलते हैं, ताकि आप ब्राउज़िंग को अपनी पसंद के मुताबिक बना सकें.\n\nनिजता भी हमारी प्राथमिकता है. Clint Gecko को इस तरह सेट किया गया है कि वह GeckoView और Mozilla टेलीमेट्री से बाहर रहे, ताकि इन सेवाओं के ज़रिए कोई टेलीमेट्री डेटा Mozilla को न भेजा जाए. Clint खुद भी आपका निजी डेटा इकट्ठा नहीं करता, क्योंकि इसका कोई बैकएंड, एनालिटिक्स या डेटा इकट्ठा करने वाला सर्वर नहीं है. सब कुछ सीधे आपके डिवाइस पर काम करने के लिए बनाया गया है.</string>
+    <string name="about_description">Orbit Browser एक ओपन-सोर्स ब्राउज़र है, जो Firefox पर आधारित है. इसमें ADM (Advanced Download Manager) और मीडिया कैप्चर पहले से मौजूद हैं. Orbit Browser का मकसद है आपका सबसे बेहतरीन ऑल-इन-वन ब्राउज़र बनना, जो इस्तेमाल में आसान हो और जिसे अपनी पसंद के हिसाब से पूरी तरह बदला जा सके. हर अपडेट के साथ Orbit Browser इस मकसद के और करीब पहुंच रहा है.\n\nSekaiOrbit इकोसिस्टम में थीम के 500 तक कॉम्बिनेशन मिलते हैं, ताकि आप ब्राउज़िंग को अपनी पसंद के मुताबिक बना सकें.\n\nनिजता भी हमारी प्राथमिकता है. Orbit Browser को इस तरह सेट किया गया है कि वह GeckoView और Mozilla टेलीमेट्री से बाहर रहे, ताकि इन सेवाओं के ज़रिए कोई टेलीमेट्री डेटा Mozilla को न भेजा जाए. Orbit खुद भी आपका निजी डेटा इकट्ठा नहीं करता, क्योंकि इसका कोई बैकएंड, एनालिटिक्स या डेटा इकट्ठा करने वाला सर्वर नहीं है. सब कुछ सीधे आपके डिवाइस पर काम करने के लिए बनाया गया है.</string>
     <string name="about_version_info">वर्शन: %1$s (बिल्ड %2$d)\nडिवाइस आर्किटेक्चर: %3$s</string>
-    <string name="about_license_text">इस प्रोजेक्ट का सोर्स कोड GNU General Public License v3.0 (GPLv3) के तहत लाइसेंस किया गया है.\n\n\"Clint\" और \"Clint Gecko\" नाम, लोगो, स्क्रीनशॉट और इनसे जुड़ी सभी ब्रैंडिंग सामग्री लेखक के ट्रेडमार्क या मालिकाना संपत्ति हैं और ये GPL के तहत लाइसेंस नहीं की गई हैं. इनका इस्तेमाल करने के लिए लेखक की साफ़ अनुमति ज़रूरी है.</string>
+    <string name="about_license_text">इस प्रोजेक्ट का सोर्स कोड GNU General Public License v3.0 (GPLv3) के तहत लाइसेंस किया गया है.\n\n\"Orbit\" और \"Orbit Browser\" नाम, लोगो, स्क्रीनशॉट और इनसे जुड़ी सभी ब्रैंडिंग सामग्री लेखक के ट्रेडमार्क या मालिकाना संपत्ति हैं और ये GPL के तहत लाइसेंस नहीं की गई हैं. इनका इस्तेमाल करने के लिए लेखक की साफ़ अनुमति ज़रूरी है.</string>
     <string name="about_license_link_label">GPL v3.0 लाइसेंस देखें ↗</string>
     <string name="about_opensource_text">पूरा सोर्स कोड GitHub पर सबके लिए उपलब्ध है. योगदान, बग रिपोर्ट और नई सुविधाओं के सुझावों का स्वागत है.</string>
-    <string name="about_github_url">github.com/jhaiian/ClintGecko ↗</string>
+    <string name="about_github_url">github.com/SekaiOrbit/orbit-browser ↗</string>
     <string name="about_section_keep_android_open">Android को खुला रखें</string>
     <string name="about_keep_android_open_text">Google डेवलपर की पहचान की पुष्टि को अनिवार्य बना रहा है. इससे Android पर साइडलोडिंग और स्वतंत्र ऐप इकोसिस्टम खतरे में हैं, जिनमें इस जैसे ऐप भी शामिल हैं. ज़्यादा जानें और अपनी आवाज़ उठाएं.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org ↗</string>
-    <string name="support_clint_title">Clint की मदद करें</string>
-    <string name="support_clint_summary">Clint को हमेशा मुफ़्त रखने में मदद करें. Clint के डेवलपर को दान देने पर विचार करें.</string>
+    <string name="support_clint_title">Orbit की मदद करें</string>
+    <string name="support_clint_summary">Orbit को हमेशा मुफ़्त रखने में मदद करें. Orbit के डेवलपर को दान देने पर विचार करें.</string>
     <string name="support_clint_view_supporters_title">मौजूदा समर्थकों को देखें</string>
-    <string name="support_clint_view_supporters_summary">उन सभी लोगों को देखें जिन्होंने Clint को बनाने में मदद की है</string>
-    <string name="support_clint_markdown">## Clint को हमेशा मुफ़्त रखने में मदद करें 💜\n\nClint एक स्वतंत्र, ओपन-सोर्स प्रोजेक्ट है, जिसे एक अकेले डेवलपर ने बनाया है. उनका मानना है कि हर किसी को बिना विज्ञापनों, पेवॉल या लॉक की गई सुविधाओं के, अपनी पसंद के मुताबिक ब्राउज़िंग का अनुभव मिलना चाहिए.\n\nआपका दान ऐप को लगातार बेहतर बनाने, उसका रखरखाव करने और आगे के सुधारों में मदद करता है. हर योगदान, चाहे कितना भी छोटा हो, बहुत मायने रखता है और Clint को आगे बढ़ाने में मदद करता है.\n\nClint हमेशा मुफ़्त रहेगा. इस सफ़र का हिस्सा बनने के लिए धन्यवाद. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_view_supporters_summary">उन सभी लोगों को देखें जिन्होंने Orbit को बनाने में मदद की है</string>
+    <string name="support_clint_markdown">## Orbit को हमेशा मुफ़्त रखने में मदद करें 💜\n\nOrbit एक स्वतंत्र, ओपन-सोर्स प्रोजेक्ट है, जिसे एक अकेले डेवलपर ने बनाया है. उनका मानना है कि हर किसी को बिना विज्ञापनों, पेवॉल या लॉक की गई सुविधाओं के, अपनी पसंद के मुताबिक ब्राउज़िंग का अनुभव मिलना चाहिए.\n\nआपका दान ऐप को लगातार बेहतर बनाने, उसका रखरखाव करने और आगे के सुधारों में मदद करता है. हर योगदान, चाहे कितना भी छोटा हो, बहुत मायने रखता है और Orbit को आगे बढ़ाने में मदद करता है.\n\nOrbit हमेशा मुफ़्त रहेगा. इस सफ़र का हिस्सा बनने के लिए धन्यवाद. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/SekaiOrbit)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/SekaiOrbit)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/SekaiOrbit)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/SekaiOrbit)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/SekaiOrbit/orbit-browser)</string>
     <string name="default_browser_title">डिफ़ॉल्ट ब्राउज़र</string>
     <string name="default_browser_none">कोई नहीं</string>
     <string name="look_and_feel">रंग-रूप और अनुभव</string>
@@ -518,7 +518,7 @@
     <string name="download_manager_title">डाउनलोड मैनेजर</string>
     <string name="download_manager_summary">चुनें कि नए डाउनलोड कौनसा ऐप संभालेगा</string>
     <string name="download_manager_dialog_title">डाउनलोड मैनेजर चुनें</string>
-    <string name="download_manager_option_clint">Clint (डिफ़ॉल्ट)</string>
+    <string name="download_manager_option_clint">Orbit (डिफ़ॉल्ट)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -648,7 +648,7 @@
     <string name="download_appearance_notif_live_title">लाइव अपडेट</string>
     <string name="download_appearance_notif_live_summary">चल रहे डाउनलोड को स्टेटस बार, लॉक स्क्रीन या आइलैंड पर लाइव अपडेट के रूप में दिखाएं</string>
     <string name="download_appearance_notif_live_blocked_title">सिस्टम सेटिंग में अनुमति दें</string>
-    <string name="download_appearance_notif_live_blocked_summary">Android ने Clint के लाइव अपडेट रोक रखे हैं। सेटिंग खोलने के लिए टैप करें</string>
+    <string name="download_appearance_notif_live_blocked_summary">Android ने Orbit के लाइव अपडेट रोक रखे हैं। सेटिंग खोलने के लिए टैप करें</string>
     <string name="download_dialog_ui_title">UI</string>
     <string name="download_dialog_ui_standard">सामान्य</string>
     <string name="download_dialog_ui_standard_desc">खुला-खुला लेआउट, जिसमें सेक्शन के शीर्षक और जानकारी दिखती है</string>
@@ -711,7 +711,7 @@
     <string name="crash_copy">क्रैश रिपोर्ट कॉपी करें</string>
     <string name="crash_delete">रिपोर्ट मिटाएं</string>
     <string name="crash_report_title">बग रिपोर्ट करें</string>
-    <string name="crash_report_instructions">GitHub पर बग की रिपोर्ट करके Clint को बेहतर बनाने में मदद करें. कोई भी डेटा अपने-आप नहीं भेजा जाता — आप खुद तय करते हैं कि क्या शेयर करना है.</string>
+    <string name="crash_report_instructions">GitHub पर बग की रिपोर्ट करके Orbit को बेहतर बनाने में मदद करें. कोई भी डेटा अपने-आप नहीं भेजा जाता — आप खुद तय करते हैं कि क्या शेयर करना है.</string>
     <string name="crash_steps_title">रिपोर्ट कैसे करें</string>
     <string name="crash_step_reproduce">क्रैश या बग को फिर से होने दें</string>
     <string name="crash_step_expand">क्रैश एंट्री पर टैप करके उसे खोलें</string>
@@ -725,16 +725,16 @@
     <string name="crash_template_copied">टेम्प्लेट क्लिपबोर्ड पर कॉपी हो गया</string>
     <string name="crash_open_github">GitHub Issues खोलें</string>
     <string name="about_section_contact">संपर्क</string>
-    <string name="about_contact_email">jhaiian@proton.me</string>
+    <string name="about_contact_email">support@sekaiorbit.com</string>
     <string name="about_section_contributors">योगदान देने वाले</string>
     <string name="about_section_more_apps">डेवलपर के और ऐप्स</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">ओपन-सोर्स लोकल म्यूज़िक प्लेयर, जिसमें सिंक्ड लिरिक्स और मनचाहे थीम की सुविधा है.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Rust में बना Android वीडियो प्लेयर, जिसमें मोशन इंटरपोलेशन की सुविधा है.</string>
-    <string name="about_app_clint_browser">Clint Browser</string>
+    <string name="about_app_clint_browser">Orbit Browser</string>
     <string name="about_app_clint_browser_summary">हल्का ब्राउज़र, जिसमें ADM, विज्ञापन ब्लॉकिंग, मीडिया कैप्चर और कई प्रोफ़ाइल का सपोर्ट है.</string>
-    <string name="about_contributors_text">Clint में योगदान देने वाले सभी लोगों की पूरी सूची देखें.</string>
+    <string name="about_contributors_text">Orbit में योगदान देने वाले सभी लोगों की पूरी सूची देखें.</string>
     <string name="about_contributors_link">Contributors.md ↗</string>
     <string name="about_section_libraries">इस्तेमाल की गई लाइब्रेरी</string>
     <string name="about_library_geckoview_label">Mozilla की GeckoView</string>
@@ -773,7 +773,7 @@
     <string name="about_library_backdrop_label">Backdrop</string>
     <string name="about_library_backdrop_license">Apache License 2.0 ↗</string>
     <string name="about_library_backdrop_usage">लिक्विड ग्लास लुक का ब्लर, किनारों की चमक और अपवर्तन बनाती है.</string>
-    <string name="about_linktree_url">jhaiian ↗</string>
+    <string name="about_linktree_url">SekaiOrbit ↗</string>
     <string name="open_in_app_dialog_title">ऐप में खोलना है?</string>
     <string name="open_in_app_dialog_message">%1$s, %2$s खोलना चाहता है.</string>
     <string name="open_in_app_dialog_stay_here">यहीं रहें</string>
@@ -981,9 +981,9 @@
     <string name="download_storage_permission_message">डाउनलोड की गई फ़ाइलों को आपके Downloads फ़ोल्डर में सेव करने के लिए स्टोरेज का ऐक्सेस ज़रूरी है.</string>
     <string name="voice_search">बोलकर सर्च करें</string>
     <string name="voice_search_permission_title">माइक्रोफ़ोन का ऐक्सेस</string>
-    <string name="voice_search_permission_message">बोलकर सर्च करने के लिए Clint को माइक्रोफ़ोन का ऐक्सेस चाहिए.</string>
+    <string name="voice_search_permission_message">बोलकर सर्च करने के लिए Orbit को माइक्रोफ़ोन का ऐक्सेस चाहिए.</string>
     <string name="local_network_permission_title">लोकल नेटवर्क का ऐक्सेस</string>
-    <string name="local_network_permission_message">%1$s आपके लोकल नेटवर्क पर है. इसे खोलने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
+    <string name="local_network_permission_message">%1$s आपके लोकल नेटवर्क पर है. इसे खोलने के लिए, Orbit को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
     <string name="local_network_permission_denied_message">इस अनुमति के बिना आपके लोकल नेटवर्क के पेज नहीं खुल सकते. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
     <string name="voice_search_not_available">इस डिवाइस पर बोलकर सर्च करने की सुविधा उपलब्ध नहीं है</string>
 
@@ -995,7 +995,7 @@
     <string name="install_apk_dialog_message">क्या आप \"%1$s\" इंस्टॉल करना चाहते हैं?\n\nसिर्फ़ भरोसेमंद सोर्स से मिले APK ही इंस्टॉल करें.</string>
     <string name="install_apk_dialog_confirm">इंस्टॉल करें</string>
     <string name="install_apk_permission_title">अनुमति ज़रूरी है</string>
-    <string name="install_apk_permission_message">APK फ़ाइलें इंस्टॉल करने के लिए Clint को अनजान ऐप इंस्टॉल करने की अनुमति चाहिए. इसे चालू करने के लिए आपको सेटिंग में ले जाया जाएगा.</string>
+    <string name="install_apk_permission_message">APK फ़ाइलें इंस्टॉल करने के लिए Orbit को अनजान ऐप इंस्टॉल करने की अनुमति चाहिए. इसे चालू करने के लिए आपको सेटिंग में ले जाया जाएगा.</string>
 
     <string name="restart_required_title">रीस्टार्ट करना ज़रूरी है</string>
     <string name="restart_required_message">यह बदलाव लागू करने के लिए ऐप को रीस्टार्ट करना होगा.</string>
@@ -1015,7 +1015,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s डाउनलोड हुआ</string>
     <string name="update_up_to_date_title">आपका ऐप अप-टू-डेट है</string>
-    <string name="update_up_to_date_message">Clint Gecko का सबसे नया वर्शन चल रहा है.</string>
+    <string name="update_up_to_date_message">Orbit Browser का सबसे नया वर्शन चल रहा है.</string>
     <string name="update_check_failed_title">अपडेट की जांच नहीं हो सकी</string>
     <string name="update_check_failed_message">अपडेट सर्वर तक नहीं पहुंचा जा सका. अपना कनेक्शन जांचें और फिर से कोशिश करें.</string>
 
@@ -1027,7 +1027,7 @@
     <string name="download_info_with_time">%1$s  •  %2$s</string>
     <string name="download_error_unknown">अनजान गड़बड़ी</string>
     <string name="download_error_playlist_unavailable">वीडियो प्लेलिस्ट नहीं मिल सकी. हो सकता है इसकी समय-सीमा खत्म हो गई हो — मीडिया को फिर से पहचानने की कोशिश करें.</string>
-    <string name="download_error_stream_encryption_unsupported">यह स्ट्रीम %1$s एन्क्रिप्शन इस्तेमाल करती है, जिसे Clint डिक्रिप्ट नहीं कर सकता.</string>
+    <string name="download_error_stream_encryption_unsupported">यह स्ट्रीम %1$s एन्क्रिप्शन इस्तेमाल करती है, जिसे Orbit डिक्रिप्ट नहीं कर सकता.</string>
     <string name="download_error_stream_key_unavailable">इस स्ट्रीम को डिक्रिप्ट करने के लिए ज़रूरी की नहीं मिल सकी. हो सकता है इसकी समय-सीमा खत्म हो गई हो — मीडिया को फिर से पहचानने की कोशिश करें.</string>
     <string name="download_error_link_expired">डाउनलोड रुके रहने के दौरान लिंक की समय-सीमा खत्म हो गई. नया लिंक पाने के लिए डाउनलोड फिर से शुरू करें.</string>
     <string name="download_error_connection_stalled">कनेक्शन अटक गया: सर्वर ने डेटा भेजना बंद कर दिया</string>
@@ -1058,7 +1058,7 @@
     <string name="download_eta_minutes">%1$d मि. %2$d से.</string>
     <string name="download_eta_minutes_only">%1$d मि.</string>
     <string name="download_eta_hours">%1$d घं. %2$d मि.</string>
-    <string name="download_notification_channel_name">Clint डाउनलोड</string>
+    <string name="download_notification_channel_name">Orbit डाउनलोड</string>
     <string name="download_notification_channel_desc">फ़ाइल डाउनलोड की प्रगति</string>
     <string name="download_event_notification_channel_name">डाउनलोड अलर्ट</string>
     <string name="download_event_notification_channel_desc">पूरे हुए, न हो सके और दोबारा कोशिश वाले डाउनलोड की सूचनाएं</string>
@@ -1086,7 +1086,7 @@
     <string name="download_concurrent_segments_title">एक साथ सेगमेंट</string>
     <string name="download_concurrent_segments_desc">HLS या DASH स्ट्रीम कैप्चर करते समय एक साथ ज़्यादा से ज़्यादा कितने वीडियो/ऑडियो सेगमेंट डाउनलोड हो सकते हैं. इंजन स्पीड के हिसाब से इसे इस सीमा तक अपने-आप घटाता-बढ़ाता है.</string>
     <string name="download_setting_auto">ऑटो</string>
-    <string name="download_setting_auto_hint">ऑटो के लिए स्लाइडर को पूरा दाईं ओर खिसकाएं. इससे Clint डाउनलोड करते समय इसे खुद ही ठीक करता रहेगा.</string>
+    <string name="download_setting_auto_hint">ऑटो के लिए स्लाइडर को पूरा दाईं ओर खिसकाएं. इससे Orbit डाउनलोड करते समय इसे खुद ही ठीक करता रहेगा.</string>
     <string name="downloads_setting_auto_value">ऑटो · %1$s</string>
     <string name="download_section_speed_limit">स्पीड लिमिट</string>
     <string name="download_speed_limit_title">स्पीड लिमिट</string>
@@ -1109,7 +1109,7 @@
     <string name="download_resumable_no">फिर से शुरू: नहीं</string>
 
     <string name="setup_default_browser_title">डिफ़ॉल्ट ब्राउज़र</string>
-    <string name="setup_default_browser_description">Clint Gecko को अपना डिफ़ॉल्ट ब्राउज़र बनाएं, ताकि दूसरे ऐप के लिंक अपने-आप यहीं खुलें. यह पूरी तरह आपकी मर्ज़ी है, आप इसे कभी भी डिवाइस की सेटिंग में बदल सकते हैं.</string>
+    <string name="setup_default_browser_description">Orbit Browser को अपना डिफ़ॉल्ट ब्राउज़र बनाएं, ताकि दूसरे ऐप के लिंक अपने-आप यहीं खुलें. यह पूरी तरह आपकी मर्ज़ी है, आप इसे कभी भी डिवाइस की सेटिंग में बदल सकते हैं.</string>
     <string name="setup_default_browser_set_button">डिफ़ॉल्ट ब्राउज़र के तौर पर सेट करें</string>
 
     <string name="document_viewer_error">दस्तावेज़ लोड नहीं हो सका.\nअपना कनेक्शन जांचें और फिर से कोशिश करें.</string>
@@ -1228,7 +1228,7 @@
     <string name="accent_copper_desc">पूरे UI में धातु जैसे दबे लाल-भूरे शेड</string>
     <string name="pref_surface_intensity_title">बैकग्राउंड के रंग की गहराई</string>
     <string name="pref_app_icon_title">ऐप आइकन</string>
-    <string name="pref_app_icon_summary">चुनें कि होम स्क्रीन पर Clint कैसा दिखे</string>
+    <string name="pref_app_icon_summary">चुनें कि होम स्क्रीन पर Orbit कैसा दिखे</string>
     <string name="app_icon_dialog_note">नया आइकन दिखने में लॉन्चर को कुछ सेकंड लग सकते हैं। कुछ लॉन्चर होम स्क्रीन से पुराना शॉर्टकट भी हटा देते हैं, ऐसे में आपको उसे दोबारा जोड़ना पड़ सकता है।</string>
     <string name="app_icon_classic">क्लासिक</string>
     <string name="app_icon_daylight">दिन का उजाला</string>
@@ -1255,7 +1255,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">पूरी तरह काला बैकग्राउंड, सिर्फ़ बटन और आइकॉन एक्सेंट रंग में</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">पूरी तरह सफ़ेद बैकग्राउंड, सिर्फ़ बटन और आइकॉन एक्सेंट रंग में</string>
     <string name="pref_misc_title">अन्य</string>
-    <string name="pref_misc_summary">Clint को अपना डिफ़ॉल्ट ब्राउज़र बनाएं या सेटअप विज़र्ड फिर से चलाएं</string>
+    <string name="pref_misc_summary">Orbit को अपना डिफ़ॉल्ट ब्राउज़र बनाएं या सेटअप विज़र्ड फिर से चलाएं</string>
     <string name="pref_rerun_setup_title">सेटअप विज़र्ड फिर से चलाएं</string>
     <string name="pref_rerun_setup_summary">शुरुआती सेटअप फिर से शुरू करें</string>
     <string name="rerun_setup_confirm_title">सेटअप विज़र्ड फिर से चलाना है?</string>
@@ -1283,8 +1283,8 @@
     <string name="setup_terms_continue">सहमत हूं और जारी रखें</string>
 
     <string name="setup_restore_title">बैकअप से वापस लाएं</string>
-    <string name="setup_restore_subtitle">क्या आपके पास Clint Gecko का बैकअप है? अपनी सेटिंग और डेटा वापस पाने के लिए इसे अभी रीस्टोर करें, या नए सिरे से सेट अप करने के लिए इसे छोड़ दें.</string>
-    <string name="setup_restore_card_desc">अपने डिवाइस से कोई .clintbackup फ़ाइल चुनें</string>
+    <string name="setup_restore_subtitle">क्या आपके पास Orbit Browser का बैकअप है? अपनी सेटिंग और डेटा वापस पाने के लिए इसे अभी रीस्टोर करें, या नए सिरे से सेट अप करने के लिए इसे छोड़ दें.</string>
+    <string name="setup_restore_card_desc">अपने डिवाइस से कोई .orbitbackup फ़ाइल चुनें</string>
     <string name="setup_restore_button">बैकअप रीस्टोर करें</string>
     <string name="setup_next">आगे</string>
     <string name="setup_skip">छोड़ें</string>
@@ -1520,11 +1520,11 @@
     <string name="about_section_legal">कानूनी जानकारी</string>
     <string name="about_legal_view">देखें</string>
     <string name="about_section_community">कम्यूनिटी</string>
-    <string name="about_community_discord_text">सुझाव देने, बग की रिपोर्ट करने और दूसरे उपयोगकर्ताओं से जुड़ने के लिए Discord और Reddit पर Clint Gecko की आधिकारिक कम्यूनिटी में शामिल हों.</string>
+    <string name="about_community_discord_text">सुझाव देने, बग की रिपोर्ट करने और दूसरे उपयोगकर्ताओं से जुड़ने के लिए Discord और Reddit पर Orbit Browser की आधिकारिक कम्यूनिटी में शामिल हों.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">github.com/SekaiOrbit/orbit-browser</string>
     <string name="about_contact_email_label">ईमेल</string>
 
     <string name="exit_confirmation_title">बाहर निकलने की पुष्टि</string>
@@ -1545,7 +1545,7 @@
     <string name="back_return_home_title">बैक से होम पेज पर जाएँ</string>
     <string name="back_return_home_summary">पिछला पेज न होने पर, बैक दबाने से ब्राउज़र बंद होने के बजाय होम पेज खुलता है</string>
     <string name="exit_dialog_title">बाहर निकलना है?</string>
-    <string name="exit_dialog_message">क्या आप वाकई Clint से बाहर निकलना चाहते हैं?</string>
+    <string name="exit_dialog_message">क्या आप वाकई Orbit से बाहर निकलना चाहते हैं?</string>
     <string name="exit_dialog_confirm">बाहर निकलें</string>
 
     <string name="image_open_in_new_tab">इमेज नए टैब में खोलें</string>
@@ -1647,7 +1647,7 @@
     <string name="history_delete_desc">हिस्ट्री से हटाएं</string>
     <string name="suggestion_url_desc">पेज का यूआरएल</string>
     <string name="suggestion_section_search">सर्च सुझाव</string>
-    <string name="suggestion_section_clint">Clint के पेज</string>
+    <string name="suggestion_section_clint">Orbit के पेज</string>
     <string name="history_title">हिस्ट्री</string>
     <string name="history_summary">ब्राउज़िंग और सर्च हिस्ट्री देखें और मैनेज करें</string>
     <string name="history_empty">अभी तक कोई हिस्ट्री नहीं है</string>
@@ -1778,7 +1778,7 @@
     <string name="site_info_popups_desc">यह साइट बिना पूछे नए टैब खोल सकती है</string>
 
     <string name="battery_opt_rationale_title">बैकग्राउंड में डाउनलोड की अनुमति दें</string>
-    <string name="battery_opt_rationale_message">दूसरे ऐप पर जाने के बाद भी डाउनलोड चलते रहें, इसके लिए Clint को बैटरी ऑप्टिमाइज़ेशन से छूट दें. ऐसा न करने पर, ऐप के बैकग्राउंड में रहते समय सिस्टम चल रहे डाउनलोड को रोक या रद्द कर सकता है.</string>
+    <string name="battery_opt_rationale_message">दूसरे ऐप पर जाने के बाद भी डाउनलोड चलते रहें, इसके लिए Orbit को बैटरी ऑप्टिमाइज़ेशन से छूट दें. ऐसा न करने पर, ऐप के बैकग्राउंड में रहते समय सिस्टम चल रहे डाउनलोड को रोक या रद्द कर सकता है.</string>
     <string name="download_metered_warning_title">मीटर्ड नेटवर्क मिला</string>
     <string name="download_metered_warning_message">\"सिर्फ़ अनमीटर्ड नेटवर्क पर\" चालू है, लेकिन आप मीटर्ड नेटवर्क से जुड़े हैं. क्या आप यह फ़ाइल मीटर्ड नेटवर्क पर डाउनलोड करना चाहते हैं?</string>
     <string name="action_download_anyway">फिर भी डाउनलोड करें</string>
@@ -1789,7 +1789,7 @@
     <string name="download_conflict_update_link">लिंक अपडेट करें</string>
     <string name="download_already_active_title">पहले से डाउनलोड हो रहा है</string>
     <string name="download_already_active_message">\"%1$s\" पहले से डाउनलोड हो रहा है. क्या इसे एक अलग फ़ाइल के तौर पर फिर से डाउनलोड करना है?</string>
-    <string name="download_foreground_notification_title">Clint डाउनलोड</string>
+    <string name="download_foreground_notification_title">Orbit डाउनलोड</string>
     <string name="download_foreground_notification_text">डाउनलोड बैकग्राउंड में चल रहे हैं</string>
     <plurals name="download_notification_group_summary">
         <item quantity="one">%1$d डाउनलोड चल रहा है</item>
@@ -2059,9 +2059,9 @@
     <string name="restore_action_continue">जारी रखें</string>
 
     <string name="restore_invalid_title">अमान्य बैकअप फ़ाइल</string>
-    <string name="restore_invalid_message">यह फ़ाइल Clint का सपोर्ट किया जाने वाला बैकअप नहीं है या खराब हो गई है.</string>
+    <string name="restore_invalid_message">यह फ़ाइल Orbit का सपोर्ट किया जाने वाला बैकअप नहीं है या खराब हो गई है.</string>
     <string name="restore_unsupported_title">बैकअप का यह वर्शन काम नहीं करता</string>
-    <string name="restore_unsupported_message">यह बैकअप Clint के नए वर्शन से बनाया गया है, इसलिए इसे यहां रीस्टोर नहीं किया जा सकता.</string>
+    <string name="restore_unsupported_message">यह बैकअप Orbit के नए वर्शन से बनाया गया है, इसलिए इसे यहां रीस्टोर नहीं किया जा सकता.</string>
     <string name="restore_generic_error_title">बैकअप नहीं खुल सका</string>
     <string name="restore_generic_error_message">बैकअप फ़ाइल पढ़ते समय कुछ गड़बड़ी हो गई.</string>
 
@@ -2072,7 +2072,7 @@
     <string name="restore_confirm_message">रीस्टोर करने पर चुनी गई कैटगरी का आपका मौजूदा डेटा बदल जाएगा. इसे पहले जैसा नहीं किया जा सकेगा.</string>
 
     <string name="restore_result_success_title">रीस्टोर पूरा हुआ</string>
-    <string name="restore_result_success_message">आपका डेटा रीस्टोर हो गया है. बदलाव लागू करने के लिए Clint को रीस्टार्ट करना होगा.</string>
+    <string name="restore_result_success_message">आपका डेटा रीस्टोर हो गया है. बदलाव लागू करने के लिए Orbit को रीस्टार्ट करना होगा.</string>
     <string name="restore_result_partial_note">इस बैकअप में नहीं मिला: %1$s</string>
     <string name="restore_result_error_title">रीस्टोर नहीं हो सका</string>
     <string name="restore_result_error_message">आपका डेटा रीस्टोर करते समय कुछ गड़बड़ी हो गई.</string>
@@ -2281,7 +2281,7 @@
     <string name="open_in_app_mode_open_desc">बिना पूछे लिंक उनके ऐप में खोलें</string>
     <string name="open_in_app_dont_ask_again">मुझसे दोबारा न पूछें</string>
     <string name="homepage_title">होमपेज</string>
-    <string name="homepage_clint">Clint होमपेज</string>
+    <string name="homepage_clint">Orbit होमपेज</string>
     <string name="homepage_clint_desc">आपके पसंदीदा और शॉर्टकट वाला साफ़-सुथरा शुरुआती पेज</string>
     <string name="homepage_search_engine">सर्च इंजन का होमपेज</string>
     <string name="homepage_search_engine_desc">आपके चुने गए सर्च इंजन का होमपेज खोलें</string>
@@ -2305,13 +2305,13 @@
     <string name="homepage_image_full_brightness_title">इमेज पूरी चमक में</string>
     <string name="homepage_image_full_brightness_summary">अपनी फ़ोटो बिना धुंधली परत के, जैसी है वैसी ही दिखाएँ</string>
     <string name="homepage_show_favorites_title">पसंदीदा दिखाएं</string>
-    <string name="homepage_show_favorites_summary">Clint होमपेज पर आपकी पिन की गई साइटें और फ़ोल्डर दिखाएं</string>
+    <string name="homepage_show_favorites_summary">Orbit होमपेज पर आपकी पिन की गई साइटें और फ़ोल्डर दिखाएं</string>
     <string name="homepage_show_quick_actions_title">झटपट कार्रवाइयां दिखाएं</string>
-    <string name="homepage_show_quick_actions_summary">Clint होमपेज पर अपने क्विक एक्शन बटन दिखाएं</string>
+    <string name="homepage_show_quick_actions_summary">Orbit होमपेज पर अपने क्विक एक्शन बटन दिखाएं</string>
     <string name="homepage_show_recent_title">हाल ही में देखी गई साइटें दिखाएं</string>
-    <string name="homepage_show_recent_summary">Clint होमपेज पर हाल ही में देखी गई साइटें दिखाएं</string>
+    <string name="homepage_show_recent_summary">Orbit होमपेज पर हाल ही में देखी गई साइटें दिखाएं</string>
     <string name="homepage_center_content_title">कॉन्टेंट बीच में रखें</string>
-    <string name="homepage_center_content_summary">Clint होमपेज का कॉन्टेंट स्क्रीन पर ऊपर-नीचे से बीच में रखें</string>
+    <string name="homepage_center_content_summary">Orbit होमपेज का कॉन्टेंट स्क्रीन पर ऊपर-नीचे से बीच में रखें</string>
     <string name="homepage_image_error">यह इमेज इस्तेमाल नहीं हो सकी. कृपया कोई दूसरी इमेज चुनें.</string>
     <string name="homepage_section_header">हेडर</string>
     <string name="homepage_section_shortcuts">शॉर्टकट और स्टाइल</string>
@@ -2492,7 +2492,7 @@
     <string name="shared_compile_action_retry">फिर से कोशिश करें</string>
     <string name="ext_title">एक्सटेंशन</string>
     <string name="ext_settings_summary">ऐड-ऑन, अनुमतियां और अपडेट</string>
-    <string name="ext_hero_tagline">Firefox कम्यूनिटी के ऐड-ऑन से Clint को अपने हिसाब से बनाएं.</string>
+    <string name="ext_hero_tagline">Firefox कम्यूनिटी के ऐड-ऑन से Orbit को अपने हिसाब से बनाएं.</string>
     <string name="ext_hero_summary">%1$d चालू · %2$d बंद</string>
     <string name="ext_get_addons">ऐड-ऑन ब्राउज़ करें</string>
     <string name="ext_install_file">फ़ाइल से</string>
@@ -2553,7 +2553,7 @@
     <string name="ext_sites_some">इन वेबसाइटों का डेटा पढ़ना और बदलना</string>
     <string name="ext_sites_more">+%1$d और</string>
     <string name="ext_remove_title">%1$s हटाना है?</string>
-    <string name="ext_remove_message">एक्सटेंशन और उसका डेटा Clint से मिटा दिया जाएगा.</string>
+    <string name="ext_remove_message">एक्सटेंशन और उसका डेटा Orbit से मिटा दिया जाएगा.</string>
     <string name="ext_remove_action">हटाएं</string>
     <string name="ext_link_title">लिंक से इंस्टॉल करें</string>
     <string name="ext_link_message">एक्सटेंशन पैकेज का सीधा लिंक चिपकाएं. सिर्फ़ भरोसेमंद सोर्स से ही एक्सटेंशन इंस्टॉल करें.</string>
@@ -2604,16 +2604,16 @@
     <string name="ext_toast_no_extensions">अपडेट करने के लिए कोई एक्सटेंशन नहीं है</string>
     <string name="ext_err_network">डाउनलोड नहीं हो सका. अपना कनेक्शन जांचें और फिर से कोशिश करें.</string>
     <string name="ext_err_corrupt">एक्सटेंशन फ़ाइल खराब है.</string>
-    <string name="ext_err_file">Clint एक्सटेंशन फ़ाइल नहीं खोल सका.</string>
+    <string name="ext_err_file">Orbit एक्सटेंशन फ़ाइल नहीं खोल सका.</string>
     <string name="ext_err_unsigned">इस एक्सटेंशन पर Mozilla का हस्ताक्षर नहीं है, इसलिए इसे इंस्टॉल नहीं किया जा सकता.</string>
     <string name="ext_err_unsupported">इस तरह के एक्सटेंशन काम नहीं करते.</string>
     <string name="ext_err_blocked">यह एक्सटेंशन नुकसानदेह माना जाता है, इसलिए इसे ब्लॉक किया गया है.</string>
-    <string name="ext_err_incompatible">यह एक्सटेंशन Clint के इस वर्शन पर काम नहीं करता.</string>
+    <string name="ext_err_incompatible">यह एक्सटेंशन Orbit के इस वर्शन पर काम नहीं करता.</string>
     <string name="ext_err_insecure">एक्सटेंशन सिर्फ़ सुरक्षित (https) लिंक से ही इंस्टॉल किए जा सकते हैं.</string>
     <string name="ext_err_generic">एक्सटेंशन इंस्टॉल नहीं हो सका.</string>
     <string name="ext_unsigned_title">बिना सत्यापन वाला एक्सटेंशन इंस्टॉल करें?</string>
     <string name="ext_unsigned_message">Mozilla ने इस एक्सटेंशन की जाँच नहीं की है और न ही इस पर हस्ताक्षर किए हैं. यह वेबसाइटों पर आपकी गतिविधि देख या बदल सकता है, इसलिए इसे तभी इंस्टॉल करें जब आपको इसके स्रोत पर भरोसा हो.</string>
-    <string name="ext_unsigned_note">बिना सत्यापन वाले एक्सटेंशन अपने-आप अपडेट नहीं होते. Clint हर बार शुरू होने पर इन्हें फिर से लोड करता है.</string>
+    <string name="ext_unsigned_note">बिना सत्यापन वाले एक्सटेंशन अपने-आप अपडेट नहीं होते. Orbit हर बार शुरू होने पर इन्हें फिर से लोड करता है.</string>
     <string name="ext_unsigned_install_anyway">फिर भी इंस्टॉल करें</string>
     <string name="ext_unsigned_failed">यह बिना सत्यापन वाला एक्सटेंशन इंस्टॉल नहीं हो सका.</string>
     <string name="ext_perm_unknown">“%1$s” सुविधा इस्तेमाल करना</string>
@@ -2637,13 +2637,13 @@
     <string name="ext_perm_nativeMessaging">आपके डिवाइस के दूसरे ऐप से बात करना</string>
     <string name="ext_perm_notifications">सूचनाएं दिखाना</string>
     <string name="ext_perm_privacy">निजता सेटिंग बदलना</string>
-    <string name="ext_perm_proxy">Clint के इंटरनेट से कनेक्ट होने का तरीका कंट्रोल करना</string>
+    <string name="ext_perm_proxy">Orbit के इंटरनेट से कनेक्ट होने का तरीका कंट्रोल करना</string>
     <string name="ext_perm_scripting">वेबसाइटों पर स्क्रिप्ट चलाना</string>
     <string name="ext_perm_search">सर्च इंजन इस्तेमाल करना</string>
     <string name="ext_perm_sessions">हाल ही में बंद किए गए टैब देखना</string>
     <string name="ext_perm_storage">अपना डेटा सेव करना</string>
     <string name="ext_perm_tabs">आपके टैब के शीर्षक और पते देखना</string>
-    <string name="ext_perm_theme">Clint का रंग-रूप बदलना</string>
+    <string name="ext_perm_theme">Orbit का रंग-रूप बदलना</string>
     <string name="ext_perm_topSites">आपकी सबसे ज़्यादा देखी गई साइटें देखना</string>
     <string name="ext_perm_unlimitedStorage">बहुत ज़्यादा डेटा सेव करना</string>
     <string name="ext_perm_userScripts">वेबसाइटों पर यूज़र स्क्रिप्ट चलाना</string>
@@ -2692,7 +2692,7 @@
     <string name="custom_themes_intro">हर रंग खुद चुनकर अपनी थीम बनाएं. हर थीम में हल्की और गहरी, दो रंग योजनाएं होती हैं. आपकी ऐप थीम से मेल खाने वाली योजना इस्तेमाल होती है.</string>
     <string name="custom_theme_create">थीम बनाएं</string>
     <string name="custom_theme_empty_title">अभी तक कोई कस्टम थीम नहीं है</string>
-    <string name="custom_theme_empty_message">अपनी पहली थीम बनाएं और Clint Browser को ठीक वैसा बनाएं जैसा आप चाहते हैं.</string>
+    <string name="custom_theme_empty_message">अपनी पहली थीम बनाएं और Orbit Browser को ठीक वैसा बनाएं जैसा आप चाहते हैं.</string>
     <string name="custom_theme_active">इस्तेमाल में है</string>
     <string name="custom_theme_tap_to_apply">यह थीम इस्तेमाल करने के लिए टैप करें</string>
     <string name="custom_theme_edit">बदलाव करें</string>
@@ -2802,7 +2802,7 @@
     <string name="download_update_link_dialog_audio_label">ऑडियो लिंक</string>
     <string name="download_update_link_dialog_segments_mismatch">यह प्लेलिस्ट मूल प्लेलिस्ट से मेल नहीं खाती (%1$d सेगमेंट बनाम %2$d)</string>
     <string name="menu_cookies_control">कुकी कंट्रोल</string>
-    <string name="menu_exit">Clint बंद करें</string>
+    <string name="menu_exit">Orbit बंद करें</string>
     <string name="cookies_control_title">कुकी कंट्रोल</string>
     <string name="cookies_control_cookie_count">सेव की गई कुकी: %1$d</string>
     <string name="cookies_control_delete_cookies">कुकी मिटाएं</string>
@@ -3034,7 +3034,7 @@
     <string name="mega_error_blocked">MEGA ने इस लिंक का ऐक्सेस ब्लॉक कर दिया है</string>
     <string name="mega_error_quota">फ़िलहाल MEGA की ट्रांसफ़र सीमा पूरी हो गई है. बाद में फिर से कोशिश करें.</string>
     <string name="mega_error_invalid_key">इस लिंक में डिक्रिप्शन कुंजी गलत या अधूरी है</string>
-    <string name="mega_error_unsupported">Clint अभी यह MEGA फ़ाइल डाउनलोड नहीं कर सकता</string>
+    <string name="mega_error_unsupported">Orbit अभी यह MEGA फ़ाइल डाउनलोड नहीं कर सकता</string>
     <string name="mega_error_busy">MEGA अभी व्यस्त है. थोड़ी देर बाद फिर से कोशिश करें.</string>
     <string name="mega_error_generic">MEGA यह लिंक नहीं खोल सका (गड़बड़ी %d)</string>
     <string name="mega_error_network">MEGA से कनेक्ट नहीं हो सका. अपना इंटरनेट कनेक्शन देखें और फिर से कोशिश करें.</string>
@@ -3052,7 +3052,7 @@
     </plurals>
     <string name="torrent_settings_title">टोरेंट</string>
     <string name="torrent_settings_summary">मैग्नेट लिंक, ट्रैकर, VPN, प्रॉक्सी, सीडिंग और अपलोड लिमिट</string>
-    <string name="torrent_open_in_clint_title">टोरेंट Clint में खोलें</string>
+    <string name="torrent_open_in_clint_title">टोरेंट Orbit में खोलें</string>
     <string name="torrent_open_in_clint_summary">मैग्नेट लिंक और .torrent फ़ाइलों से टोरेंट किसी दूसरे ऐप के बजाय यहीं डाउनलोड करें.</string>
     <string name="torrent_sequential_title">क्रम से डाउनलोड करें</string>
     <string name="torrent_sequential_summary">हर फ़ाइल शुरू से आखिर तक क्रम से डाउनलोड करें. इसमें ज़्यादा समय लग सकता है.</string>
@@ -3072,7 +3072,7 @@
     <string name="torrent_feed_interval_hour">हर घंटे</string>
     <string name="torrent_feed_interval_manual">सिर्फ़ मेरे रीफ़्रेश करने पर</string>
     <string name="torrent_feeds_empty">अभी कोई RSS फ़ीड नहीं है</string>
-    <string name="torrent_feeds_empty_message">किसी टोरेंट साइट की फ़ीड जोड़ें और उसके नए टोरेंट यहां देखें. Clint उन्हें आपके लिए डाउनलोड भी कर सकता है.</string>
+    <string name="torrent_feeds_empty_message">किसी टोरेंट साइट की फ़ीड जोड़ें और उसके नए टोरेंट यहां देखें. Orbit उन्हें आपके लिए डाउनलोड भी कर सकता है.</string>
     <string name="torrent_feed_add">RSS फ़ीड जोड़ें</string>
     <string name="torrent_feed_address">फ़ीड का पता</string>
     <string name="torrent_feed_add_message">टोरेंट साइट से RSS लिंक कॉपी करके यहां पेस्ट करें.</string>
@@ -3089,7 +3089,7 @@
     <string name="torrent_feed_updated">अपडेट: %1$s</string>
     <string name="torrent_feed_no_entries">इस फ़ीड में अभी कोई टोरेंट नहीं है.</string>
     <string name="torrent_feed_auto_title">अपने-आप डाउनलोड करें</string>
-    <string name="torrent_feed_auto_summary">Clint आपके नियमों से मेल खाने वाले नए टोरेंट डाउनलोड करता है.</string>
+    <string name="torrent_feed_auto_summary">Orbit आपके नियमों से मेल खाने वाले नए टोरेंट डाउनलोड करता है.</string>
     <string name="torrent_feed_auto_all">हर नया टोरेंट</string>
     <string name="torrent_feed_auto_new_only">सिर्फ़ अब से आने वाले टोरेंट डाउनलोड होंगे. पुराने टोरेंट खुद डाउनलोड करने के लिए उन पर टैप करें.</string>
     <string name="torrent_feed_once_title">हर एपिसोड एक ही बार डाउनलोड करें</string>
@@ -3102,8 +3102,8 @@
     <string name="torrent_feed_entry_waiting">जोड़े जाने का इंतज़ार है</string>
     <string name="torrent_feed_entry_added">जोड़ दिया गया</string>
     <string name="torrent_feed_entry_failed">जोड़ा नहीं जा सका. फिर से कोशिश करने के लिए टैप करें.</string>
-    <string name="torrent_feed_local_network_message">%1$s आपके लोकल नेटवर्क पर है. यह फ़ीड लोड करने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
-    <string name="torrent_feed_local_network_denied_message">इस अनुमति के बिना Clint आपके लोकल नेटवर्क से फ़ीड लोड नहीं कर सकता. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
+    <string name="torrent_feed_local_network_message">%1$s आपके लोकल नेटवर्क पर है. यह फ़ीड लोड करने के लिए, Orbit को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
+    <string name="torrent_feed_local_network_denied_message">इस अनुमति के बिना Orbit आपके लोकल नेटवर्क से फ़ीड लोड नहीं कर सकता. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
     <plurals name="torrent_feed_interval_hours">
         <item quantity="one">हर %1$d घंटे में</item>
         <item quantity="other">हर %1$d घंटे में</item>
@@ -3127,8 +3127,8 @@
     <string name="torrent_watch_title">फ़ोल्डर पर नज़र रखें</string>
     <string name="torrent_watch_summary">फ़ोल्डर में डाली गई हर नई .torrent फ़ाइल का टोरेंट अपने-आप डाउनलोड करें. पहले से मौजूद फ़ाइलें छोड़ दी जाती हैं.</string>
     <string name="torrent_watch_folder_title">फ़ोल्डर</string>
-    <string name="torrent_watch_timing">Clint खुला होने पर तुरंत जांच होती है और बंद होने पर करीब हर 15 मिनट में.</string>
-    <string name="torrent_watch_unavailable">Clint यह फ़ोल्डर नहीं खोल पा रहा. इसे फिर से चुनने के लिए टैप करें.</string>
+    <string name="torrent_watch_timing">Orbit खुला होने पर तुरंत जांच होती है और बंद होने पर करीब हर 15 मिनट में.</string>
+    <string name="torrent_watch_unavailable">Orbit यह फ़ोल्डर नहीं खोल पा रहा. इसे फिर से चुनने के लिए टैप करें.</string>
     <string name="torrent_section_proxy">प्रॉक्सी</string>
     <string name="torrent_use_proxy_title">SOCKS5 प्रॉक्सी इस्तेमाल करें</string>
     <string name="torrent_use_proxy_summary">टोरेंट का ट्रैफ़िक प्रॉक्सी सर्वर से होकर जाता है. प्रॉक्सी काम न करे, तो टोरेंट आपके अपने कनेक्शन पर जाने के बजाय इंतज़ार करते हैं.</string>
@@ -3138,24 +3138,24 @@
     <string name="torrent_proxy_host_invalid">http:// के बिना सर्वर का नाम या IP पता डालें.</string>
     <string name="torrent_proxy_port">पोर्ट</string>
     <string name="torrent_proxy_message">अगर प्रॉक्सी के लिए उपयोगकर्ता नाम और पासवर्ड ज़रूरी नहीं हैं, तो उन्हें खाली छोड़ें. DHT और कुछ ट्रैकर तभी काम करते हैं जब प्रॉक्सी पर UDP काम करता हो.</string>
-    <string name="torrent_proxy_local_network_message">%1$s आपके लोकल नेटवर्क पर है. यह प्रॉक्सी इस्तेमाल करने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
-    <string name="torrent_proxy_local_network_denied_message">इस अनुमति के बिना Clint आपके लोकल नेटवर्क की प्रॉक्सी से कनेक्ट नहीं हो सकता. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
+    <string name="torrent_proxy_local_network_message">%1$s आपके लोकल नेटवर्क पर है. यह प्रॉक्सी इस्तेमाल करने के लिए, Orbit को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
+    <string name="torrent_proxy_local_network_denied_message">इस अनुमति के बिना Orbit आपके लोकल नेटवर्क की प्रॉक्सी से कनेक्ट नहीं हो सकता. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
     <plurals name="torrent_connection_limit_value">
         <item quantity="one">ज़्यादा से ज़्यादा %d कनेक्शन</item>
         <item quantity="other">ज़्यादा से ज़्यादा %d कनेक्शन</item>
     </plurals>
-    <string name="torrent_local_network_message">आपके राउटर से कनेक्ट होने और उसी वाई-फ़ाई पर मौजूद लोगों को खोजने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
-    <string name="torrent_local_network_denied_message">इस अनुमति के बिना Clint न तो आपके राउटर से कनेक्ट हो सकता है और न ही उसी वाई-फ़ाई पर मौजूद लोगों को खोज सकता है. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
+    <string name="torrent_local_network_message">आपके राउटर से कनेक्ट होने और उसी वाई-फ़ाई पर मौजूद लोगों को खोजने के लिए, Orbit को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
+    <string name="torrent_local_network_denied_message">इस अनुमति के बिना Orbit न तो आपके राउटर से कनेक्ट हो सकता है और न ही उसी वाई-फ़ाई पर मौजूद लोगों को खोज सकता है. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
     <string name="torrent_section_blocking">ब्लॉक किए गए पीयर</string>
     <string name="torrent_banned_title">बैन किए गए पीयर</string>
-    <string name="torrent_banned_summary">Clint यहां जोड़े गए पतों से कभी कनेक्ट नहीं होता.</string>
+    <string name="torrent_banned_summary">Orbit यहां जोड़े गए पतों से कभी कनेक्ट नहीं होता.</string>
     <string name="torrent_banned_message">हर लाइन में एक पता डालें. 192.0.2.0/24 या 192.0.2.1-192.0.2.50 जैसी रेंज भी डाल सकते हैं.</string>
     <string name="torrent_banned_invalid">\"%1$s\" देखें. यह न तो IP पता है और न ही पतों की रेंज.</string>
     <string name="torrent_blocklist_title">ब्लॉकलिस्ट इस्तेमाल करें</string>
     <string name="torrent_blocklist_summary">जिन पीयर के पते सूची में हैं, उन्हें कनेक्ट नहीं होने देता. VPN या प्रॉक्सी से बेहतर सुरक्षा मिलती है.</string>
     <string name="torrent_blocklist_link_title">ब्लॉकलिस्ट का लिंक</string>
-    <string name="torrent_blocklist_link_summary">Clint सूची डाउनलोड करता है और हफ़्ते में एक बार अपडेट करता है.</string>
-    <string name="torrent_blocklist_link_message">सेव करने पर Clint सूची डाउनलोड करता है. P2P, DAT और CIDR सूचियां चलती हैं, चाहे ज़िप की हुई हों या नहीं. सूची हटाने के लिए लिंक मिटाएं.</string>
+    <string name="torrent_blocklist_link_summary">Orbit सूची डाउनलोड करता है और हफ़्ते में एक बार अपडेट करता है.</string>
+    <string name="torrent_blocklist_link_message">सेव करने पर Orbit सूची डाउनलोड करता है. P2P, DAT और CIDR सूचियां चलती हैं, चाहे ज़िप की हुई हों या नहीं. सूची हटाने के लिए लिंक मिटाएं.</string>
     <string name="torrent_blocklist_file_title">ब्लॉकलिस्ट की फ़ाइल</string>
     <string name="torrent_blocklist_file_summary">अपने डिवाइस पर सेव की गई P2P, DAT या CIDR सूची लोड करें.</string>
     <string name="torrent_blocklist_loading">ब्लॉकलिस्ट लोड हो रही है…</string>
@@ -3177,7 +3177,7 @@
     </plurals>
     <string name="torrent_section_trackers">ट्रैकर</string>
     <string name="torrent_add_trackers_title">अतिरिक्त ट्रैकर इस्तेमाल करें</string>
-    <string name="torrent_add_trackers_summary">ट्रैकर आपको उन लोगों से जोड़ते हैं जिनके पास वही फ़ाइलें हैं. Clint निजी टोरेंट को छोड़कर हर टोरेंट में और ट्रैकर जोड़ता है.</string>
+    <string name="torrent_add_trackers_summary">ट्रैकर आपको उन लोगों से जोड़ते हैं जिनके पास वही फ़ाइलें हैं. Orbit निजी टोरेंट को छोड़कर हर टोरेंट में और ट्रैकर जोड़ता है.</string>
     <string name="torrent_tracker_list_title">डिफ़ॉल्ट ट्रैकर</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d ट्रैकर</item>
@@ -3188,7 +3188,7 @@
     <string name="torrent_load_list_title">सूची से ट्रैकर लोड करें</string>
     <string name="torrent_load_list_summary">दिन में एक बार URL से ट्रैकर की सूची डाउनलोड करके, डिफ़ॉल्ट ट्रैकर के साथ हर टोरेंट में जोड़ता है. निजी टोरेंट में ये नहीं जोड़े जाते.</string>
     <string name="torrent_list_url_title">ट्रैकर सूची का URL</string>
-    <string name="torrent_list_url_message">सेव करने पर Clint सूची फिर से डाउनलोड करता है. पहले से मौजूद सूची वापस लाने के लिए पता मिटाएं.</string>
+    <string name="torrent_list_url_message">सेव करने पर Orbit सूची फिर से डाउनलोड करता है. पहले से मौजूद सूची वापस लाने के लिए पता मिटाएं.</string>
     <string name="torrent_list_url_invalid">ऐसा पता डालें जो http:// या https:// से शुरू हो.</string>
     <string name="torrent_list_loading">सूची डाउनलोड हो रही है…</string>
     <string name="torrent_list_failed">सूची डाउनलोड नहीं हो सकी. पता और अपना कनेक्शन देखें.</string>
@@ -3236,25 +3236,25 @@
     <string name="torrent_limit_upload_action">अपलोड स्पीड सीमित करें</string>
     <string name="torrent_add_title">टोरेंट डाउनलोड करें</string>
     <string name="torrent_add_reading">टोरेंट पढ़ा जा रहा है…</string>
-    <string name="torrent_add_loading_hint">आप इसे अभी जोड़ सकते हैं. सूची मिलते ही Clint सभी फ़ाइलें डाउनलोड कर लेगा.</string>
+    <string name="torrent_add_loading_hint">आप इसे अभी जोड़ सकते हैं. सूची मिलते ही Orbit सभी फ़ाइलें डाउनलोड कर लेगा.</string>
     <string name="torrent_add_vpn_hint">फ़ाइलों की सूची पाने के लिए अपना VPN चालू करें. अभी टोरेंट सिर्फ़ VPN कनेक्शन पर चलते हैं.</string>
-    <string name="torrent_add_move_hint">Clint इस फ़ोल्डर में सीधे सेव नहीं कर सकता. फ़ाइलें पहले उसके अपने स्टोरेज में डाउनलोड होती हैं और पूरी होने पर यहां लाई जाती हैं. इसके लिए थोड़ी ज़्यादा खाली जगह चाहिए और उसके बाद टोरेंट की सीडिंग नहीं हो सकती.</string>
+    <string name="torrent_add_move_hint">Orbit इस फ़ोल्डर में सीधे सेव नहीं कर सकता. फ़ाइलें पहले उसके अपने स्टोरेज में डाउनलोड होती हैं और पूरी होने पर यहां लाई जाती हैं. इसके लिए थोड़ी ज़्यादा खाली जगह चाहिए और उसके बाद टोरेंट की सीडिंग नहीं हो सकती.</string>
     <string name="torrent_add_move_hint_access">यहां सीधे सेव करने के लिए, डाउनलोड सेटिंग में सभी फ़ाइलों का ऐक्सेस दें.</string>
     <string name="torrent_save_file_instead">इसके बजाय .torrent फ़ाइल सेव करें</string>
     <string name="torrent_open_file">.torrent फ़ाइल खोलें</string>
     <string name="torrent_already_added_title">पहले से आपके डाउनलोड में है</string>
     <string name="torrent_already_added_message">\"%1$s\" अभी डाउनलोड या सीड हो रहा है.</string>
     <string name="torrent_existing_title">फ़ाइलें पहले से मौजूद हैं</string>
-    <string name="torrent_existing_message">\"%1$s\" इस फ़ोल्डर में पहले से मौजूद है. अगर आप मौजूदा फ़ाइलें इस्तेमाल करते हैं, तो Clint उनकी जांच करके मेल न खाने वाला हिस्सा बदल देता है.</string>
+    <string name="torrent_existing_message">\"%1$s\" इस फ़ोल्डर में पहले से मौजूद है. अगर आप मौजूदा फ़ाइलें इस्तेमाल करते हैं, तो Orbit उनकी जांच करके मेल न खाने वाला हिस्सा बदल देता है.</string>
     <string name="torrent_existing_reuse">मौजूदा फ़ाइलें इस्तेमाल करें</string>
     <string name="torrent_existing_second_copy">दूसरी कॉपी सेव करें</string>
     <string name="torrent_notice_title">आपके पहले टोरेंट से पहले</string>
-    <string name="torrent_privacy_ip">एक ही टोरेंट शेयर करने वाले सभी लोग और उसके ट्रैकर आपका IP पता देख सकते हैं. Clint की निजता सेटिंग और गुप्त टैब इसे नहीं छिपाते.</string>
+    <string name="torrent_privacy_ip">एक ही टोरेंट शेयर करने वाले सभी लोग और उसके ट्रैकर आपका IP पता देख सकते हैं. Orbit की निजता सेटिंग और गुप्त टैब इसे नहीं छिपाते.</string>
     <string name="torrent_privacy_dns">सुरक्षित DNS चालू होने पर भी, कुछ लुकअप आपके फ़ोन के सामान्य DNS से होते हैं.</string>
     <string name="torrent_details_action">टोरेंट की जानकारी</string>
     <string name="torrent_details_files">फ़ाइलें</string>
     <string name="torrent_details_peers">पीयर</string>
-    <string name="torrent_details_no_files">Clint को फ़ाइलों की सूची मिलते ही वह यहां दिखेगी.</string>
+    <string name="torrent_details_no_files">Orbit को फ़ाइलों की सूची मिलते ही वह यहां दिखेगी.</string>
     <string name="torrent_details_no_peers">अभी कोई पीयर कनेक्ट नहीं है.</string>
     <string name="torrent_details_trackers">ट्रैकर</string>
     <string name="torrent_details_no_trackers">अभी कोई ट्रैकर इस्तेमाल नहीं हो रहा है.</string>
@@ -3294,7 +3294,7 @@
     <string name="torrent_remove_tracker">ट्रैकर हटाएं</string>
     <string name="torrent_recheck">फ़ाइलें फिर से जांचें</string>
     <string name="torrent_recheck_title">इस टोरेंट की फ़ाइलें फिर से जांचें?</string>
-    <string name="torrent_recheck_message">Clint हर फ़ाइल की तुलना मूल टोरेंट से करता है और खराब, बदले गए या गायब हिस्से फिर से डाउनलोड करता है. इन फ़ाइलों में किए गए आपके बदलाव मिट जाएंगे.</string>
+    <string name="torrent_recheck_message">Orbit हर फ़ाइल की तुलना मूल टोरेंट से करता है और खराब, बदले गए या गायब हिस्से फिर से डाउनलोड करता है. इन फ़ाइलों में किए गए आपके बदलाव मिट जाएंगे.</string>
     <string name="torrent_save_file">.torrent फ़ाइल सेव करें</string>
     <string name="torrent_share_file">.torrent फ़ाइल शेयर करें</string>
     <string name="torrent_file_saved">.torrent फ़ाइल सेव हो गई</string>
@@ -3305,17 +3305,17 @@
     <string name="torrent_create_choose_folder">फ़ोल्डर चुनें</string>
     <string name="torrent_create_reading">फ़ाइलें पढ़ी जा रही हैं…</string>
     <string name="torrent_create_seed_summary">दूसरे लोग फ़ाइलें तभी डाउनलोड कर सकते हैं जब कोई उनकी सीडिंग कर रहा हो.</string>
-    <string name="torrent_create_copy_hint">Clint इन फ़ाइलों की सीडिंग इनकी मौजूदा जगह से नहीं कर सकता, इसलिए वह पहले आपके डाउनलोड फ़ोल्डर में इनकी कॉपी (%1$s) सेव करेगा.</string>
+    <string name="torrent_create_copy_hint">Orbit इन फ़ाइलों की सीडिंग इनकी मौजूदा जगह से नहीं कर सकता, इसलिए वह पहले आपके डाउनलोड फ़ोल्डर में इनकी कॉपी (%1$s) सेव करेगा.</string>
     <string name="torrent_create_action">बनाएं</string>
     <string name="torrent_create_progress">टोरेंट बन रहा है… %1$d%%</string>
-    <string name="torrent_create_background_hint">आप इसे छिपा सकते हैं. Clint बैकग्राउंड में काम करता रहेगा.</string>
+    <string name="torrent_create_background_hint">आप इसे छिपा सकते हैं. Orbit बैकग्राउंड में काम करता रहेगा.</string>
     <string name="torrent_create_hide">छिपाएं</string>
     <string name="torrent_create_done">आपका टोरेंट तैयार है. इसे उन लोगों के साथ शेयर करें जिन्हें ये फ़ाइलें भेजनी हैं.</string>
     <string name="torrent_create_done_seeding">जब तक किसी और के पास सभी फ़ाइलें न पहुंच जाएं, सीडिंग जारी रखें.</string>
     <string name="torrent_create_copy_magnet">मैग्नेट लिंक कॉपी करें</string>
     <string name="torrent_create_notification_done">टोरेंट तैयार है. शेयर करने के लिए टैप करें.</string>
     <string name="torrent_create_failed_title">टोरेंट नहीं बनाया जा सका</string>
-    <string name="torrent_create_error_read">Clint इनमें से कुछ फ़ाइलें नहीं पढ़ सकता. देखें कि वे अब भी मौजूद हैं या नहीं, फिर दोबारा कोशिश करें.</string>
+    <string name="torrent_create_error_read">Orbit इनमें से कुछ फ़ाइलें नहीं पढ़ सकता. देखें कि वे अब भी मौजूद हैं या नहीं, फिर दोबारा कोशिश करें.</string>
     <string name="torrent_create_error_empty">यहां शेयर करने के लिए कुछ नहीं है. कोई दूसरी फ़ाइल या फ़ोल्डर चुनें.</string>
     <string name="torrent_stop_seeding">सीडिंग रोकें</string>
     <string name="torrent_start_seeding">सीडिंग शुरू करें</string>
@@ -3353,14 +3353,14 @@
         <item quantity="other">%1$d फ़ाइलें</item>
     </plurals>
     <string name="torrent_error_invalid_magnet">यह मैग्नेट लिंक खराब या अधूरा है. इसे फिर से कॉपी करके देखें.</string>
-    <string name="torrent_error_invalid_file">Clint इस .torrent फ़ाइल को नहीं पढ़ सकता. इसे फिर से डाउनलोड करके देखें.</string>
+    <string name="torrent_error_invalid_file">Orbit इस .torrent फ़ाइल को नहीं पढ़ सकता. इसे फिर से डाउनलोड करके देखें.</string>
     <string name="torrent_error_already_added">यह टोरेंट पहले से आपके डाउनलोड में है.</string>
-    <string name="torrent_error_storage">Clint इस फ़ोल्डर में फ़ाइलें सेव नहीं कर सकता. कोई दूसरा फ़ोल्डर चुनें और फिर से कोशिश करें.</string>
-    <string name="torrent_error_seed_files">Clint इस टोरेंट की सीडिंग नहीं कर सकता, क्योंकि इसकी फ़ाइलें कहीं और ले जाई गई हैं, बदल गई हैं या मिटा दी गई हैं.</string>
-    <string name="torrent_error_recheck_access">Clint को इस टोरेंट की फ़ाइलें बदलने की अनुमति नहीं है, इसलिए वह इन्हें फिर से नहीं जांच सकता.</string>
-    <string name="torrent_error_existing_files">Clint को पहले से मौजूद फ़ाइलें बदलने की अनुमति नहीं है. इसके बजाय दूसरी कॉपी सेव करें.</string>
+    <string name="torrent_error_storage">Orbit इस फ़ोल्डर में फ़ाइलें सेव नहीं कर सकता. कोई दूसरा फ़ोल्डर चुनें और फिर से कोशिश करें.</string>
+    <string name="torrent_error_seed_files">Orbit इस टोरेंट की सीडिंग नहीं कर सकता, क्योंकि इसकी फ़ाइलें कहीं और ले जाई गई हैं, बदल गई हैं या मिटा दी गई हैं.</string>
+    <string name="torrent_error_recheck_access">Orbit को इस टोरेंट की फ़ाइलें बदलने की अनुमति नहीं है, इसलिए वह इन्हें फिर से नहीं जांच सकता.</string>
+    <string name="torrent_error_existing_files">Orbit को पहले से मौजूद फ़ाइलें बदलने की अनुमति नहीं है. इसके बजाय दूसरी कॉपी सेव करें.</string>
     <string name="torrent_error_file_too_large">इस स्टोरेज में 4 GB से बड़ी फ़ाइलें सेव नहीं हो सकतीं. कोई दूसरा फ़ोल्डर चुनें और फिर से कोशिश करें.</string>
-    <string name="torrent_error_engine">इस डिवाइस पर टोरेंट काम नहीं करते, क्योंकि ऐप का एक हिस्सा मौजूद नहीं है. Clint को फिर से इंस्टॉल करें और दोबारा कोशिश करें.</string>
+    <string name="torrent_error_engine">इस डिवाइस पर टोरेंट काम नहीं करते, क्योंकि ऐप का एक हिस्सा मौजूद नहीं है. Orbit को फिर से इंस्टॉल करें और दोबारा कोशिश करें.</string>
     <string name="torrent_error_android_version">टोरेंट के लिए Android 9 या नया वर्शन चाहिए.</string>
     <string name="torrent_error_move_space">इस टोरेंट को डाउनलोड करने के लिए जगह कम है.\n\nज़रूरी: %1$s (सबसे बड़ी फ़ाइल को ले जाने की जगह मिलाकर)\nउपलब्ध: %2$s</string>
     <string name="address_bar_copy_link">पेज का लिंक कॉपी करें</string>
@@ -3422,10 +3422,10 @@
     <string name="video_player_subtitle_failed">ये सबटाइटल लोड नहीं हो सके</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">वेबसाइट के फ़ुलस्क्रीन में इस्तेमाल करें</string>
-    <string name="video_player_site_fullscreen_summary">वेबसाइट का अपना फ़ुलस्क्रीन बटन दबाने पर वीडियो Clint के प्लेयर में खोलें। बंद होने पर वेबसाइट का प्लेयर चलेगा और Clint का प्लेयर सिर्फ़ फ़्लोटिंग वीडियो बटन से खुलेगा</string>
+    <string name="video_player_site_fullscreen_summary">वेबसाइट का अपना फ़ुलस्क्रीन बटन दबाने पर वीडियो Orbit के प्लेयर में खोलें। बंद होने पर वेबसाइट का प्लेयर चलेगा और Orbit का प्लेयर सिर्फ़ फ़्लोटिंग वीडियो बटन से खुलेगा</string>
     <string name="video_player_floating_button_title">फ़्लोटिंग वीडियो बटन</string>
-    <string name="video_player_floating_button_summary">वीडियो के ऊपर बटन दिखाता है ताकि उन्हें Clint के प्लेयर में खोला जा सके। इसे बंद करने पर भी वेबसाइट का फ़ुलस्क्रीन काम करता रहेगा</string>
-    <string name="custom_tab_open_in_clint">Clint में खोलें</string>
+    <string name="video_player_floating_button_summary">वीडियो के ऊपर बटन दिखाता है ताकि उन्हें Orbit के प्लेयर में खोला जा सके। इसे बंद करने पर भी वेबसाइट का फ़ुलस्क्रीन काम करता रहेगा</string>
+    <string name="custom_tab_open_in_clint">Orbit में खोलें</string>
     <string name="menu_find_in_page">पेज में खोजें</string>
     <string name="menu_download_page">पेज डाउनलोड करें</string>
     <string name="download_page_pdf">PDF</string>
@@ -3519,19 +3519,19 @@
     <string name="perf_boost_stop_animated_images_summary">GIF और दूसरी एनिमेटेड इमेज को स्थिर तस्वीर की तरह दिखाता है. बदले में: एनिमेटेड इमेज और छोटे लूप वाले क्लिप अब नहीं चलेंगे</string>
     <string name="lucky_play_with">Lucky में चलाएं</string>
     <string name="lucky_prompt_title">Lucky में देखें</string>
-    <string name="lucky_prompt_intro">Lucky एक मुफ़्त वीडियो प्लेयर है, जिसे Clint बनाने वाले डेवलपर ने ही बनाया है, ताकि दोनों साथ मिलकर काम करें।</string>
+    <string name="lucky_prompt_intro">Lucky एक मुफ़्त वीडियो प्लेयर है, जिसे Orbit बनाने वाले डेवलपर ने ही बनाया है, ताकि दोनों साथ मिलकर काम करें।</string>
     <string name="lucky_feature_formats_title">लगभग सब कुछ चलाता है</string>
     <string name="lucky_feature_formats_summary">इसका अपना इंजन HLS और DASH स्ट्रीम और लगभग हर वीडियो फ़ॉर्मैट खोल लेता है।</string>
     <string name="lucky_feature_picture_title">शानदार तस्वीर और आवाज़</string>
     <string name="lucky_feature_picture_summary">असली HDR, स्मूद मोशन और 7.1 तक सराउंड साउंड।</string>
-    <string name="lucky_feature_handoff_title">जहां Clint रुका, वहीं से शुरू</string>
-    <string name="lucky_feature_handoff_summary">Clint लिंक, कुकी और हेडर साथ भेजता है, इसलिए वीडियो सीधे चल जाता है।</string>
+    <string name="lucky_feature_handoff_title">जहां Orbit रुका, वहीं से शुरू</string>
+    <string name="lucky_feature_handoff_summary">Orbit लिंक, कुकी और हेडर साथ भेजता है, इसलिए वीडियो सीधे चल जाता है।</string>
     <string name="lucky_feature_free_title">मुफ़्त और ओपन सोर्स</string>
     <string name="lucky_feature_free_summary">न विज्ञापन, न अकाउंट, न ट्रैकिंग।</string>
     <string name="lucky_prompt_get">Lucky पाएं</string>
     <string name="lucky_prompt_not_now">अभी नहीं</string>
     <string name="lucky_update_title">Lucky अपडेट करें</string>
-    <string name="lucky_update_message">आपके Lucky का वर्शन इसे अभी नहीं खोल सकता। Clint से सीधे वीडियो चलाने के लिए इसे नए वर्शन पर अपडेट करें।</string>
+    <string name="lucky_update_message">आपके Lucky का वर्शन इसे अभी नहीं खोल सकता। Orbit से सीधे वीडियो चलाने के लिए इसे नए वर्शन पर अपडेट करें।</string>
     <string name="lucky_update_action">Lucky अपडेट करें</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3562,7 +3562,7 @@
     <string name="grabber_add_paused">रोककर जोड़ें</string>
     <string name="grabber_already_downloading">ये फ़ाइलें पहले से डाउनलोड हो रही हैं</string>
     <string name="grabber_start_title">किसी भी पेज से फ़ाइलें पाएँ</string>
-    <string name="grabber_start_hint">पेज का पता डालें, Clint उस पर मौजूद फ़ाइलें ढूँढ लेगा।</string>
+    <string name="grabber_start_hint">पेज का पता डालें, Orbit उस पर मौजूद फ़ाइलें ढूँढ लेगा।</string>
     <string name="grabber_start_action">पता डालें</string>
     <string name="grabber_empty_title">कोई फ़ाइल नहीं मिली</string>
     <string name="grabber_empty_hint">ज़्यादा गहराई से स्कैन करें या और फ़ाइल प्रकार चालू करें।</string>
@@ -3760,7 +3760,7 @@
     <string name="glass_surface_settings_cards_summary">इस पेज जैसे सेटिंग पेजों के कार्ड</string>
     <string name="glass_section_background">बैकग्राउंड</string>
     <string name="glass_ambient_title">एम्बिएंट ग्लो</string>
-    <string name="glass_ambient_summary">Clint के अपने पेजों के पीछे आपके एक्सेंट और बटन के रंग की हल्की झलक, ताकि कांच में कुछ दिखे. यह वेबसाइटों को कभी नहीं ढकती</string>
+    <string name="glass_ambient_summary">Orbit के अपने पेजों के पीछे आपके एक्सेंट और बटन के रंग की हल्की झलक, ताकि कांच में कुछ दिखे. यह वेबसाइटों को कभी नहीं ढकती</string>
     <string name="glass_ambient_strength_title">ग्लो की तीव्रता</string>
     <string name="glass_ambient_homepage_hint">आपके होमपेज का अपना बैकग्राउंड है, इसलिए वहां ग्लो नहीं दिखता.</string>
     <string name="glass_section_power">पावर</string>

@@ -26,7 +26,7 @@ val buildAbis = onlyAbi?.let { listOf(it) } ?: allAbis
 val skipMinify = providers.gradleProperty("skipMinify").isPresent
 
 android {
-    namespace = "com.jhaiian.clint"
+    namespace = "com.sekaiorbit.browser"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2

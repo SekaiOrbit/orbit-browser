@@ -1,10 +1,10 @@
-O Clint Gecko é um navegador de código aberto baseado no Firefox, com ADM (Advanced Download Manager) e Captura de mídia integrados. O objetivo do Clint Gecko é ser o seu navegador tudo em um, sem deixar de ser agradável de usar e altamente personalizável. A cada atualização, o Clint Gecko chega mais perto desse objetivo.
+O Orbit Browser é um navegador de código aberto baseado no Firefox, com ADM (Advanced Download Manager) e Captura de mídia integrados. O objetivo do Orbit Browser é ser o seu navegador tudo em um, sem deixar de ser agradável de usar e altamente personalizável. A cada atualização, o Orbit Browser chega mais perto desse objetivo.
 
 O ecossistema Jhaiian oferece até 500 combinações de tema, para você deixar a navegação do seu jeito.
 
-A privacidade também é prioridade. O Clint Gecko vem configurado para desativar a telemetria do GeckoView e da Mozilla, impedindo que dados de telemetria sejam enviados à Mozilla por esses serviços. O próprio Clint não coleta seus dados pessoais, porque não tem backend, análises nem servidores de coleta de dados. Tudo foi pensado para funcionar direto no seu aparelho.
+A privacidade também é prioridade. O Orbit Browser vem configurado para desativar a telemetria do GeckoView e da Mozilla, impedindo que dados de telemetria sejam enviados à Mozilla por esses serviços. O próprio Orbit não coleta seus dados pessoais, porque não tem backend, análises nem servidores de coleta de dados. Tudo foi pensado para funcionar direto no seu aparelho.
 
-Fork oficial do Clint Browser (github.com/jhaiian/ClintBrowser). Se você quer uma versão mais leve, baseada no Android WebView, conheça o Clint Browser original.
+Fork oficial do Orbit Browser (github.com/jhaiian/ClintBrowser). Se você quer uma versão mais leve, baseada no Android WebView, conheça o Orbit Browser original.
 
 Criado e mantido por @jhaiian, um desenvolvedor solo das Filipinas.
 
@@ -36,7 +36,7 @@ Criado e mantido por @jhaiian, um desenvolvedor solo das Filipinas.
 • Pastas de download personalizadas
 
 <b>VISUAL E PERSONALIZAÇÃO</b>
-O Clint Gecko é feito com Material 3 e Jetpack Compose, com uma interface altamente personalizável.
+O Orbit Browser é feito com Material 3 e Jetpack Compose, com uma interface altamente personalizável.
 • 50 cores de destaque
 • Temas claro e escuro
 • 5 intensidades de superfície

@@ -2,6 +2,6 @@
 • Lối tắt có cài đặt riêng, trình chỉnh sửa biểu tượng và thư mục
 • Chọn biểu tượng ứng dụng
 • Trình chặn trang web có giao diện mới, dùng danh sách HaGeZi
-• Thoát Clint ngay từ menu
+• Thoát Orbit ngay từ menu
 • Thời gian tải xuống còn lại ổn định hơn
 • Phát bằng Lucky

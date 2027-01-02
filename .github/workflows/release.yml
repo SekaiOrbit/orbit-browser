@@ -124,7 +124,7 @@ jobs:
             done
           }
 
-          rename_flavor github "ClintGecko-${VERSION}"
+          rename_flavor github "OrbitBrowser-${VERSION}"
 
           echo "apk_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
 
@@ -174,7 +174,7 @@ jobs:
           archs = ["arm64-v8a", "armeabi-v7a", "x86_64", "universal"]
           data["downloads"].pop("x86", None)
           for arch in archs:
-              apk_name = f"ClintGecko-{version}-{arch}.apk"
+              apk_name = f"OrbitBrowser-{version}-{arch}.apk"
               data["downloads"][arch] = f"{base_url}/{apk_name}"
 
           with open(manifest, "w", encoding="utf-8") as fh:
@@ -227,7 +227,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.info.outputs.tag }}
-          name: "ClintGecko ${{ steps.info.outputs.version }} (${{ steps.info.outputs.release_label }})"
+          name: "OrbitBrowser ${{ steps.info.outputs.version }} (${{ steps.info.outputs.release_label }})"
           prerelease: ${{ steps.info.outputs.is_prerelease }}
           body_path: release_notes.md
           files: ${{ steps.apks.outputs.apk_dir }}/*.apk

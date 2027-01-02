@@ -28,8 +28,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <queries>
-        <package android:name="com.jhaiian.lucky" />
-        <package android:name="com.jhaiian.lucky.debug" />
+        <package android:name="com.sekaiorbit.lucky" />
+        <package android:name="com.sekaiorbit.lucky.debug" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
@@ -344,7 +344,7 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:theme="@style/Theme.Clint.Translucent">
+            android:theme="@style/Theme.Orbit.Translucent">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -410,7 +410,7 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:theme="@style/Theme.Clint.Translucent">
+            android:theme="@style/Theme.Orbit.Translucent">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
@@ -473,7 +473,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:theme="@style/Theme.Clint.Translucent" />
+            android:theme="@style/Theme.Orbit.Translucent" />
 
         <activity
             android:name=".mediacapture.VideoPreviewActivity"
@@ -515,7 +515,7 @@
             android:excludeFromRecents="true"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="stateHidden|adjustResize"
-            android:theme="@style/Theme.Clint.Translucent" />
+            android:theme="@style/Theme.Orbit.Translucent" />
 
         <activity-alias
             android:name=".downloads.ClintDownloaderAlias"
@@ -692,11 +692,11 @@
             android:name=".downloads.DownloadActionReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.jhaiian.clint.DOWNLOAD_PAUSE" />
-                <action android:name="com.jhaiian.clint.DOWNLOAD_RESUME" />
-                <action android:name="com.jhaiian.clint.TORRENT_PAUSE_SEEDING" />
-                <action android:name="com.jhaiian.clint.TORRENT_RESUME_SEEDING" />
-                <action android:name="com.jhaiian.clint.TORRENT_STOP_SEEDING" />
+                <action android:name="com.sekaiorbit.browser.DOWNLOAD_PAUSE" />
+                <action android:name="com.sekaiorbit.browser.DOWNLOAD_RESUME" />
+                <action android:name="com.sekaiorbit.browser.TORRENT_PAUSE_SEEDING" />
+                <action android:name="com.sekaiorbit.browser.TORRENT_RESUME_SEEDING" />
+                <action android:name="com.sekaiorbit.browser.TORRENT_STOP_SEEDING" />
             </intent-filter>
         </receiver>
 

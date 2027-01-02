@@ -2,6 +2,6 @@
 • Shortcuts with their own settings, icon editor and folders
 • Choose your app icon
 • New look for Website Blocker, now with HaGeZi lists
-• Exit Clint in the menu
+• Exit Orbit in the menu
 • Steadier download time left
 • Play with Lucky

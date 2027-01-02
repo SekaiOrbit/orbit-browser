@@ -62,7 +62,7 @@
     <string name="shortcut_icon_profile_badge_summary">Add a dot in the profile\'s color so shortcuts for the same site in different profiles are easy to tell apart</string>
     <string name="shortcut_notification_channel_desc">Notifications from this shortcut\'s website</string>
     <string name="shortcut_overrides_title">Custom settings</string>
-    <string name="shortcut_overrides_summary">These apply only while this shortcut is open. Everything else follows your Clint settings.</string>
+    <string name="shortcut_overrides_summary">These apply only while this shortcut is open. Everything else follows your Orbit settings.</string>
     <string name="shortcut_overrides_group_display">Display</string>
     <string name="shortcut_overrides_group_behavior">Behavior</string>
     <string name="shortcut_overrides_group_privacy">Privacy and blocking</string>
@@ -126,7 +126,7 @@
     <string name="shortcut_manager_created">Created %1$s</string>
     <string name="shortcut_manager_sort_by_created">Date Created</string>
     <string name="shortcut_manager_already_pinned">This shortcut is already on your home screen</string>
-    <string name="share_to_web_app_label">Clint Shortcuts</string>
+    <string name="share_to_web_app_label">Orbit Shortcuts</string>
     <string name="share_to_web_app_title">Send to shortcut</string>
     <string name="share_to_web_app_copied">Text copied. Paste it into %1$s.</string>
     <string name="shortcut_widget_label">Shortcuts</string>
@@ -236,7 +236,7 @@
     <string name="incognito_search_history_title">Show search history in Incognito Mode</string>
     <string name="incognito_search_history_summary">Include your saved search history as suggestions while browsing in Incognito</string>
     <string name="remember_browsing_mode_title">Remember browsing mode</string>
-    <string name="remember_browsing_mode_summary">Reopen Clint in Incognito or normal mode, whichever you were using last</string>
+    <string name="remember_browsing_mode_summary">Reopen Orbit in Incognito or normal mode, whichever you were using last</string>
     <string name="incognito_notification_channel_name">Incognito tabs</string>
     <string name="incognito_notification_channel_desc">Shows while Incognito tabs are open so you can close them all with one tap</string>
     <string name="incognito_notification_title">Incognito tabs are open</string>
@@ -355,7 +355,7 @@
     <string name="suggestions_api_custom_desc">Add your own suggestions API</string>
     <string name="suggestions_api_off">Off</string>
     <string name="suggestions_api_off_desc">No suggestions from the web</string>
-    <string name="suggestions_google_warning_message">Google will receive every character you type as you search, associated with your account or IP address. Clint cannot prevent this.\n\nFor better privacy, keep using DuckDuckGo.</string>
+    <string name="suggestions_google_warning_message">Google will receive every character you type as you search, associated with your account or IP address. Orbit cannot prevent this.\n\nFor better privacy, keep using DuckDuckGo.</string>
     <string name="custom_search_suggestions_api_dialog_title">Custom Search Suggestions API</string>
     <string name="custom_search_suggestions_api_name_hint">Name</string>
     <string name="custom_search_suggestions_api_name_required">Name is required</string>
@@ -370,7 +370,7 @@
     <string name="js_warning_message">Many app features rely on JavaScript, including web notifications, desktop mode, and reader mode. Websites may also break or display incorrectly.\n\nAre you sure you want to turn it off?</string>
     <string name="action_turn_off_anyway">Turn off anyway</string>
     <string name="google_warning_title">Privacy notice</string>
-    <string name="google_warning_message">Google will collect your search data and associate it with your account or IP address. Clint cannot prevent this.\n\nFor better privacy, consider DuckDuckGo or Brave instead.</string>
+    <string name="google_warning_message">Google will collect your search data and associate it with your account or IP address. Orbit cannot prevent this.\n\nFor better privacy, consider DuckDuckGo or Brave instead.</string>
     <string name="use_google_anyway">Use Google anyway</string>
     <string name="choose_another">Choose another</string>
     <string name="new_tab">New Tab</string>
@@ -387,20 +387,20 @@
     <string name="about_section_license">LICENSE</string>
     <string name="about_section_repository">SOURCE CODE</string>
     <string name="about_created_by">Created by</string>
-    <string name="about_description">Clint Gecko is an open-source Firefox-based browser with a built-in ADM (Advanced Download Manager) and Media Capture. The goal of Clint Gecko is to be your ultimate all-in-one browser while remaining pleasant to use and highly customizable. With every update, Clint Gecko continues to get closer to that goal.\n\nThe Jhaiian ecosystem offers up to 500 possible theme combinations, allowing you to personalize your browsing experience to your liking.\n\nPrivacy is also a priority. Clint Gecko is configured to opt out of GeckoView and Mozilla telemetry, preventing telemetry data from being sent to Mozilla through those services. Clint itself doesn\u2019t collect your personal data because it has no backend, analytics, or data collection servers. Everything is designed to work directly on your device.</string>
+    <string name="about_description">Orbit Browser is an open-source Firefox-based browser with a built-in ADM (Advanced Download Manager) and Media Capture. The goal of Orbit Browser is to be your ultimate all-in-one browser while remaining pleasant to use and highly customizable. With every update, Orbit Browser continues to get closer to that goal.\n\nOrbit Browser offers up to 500 possible theme combinations, allowing you to personalize your browsing experience to your liking.\n\nPrivacy is also a priority. Orbit Browser is configured to opt out of GeckoView and Mozilla telemetry, preventing telemetry data from being sent to Mozilla through those services. Orbit itself doesn\u2019t collect your personal data because it has no backend, analytics, or data collection servers. Everything is designed to work directly on your device.</string>
     <string name="about_version_info">Version: %1$s (build %2$d)\nDevice architecture: %3$s</string>
-    <string name="about_license_text">The source code of this project is licensed under the GNU General Public License v3.0 (GPLv3).\n\nThe names \"Clint\" and \"Clint Gecko,\" the logo, screenshots, and all related branding assets are trademarks or proprietary assets of the author and are not licensed under the GPL. Use of these assets requires explicit permission from the author.</string>
+    <string name="about_license_text">The source code of this project is licensed under the GNU General Public License v3.0 (GPLv3).\n\nThe names \"Orbit\" and \"Orbit Browser,\" the logo, screenshots, and all related branding assets are trademarks or proprietary assets of the author and are not licensed under the GPL. Use of these assets requires explicit permission from the author.</string>
     <string name="about_license_link_label">View GPL v3.0 license \u2197</string>
     <string name="about_opensource_text">The full source code is publicly available on GitHub. Contributions, bug reports, and feature requests are welcome.</string>
-    <string name="about_github_url">github.com/jhaiian/ClintGecko \u2197</string>
+    <string name="about_github_url">github.com/SekaiOrbit/orbit-browser \u2197</string>
     <string name="about_section_keep_android_open">KEEP ANDROID OPEN</string>
     <string name="about_keep_android_open_text">Google is rolling out a mandatory developer identity verification requirement that threatens sideloading and independent app ecosystems on Android, including apps like this one. Learn more and add your voice.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
-    <string name="support_clint_title">Support Clint</string>
-    <string name="support_clint_summary">Help keep Clint free forever. Consider making a donation to the Clint developer.</string>
+    <string name="support_clint_title">Support Orbit</string>
+    <string name="support_clint_summary">Help keep Orbit free forever. Consider making a donation to the Orbit developer.</string>
     <string name="support_clint_view_supporters_title">View Current Supporters</string>
-    <string name="support_clint_view_supporters_summary">See everyone who has helped support Clint\u2019s development</string>
-    <string name="support_clint_markdown">## Help Keep Clint Free Forever 💜\n\nClint is an independent, open-source project built by one developer who believes everyone deserves a customizable browsing experience without ads, paywalls, or locked features.\n\nYour donations help support continued development, maintenance, and future improvements. Every contribution, no matter how small, means a lot and helps keep Clint moving forward.\n\nClint will always remain free. Thank you for being part of this journey. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_view_supporters_summary">See everyone who has helped support Orbit\u2019s development</string>
+    <string name="support_clint_markdown">## Help Keep Orbit Free Forever 💜\n\nOrbit is an independent, open-source project built by one developer who believes everyone deserves a customizable browsing experience without ads, paywalls, or locked features.\n\nYour donations help support continued development, maintenance, and future improvements. Every contribution, no matter how small, means a lot and helps keep Orbit moving forward.\n\nOrbit will always remain free. Thank you for being part of this journey. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/SekaiOrbit)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/SekaiOrbit)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/SekaiOrbit)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/SekaiOrbit)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/SekaiOrbit/orbit-browser)</string>
     <string name="default_browser_title">Default Browser</string>
     <string name="default_browser_none">None</string>
     <string name="look_and_feel">Look &amp; Feel</string>
@@ -519,7 +519,7 @@
     <string name="download_manager_title">Download Manager</string>
     <string name="download_manager_summary">Choose which app handles new downloads</string>
     <string name="download_manager_dialog_title">Choose download manager</string>
-    <string name="download_manager_option_clint">Clint (Default)</string>
+    <string name="download_manager_option_clint">Orbit (Default)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -649,7 +649,7 @@
     <string name="download_appearance_notif_live_title">Live updates</string>
     <string name="download_appearance_notif_live_summary">Show active downloads as a live update on the status bar, lock screen, or island</string>
     <string name="download_appearance_notif_live_blocked_title">Allow in system settings</string>
-    <string name="download_appearance_notif_live_blocked_summary">Android is blocking live updates for Clint. Tap to open the settings</string>
+    <string name="download_appearance_notif_live_blocked_summary">Android is blocking live updates for Orbit. Tap to open the settings</string>
     <string name="download_dialog_ui_title">UI</string>
     <string name="download_dialog_ui_standard">Standard</string>
     <string name="download_dialog_ui_standard_desc">Roomy layout with section headings and descriptions</string>
@@ -712,7 +712,7 @@
     <string name="crash_copy">Copy crash report</string>
     <string name="crash_delete">Delete report</string>
     <string name="crash_report_title">FILE A BUG REPORT</string>
-    <string name="crash_report_instructions">Help improve Clint by reporting bugs on GitHub. No data is sent automatically \u2014 you choose what to share.</string>
+    <string name="crash_report_instructions">Help improve Orbit by reporting bugs on GitHub. No data is sent automatically \u2014 you choose what to share.</string>
     <string name="crash_steps_title">How to file a report</string>
     <string name="crash_step_reproduce">Reproduce the crash or bug</string>
     <string name="crash_step_expand">Open the crash entry to expand it</string>
@@ -726,16 +726,16 @@
     <string name="crash_template_copied">Template copied to clipboard</string>
     <string name="crash_open_github">Open GitHub Issues</string>
     <string name="about_section_contact">CONTACT</string>
-    <string name="about_contact_email">jhaiian@proton.me</string>
+    <string name="about_contact_email">support@sekaiorbit.com</string>
     <string name="about_section_contributors">CONTRIBUTORS</string>
     <string name="about_section_more_apps">MORE APPS BY THE DEVELOPER</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">Open-source local music player with synced lyrics and customizable themes.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">An Android video player built with Rust, featuring motion interpolation.</string>
-    <string name="about_app_clint_browser">Clint Browser</string>
+    <string name="about_app_clint_browser">Orbit Browser</string>
     <string name="about_app_clint_browser_summary">Lightweight browser with ADM, ad blocking, media capture, and multi-profile support.</string>
-    <string name="about_contributors_text">View the full list of people who contributed to Clint.</string>
+    <string name="about_contributors_text">View the full list of people who contributed to Orbit.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
     <string name="about_section_libraries">USED LIBRARIES</string>
     <string name="about_library_geckoview_label">GeckoView by Mozilla</string>
@@ -774,7 +774,7 @@
     <string name="about_library_backdrop_label">Backdrop</string>
     <string name="about_library_backdrop_license">Apache License 2.0 \u2197</string>
     <string name="about_library_backdrop_usage">Draws the blur, edge highlights, and refraction of the Liquid glass look.</string>
-    <string name="about_linktree_url">jhaiian \u2197</string>
+    <string name="about_linktree_url">SekaiOrbit \u2197</string>
     <string name="open_in_app_dialog_title">Open in app?</string>
     <string name="open_in_app_dialog_message">%1$s wants to open %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Stay here</string>
@@ -982,9 +982,9 @@
     <string name="download_storage_permission_message">Storage access is needed to save downloaded files to your Downloads folder.</string>
     <string name="voice_search">Voice search</string>
     <string name="voice_search_permission_title">Microphone access</string>
-    <string name="voice_search_permission_message">Clint needs microphone access to use voice search.</string>
+    <string name="voice_search_permission_message">Orbit needs microphone access to use voice search.</string>
     <string name="local_network_permission_title">Local network access</string>
-    <string name="local_network_permission_message">%1$s is on your local network. To open it, allow Clint to connect to nearby devices.</string>
+    <string name="local_network_permission_message">%1$s is on your local network. To open it, allow Orbit to connect to nearby devices.</string>
     <string name="local_network_permission_denied_message">Pages on your local network can\'t be opened without this permission. You can allow Nearby devices in the app settings.</string>
     <string name="voice_search_not_available">Voice search is not available on this device</string>
 
@@ -996,7 +996,7 @@
     <string name="install_apk_dialog_message">Do you want to install \"%1$s\"?\n\nOnly install APKs from sources you trust.</string>
     <string name="install_apk_dialog_confirm">Install</string>
     <string name="install_apk_permission_title">Permission required</string>
-    <string name="install_apk_permission_message">To install APK files, Clint needs permission to install unknown apps. You\'ll be taken to Settings to enable it.</string>
+    <string name="install_apk_permission_message">To install APK files, Orbit needs permission to install unknown apps. You\'ll be taken to Settings to enable it.</string>
 
     <string name="restart_required_title">Restart required</string>
     <string name="restart_required_message">The app needs to restart for this change to take effect.</string>
@@ -1016,7 +1016,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s downloaded</string>
     <string name="update_up_to_date_title">You\'re up to date</string>
-    <string name="update_up_to_date_message">Clint Gecko is running the latest version.</string>
+    <string name="update_up_to_date_message">Orbit Browser is running the latest version.</string>
     <string name="update_check_failed_title">Update check failed</string>
     <string name="update_check_failed_message">Could not reach the update server. Please check your connection and try again.</string>
 
@@ -1028,7 +1028,7 @@
     <string name="download_info_with_time">%1$s  \u2022  %2$s</string>
     <string name="download_error_unknown">Unknown error</string>
     <string name="download_error_playlist_unavailable">Could not fetch the video playlist. It may have expired — try re-detecting the media.</string>
-    <string name="download_error_stream_encryption_unsupported">This stream uses %1$s encryption, which Clint can\'t decrypt.</string>
+    <string name="download_error_stream_encryption_unsupported">This stream uses %1$s encryption, which Orbit can\'t decrypt.</string>
     <string name="download_error_stream_key_unavailable">Couldn\'t get the key needed to decrypt this stream. It may have expired — try re-detecting the media.</string>
     <string name="download_error_link_expired">The download link expired while paused. Restart the download to get a fresh link.</string>
     <string name="download_error_connection_stalled">Connection stalled: the server stopped sending data</string>
@@ -1059,7 +1059,7 @@
     <string name="download_eta_minutes">%1$dm %2$ds</string>
     <string name="download_eta_minutes_only">%1$dm</string>
     <string name="download_eta_hours">%1$dh %2$dm</string>
-    <string name="download_notification_channel_name">Clint Downloads</string>
+    <string name="download_notification_channel_name">Orbit Downloads</string>
     <string name="download_notification_channel_desc">File download progress</string>
     <string name="download_event_notification_channel_name">Download Alerts</string>
     <string name="download_event_notification_channel_desc">Notifications for completed, failed, and retrying downloads</string>
@@ -1087,7 +1087,7 @@
     <string name="download_concurrent_segments_title">Concurrent Segments</string>
     <string name="download_concurrent_segments_desc">Maximum number of video/audio segments downloaded at the same time when capturing HLS or DASH streams. The engine adjusts this automatically based on speed, up to this limit.</string>
     <string name="download_setting_auto">Auto</string>
-    <string name="download_setting_auto_hint">Slide all the way to the right for Auto, and Clint will adjust this on its own while downloading.</string>
+    <string name="download_setting_auto_hint">Slide all the way to the right for Auto, and Orbit will adjust this on its own while downloading.</string>
     <string name="downloads_setting_auto_value">Auto · %1$s</string>
     <string name="download_section_speed_limit">SPEED LIMIT</string>
     <string name="download_speed_limit_title">Speed Limit</string>
@@ -1110,7 +1110,7 @@
     <string name="download_resumable_no">Resume: No</string>
 
     <string name="setup_default_browser_title">Default Browser</string>
-    <string name="setup_default_browser_description">Make Clint Gecko your default browser so links from other apps open here automatically. This is completely optional, you can change it at any time in your device settings.</string>
+    <string name="setup_default_browser_description">Make Orbit Browser your default browser so links from other apps open here automatically. This is completely optional, you can change it at any time in your device settings.</string>
     <string name="setup_default_browser_set_button">Set as Default Browser</string>
 
     <string name="document_viewer_error">Couldn\u2019t load document.\nPlease check your connection and try again.</string>
@@ -1229,7 +1229,7 @@
     <string name="accent_copper_desc">Muted metallic reddish-brown tones across the UI</string>
     <string name="pref_surface_intensity_title">Surface Intensity</string>
     <string name="pref_app_icon_title">App Icon</string>
-    <string name="pref_app_icon_summary">Choose how Clint looks on your home screen</string>
+    <string name="pref_app_icon_summary">Choose how Orbit looks on your home screen</string>
     <string name="app_icon_dialog_note">Your launcher may take a few seconds to show the new icon. Some launchers also remove the old shortcut from your home screen, so you may need to add it again.</string>
     <string name="app_icon_classic">Classic</string>
     <string name="app_icon_daylight">Daylight</string>
@@ -1256,7 +1256,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">True black surfaces with accent-colored buttons and icons only</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Pure white surfaces with accent-colored buttons and icons only</string>
     <string name="pref_misc_title">Miscellaneous</string>
-    <string name="pref_misc_summary">Set Clint as your default browser or rerun the setup wizard</string>
+    <string name="pref_misc_summary">Set Orbit as your default browser or rerun the setup wizard</string>
     <string name="pref_rerun_setup_title">Rerun Setup Wizard</string>
     <string name="pref_rerun_setup_summary">Restart the initial setup process</string>
     <string name="rerun_setup_confirm_title">Rerun Setup Wizard?</string>
@@ -1284,8 +1284,8 @@
     <string name="setup_terms_continue">Agree &amp; Continue</string>
 
     <string name="setup_restore_title">Restore from Backup</string>
-    <string name="setup_restore_subtitle">Have a Clint Gecko backup? Restore it now to bring back your settings and data, or skip to set up as new.</string>
-    <string name="setup_restore_card_desc">Choose a .clintbackup file from your device</string>
+    <string name="setup_restore_subtitle">Have a Orbit Browser backup? Restore it now to bring back your settings and data, or skip to set up as new.</string>
+    <string name="setup_restore_card_desc">Choose a .orbitbackup file from your device</string>
     <string name="setup_restore_button">Restore Backup</string>
     <string name="setup_next">Next</string>
     <string name="setup_skip">Skip</string>
@@ -1527,11 +1527,11 @@
     <string name="about_section_legal">LEGAL</string>
     <string name="about_legal_view">View</string>
     <string name="about_section_community">COMMUNITY</string>
-    <string name="about_community_discord_text">Join the official Clint Gecko community on Discord and Reddit to share feedback, report bugs, and connect with other users.</string>
+    <string name="about_community_discord_text">Join the official Orbit Browser community on Discord and Reddit to share feedback, report bugs, and connect with other users.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">github.com/SekaiOrbit/orbit-browser</string>
     <string name="about_contact_email_label">Email</string>
 
     <string name="exit_confirmation_title">Exit Confirmation</string>
@@ -1552,7 +1552,7 @@
     <string name="back_return_home_title">Back goes to home page</string>
     <string name="back_return_home_summary">When there\'s no previous page, Back opens the home page instead of closing the browser</string>
     <string name="exit_dialog_title">Exit?</string>
-    <string name="exit_dialog_message">Are you sure you want to exit Clint?</string>
+    <string name="exit_dialog_message">Are you sure you want to exit Orbit?</string>
     <string name="exit_dialog_confirm">Exit</string>
 
     <string name="image_open_in_new_tab">Open image in new tab</string>
@@ -1654,7 +1654,7 @@
     <string name="history_delete_desc">Remove from history</string>
     <string name="suggestion_url_desc">Page URL</string>
     <string name="suggestion_section_search">Search suggestions</string>
-    <string name="suggestion_section_clint">Clint pages</string>
+    <string name="suggestion_section_clint">Orbit pages</string>
     <string name="history_title">History</string>
     <string name="history_summary">View and manage browsing and search history</string>
     <string name="history_empty">No history yet</string>
@@ -1785,7 +1785,7 @@
     <string name="site_info_popups_desc">This site can open new tabs without asking</string>
 
     <string name="battery_opt_rationale_title">Allow background downloads</string>
-    <string name="battery_opt_rationale_message">For downloads to keep running when you switch to another app, allow Clint to ignore battery optimization. Without this, the system may pause or cancel active downloads while the app is in the background.</string>
+    <string name="battery_opt_rationale_message">For downloads to keep running when you switch to another app, allow Orbit to ignore battery optimization. Without this, the system may pause or cancel active downloads while the app is in the background.</string>
     <string name="download_metered_warning_title">Metered network detected</string>
     <string name="download_metered_warning_message">Unmetered Only is enabled, but you\'re connected to a metered network. Do you want to use metered network to download this file?</string>
     <string name="action_download_anyway">Download anyway</string>
@@ -1796,7 +1796,7 @@
     <string name="download_conflict_update_link">Update Link</string>
     <string name="download_already_active_title">Already downloading</string>
     <string name="download_already_active_message">"%1$s" is already downloading. Download it again as a separate file?</string>
-    <string name="download_foreground_notification_title">Clint Downloads</string>
+    <string name="download_foreground_notification_title">Orbit Downloads</string>
     <string name="download_foreground_notification_text">Downloads are running in the background</string>
     <plurals name="download_notification_group_summary">
         <item quantity="one">%1$d download in progress</item>
@@ -2084,9 +2084,9 @@
     <string name="restore_action_continue">Continue</string>
 
     <string name="restore_invalid_title">Invalid Backup File</string>
-    <string name="restore_invalid_message">This file isn\'t a supported Clint backup, or it\'s corrupted.</string>
+    <string name="restore_invalid_message">This file isn\'t a supported Orbit backup, or it\'s corrupted.</string>
     <string name="restore_unsupported_title">Unsupported Backup Version</string>
-    <string name="restore_unsupported_message">This backup was created with a newer version of Clint and can\'t be restored here.</string>
+    <string name="restore_unsupported_message">This backup was created with a newer version of Orbit and can\'t be restored here.</string>
     <string name="restore_generic_error_title">Couldn\'t Open Backup</string>
     <string name="restore_generic_error_message">Something went wrong while reading the backup file.</string>
 
@@ -2097,7 +2097,7 @@
     <string name="restore_confirm_message">Restoring will overwrite your current data for the selected categories. This can\'t be undone.</string>
 
     <string name="restore_result_success_title">Restore Complete</string>
-    <string name="restore_result_success_message">Your data has been restored. Clint needs to restart to apply the changes.</string>
+    <string name="restore_result_success_message">Your data has been restored. Orbit needs to restart to apply the changes.</string>
     <string name="restore_result_partial_note">Not found in this backup: %1$s</string>
     <string name="restore_result_error_title">Restore Failed</string>
     <string name="restore_result_error_message">Something went wrong while restoring your data.</string>
@@ -2306,7 +2306,7 @@
     <string name="open_in_app_mode_open_desc">Open links in their app without asking</string>
     <string name="open_in_app_dont_ask_again">Don\'t ask me again</string>
     <string name="homepage_title">Homepage</string>
-    <string name="homepage_clint">Clint Homepage</string>
+    <string name="homepage_clint">Orbit Homepage</string>
     <string name="homepage_clint_desc">A clean start page with your favorites and shortcuts</string>
     <string name="homepage_search_engine">Search Engine Homepage</string>
     <string name="homepage_search_engine_desc">Open the homepage of your selected search engine</string>
@@ -2330,13 +2330,13 @@
     <string name="homepage_image_full_brightness_title">Full Brightness Image</string>
     <string name="homepage_image_full_brightness_summary">Show your photo as it is, without the dimming overlay</string>
     <string name="homepage_show_favorites_title">Show Favorites</string>
-    <string name="homepage_show_favorites_summary">Display your pinned sites and folders on the Clint homepage</string>
+    <string name="homepage_show_favorites_summary">Display your pinned sites and folders on the Orbit homepage</string>
     <string name="homepage_show_quick_actions_title">Show Quick Actions</string>
-    <string name="homepage_show_quick_actions_summary">Display your quick action buttons on the Clint homepage</string>
+    <string name="homepage_show_quick_actions_summary">Display your quick action buttons on the Orbit homepage</string>
     <string name="homepage_show_recent_title">Show Recently Visited</string>
-    <string name="homepage_show_recent_summary">Display sites you visited lately on the Clint homepage</string>
+    <string name="homepage_show_recent_summary">Display sites you visited lately on the Orbit homepage</string>
     <string name="homepage_center_content_title">Center Content</string>
-    <string name="homepage_center_content_summary">Vertically center the Clint homepage content on the screen</string>
+    <string name="homepage_center_content_summary">Vertically center the Orbit homepage content on the screen</string>
     <string name="homepage_image_error">Couldn\'t use that image. Please try another one.</string>
     <string name="homepage_section_header">Header</string>
     <string name="homepage_section_shortcuts">Shortcuts and style</string>
@@ -2517,7 +2517,7 @@
     <string name="shared_compile_action_retry">Retry</string>
     <string name="ext_title">Extensions</string>
     <string name="ext_settings_summary">Add-ons, permissions and updates</string>
-    <string name="ext_hero_tagline">Make Clint your own with add-ons from the Firefox community.</string>
+    <string name="ext_hero_tagline">Make Orbit your own with add-ons from the Firefox community.</string>
     <string name="ext_hero_summary">%1$d on · %2$d off</string>
     <string name="ext_get_addons">Browse add-ons</string>
     <string name="ext_install_file">From file</string>
@@ -2578,7 +2578,7 @@
     <string name="ext_sites_some">Read and change data on these websites</string>
     <string name="ext_sites_more">+%1$d more</string>
     <string name="ext_remove_title">Remove %1$s?</string>
-    <string name="ext_remove_message">The extension and its data will be deleted from Clint.</string>
+    <string name="ext_remove_message">The extension and its data will be deleted from Orbit.</string>
     <string name="ext_remove_action">Remove</string>
     <string name="ext_link_title">Install from link</string>
     <string name="ext_link_message">Paste a direct link to an extension package. Only install extensions from sources you trust.</string>
@@ -2629,16 +2629,16 @@
     <string name="ext_toast_no_extensions">No extensions to update</string>
     <string name="ext_err_network">Download failed. Check your connection and try again.</string>
     <string name="ext_err_corrupt">The extension file is damaged.</string>
-    <string name="ext_err_file">Clint couldn\'t open the extension file.</string>
+    <string name="ext_err_file">Orbit couldn\'t open the extension file.</string>
     <string name="ext_err_unsigned">This extension isn\'t signed by Mozilla, so it can\'t be installed.</string>
     <string name="ext_err_unsupported">This isn\'t a supported type of extension.</string>
     <string name="ext_err_blocked">This extension is blocked because it\'s known to be harmful.</string>
-    <string name="ext_err_incompatible">This extension isn\'t compatible with this version of Clint.</string>
+    <string name="ext_err_incompatible">This extension isn\'t compatible with this version of Orbit.</string>
     <string name="ext_err_insecure">Extensions can only be installed from secure (https) links.</string>
     <string name="ext_err_generic">Couldn\'t install the extension.</string>
     <string name="ext_unsigned_title">Install unverified extension?</string>
     <string name="ext_unsigned_message">Mozilla hasn\'t reviewed or signed this extension. It could see or change what you do on websites, so only install it if you trust where it came from.</string>
-    <string name="ext_unsigned_note">Unverified extensions don\'t update automatically. Clint loads them again every time it starts.</string>
+    <string name="ext_unsigned_note">Unverified extensions don\'t update automatically. Orbit loads them again every time it starts.</string>
     <string name="ext_unsigned_install_anyway">Install anyway</string>
     <string name="ext_unsigned_failed">Couldn\'t install this unverified extension.</string>
     <string name="ext_perm_unknown">Use the “%1$s” feature</string>
@@ -2662,13 +2662,13 @@
     <string name="ext_perm_nativeMessaging">Talk to other apps on your device</string>
     <string name="ext_perm_notifications">Show notifications</string>
     <string name="ext_perm_privacy">Change privacy settings</string>
-    <string name="ext_perm_proxy">Control how Clint connects to the internet</string>
+    <string name="ext_perm_proxy">Control how Orbit connects to the internet</string>
     <string name="ext_perm_scripting">Run scripts on websites</string>
     <string name="ext_perm_search">Use search engines</string>
     <string name="ext_perm_sessions">See recently closed tabs</string>
     <string name="ext_perm_storage">Save its own data</string>
     <string name="ext_perm_tabs">See the titles and addresses of your tabs</string>
-    <string name="ext_perm_theme">Change how Clint looks</string>
+    <string name="ext_perm_theme">Change how Orbit looks</string>
     <string name="ext_perm_topSites">See your most visited sites</string>
     <string name="ext_perm_unlimitedStorage">Store a large amount of data</string>
     <string name="ext_perm_userScripts">Run user scripts on websites</string>
@@ -2717,7 +2717,7 @@
     <string name="custom_themes_intro">Build a theme by picking every color yourself. Each theme has a light and a dark palette, and the one that matches your app theme is used.</string>
     <string name="custom_theme_create">Create theme</string>
     <string name="custom_theme_empty_title">No custom themes yet</string>
-    <string name="custom_theme_empty_message">Create your first theme and make Clint Browser look exactly the way you like.</string>
+    <string name="custom_theme_empty_message">Create your first theme and make Orbit Browser look exactly the way you like.</string>
     <string name="custom_theme_active">In use</string>
     <string name="custom_theme_tap_to_apply">Tap to use this theme</string>
     <string name="custom_theme_edit">Edit</string>
@@ -2833,7 +2833,7 @@
     <string name="download_update_link_dialog_audio_label">Audio link</string>
     <string name="download_update_link_dialog_segments_mismatch">This playlist doesn\'t match the original (%1$d segments vs %2$d)</string>
     <string name="menu_cookies_control">Cookies Control</string>
-    <string name="menu_exit">Exit Clint</string>
+    <string name="menu_exit">Exit Orbit</string>
     <string name="cookies_control_title">Cookies Control</string>
     <string name="cookies_control_cookie_count">Cookies stored: %1$d</string>
     <string name="cookies_control_delete_cookies">Delete cookies</string>
@@ -3065,7 +3065,7 @@
     <string name="mega_error_blocked">MEGA has blocked access to this link</string>
     <string name="mega_error_quota">You\'ve hit MEGA\'s transfer limit for now. Try again later.</string>
     <string name="mega_error_invalid_key">The decryption key in this link is wrong or incomplete</string>
-    <string name="mega_error_unsupported">Clint can\'t download this MEGA file yet</string>
+    <string name="mega_error_unsupported">Orbit can\'t download this MEGA file yet</string>
     <string name="mega_error_busy">MEGA is busy right now. Try again in a moment.</string>
     <string name="mega_error_generic">MEGA couldn\'t open this link (error %d)</string>
     <string name="mega_error_network">Couldn\'t reach MEGA. Check your connection and try again.</string>
@@ -3083,7 +3083,7 @@
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
     <string name="torrent_settings_summary">Magnet links, trackers, VPN, proxy, seeding and upload limits</string>
-    <string name="torrent_open_in_clint_title">Open torrents in Clint</string>
+    <string name="torrent_open_in_clint_title">Open torrents in Orbit</string>
     <string name="torrent_open_in_clint_summary">Download torrents from magnet links and .torrent files here instead of in another app.</string>
     <string name="torrent_sequential_title">Sequential download</string>
     <string name="torrent_sequential_summary">Download each file in order, from start to end. This can be slower.</string>
@@ -3103,7 +3103,7 @@
     <string name="torrent_feed_interval_hour">Every hour</string>
     <string name="torrent_feed_interval_manual">Only when I refresh</string>
     <string name="torrent_feeds_empty">No RSS feeds yet</string>
-    <string name="torrent_feeds_empty_message">Add a feed from a torrent site to see its new torrents here. Clint can also download them for you.</string>
+    <string name="torrent_feeds_empty_message">Add a feed from a torrent site to see its new torrents here. Orbit can also download them for you.</string>
     <string name="torrent_feed_add">Add RSS feed</string>
     <string name="torrent_feed_address">Feed address</string>
     <string name="torrent_feed_add_message">Copy the RSS link from the torrent site and paste it here.</string>
@@ -3120,7 +3120,7 @@
     <string name="torrent_feed_updated">Updated %1$s</string>
     <string name="torrent_feed_no_entries">This feed has no torrents right now.</string>
     <string name="torrent_feed_auto_title">Download automatically</string>
-    <string name="torrent_feed_auto_summary">Clint downloads new torrents that match your rules.</string>
+    <string name="torrent_feed_auto_summary">Orbit downloads new torrents that match your rules.</string>
     <string name="torrent_feed_auto_all">Every new torrent</string>
     <string name="torrent_feed_auto_new_only">Only torrents that arrive from now on are downloaded. Tap older ones to download them yourself.</string>
     <string name="torrent_feed_once_title">Download each episode once</string>
@@ -3133,8 +3133,8 @@
     <string name="torrent_feed_entry_waiting">Waiting to be added</string>
     <string name="torrent_feed_entry_added">Added</string>
     <string name="torrent_feed_entry_failed">Unable to add. Tap to try again.</string>
-    <string name="torrent_feed_local_network_message">%1$s is on your local network. To load this feed, allow Clint to connect to nearby devices.</string>
-    <string name="torrent_feed_local_network_denied_message">Clint can\'t load feeds from your local network without this permission. You can allow Nearby devices in the app settings.</string>
+    <string name="torrent_feed_local_network_message">%1$s is on your local network. To load this feed, allow Orbit to connect to nearby devices.</string>
+    <string name="torrent_feed_local_network_denied_message">Orbit can\'t load feeds from your local network without this permission. You can allow Nearby devices in the app settings.</string>
     <plurals name="torrent_feed_interval_hours">
         <item quantity="one">Every %1$d hour</item>
         <item quantity="other">Every %1$d hours</item>
@@ -3158,8 +3158,8 @@
     <string name="torrent_watch_title">Watch a folder</string>
     <string name="torrent_watch_summary">Automatically download the torrent from any .torrent file you put in the folder. Files already there are skipped.</string>
     <string name="torrent_watch_folder_title">Folder</string>
-    <string name="torrent_watch_timing">Checked right away while Clint is open, and about every 15 minutes while it\'s closed.</string>
-    <string name="torrent_watch_unavailable">Clint can\'t open this folder. Tap to choose it again.</string>
+    <string name="torrent_watch_timing">Checked right away while Orbit is open, and about every 15 minutes while it\'s closed.</string>
+    <string name="torrent_watch_unavailable">Orbit can\'t open this folder. Tap to choose it again.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Use a SOCKS5 proxy</string>
     <string name="torrent_use_proxy_summary">Sends torrent traffic through a proxy server. If the proxy stops working, torrents wait instead of using your own connection.</string>
@@ -3169,24 +3169,24 @@
     <string name="torrent_proxy_host_invalid">Enter a server name or IP address without http://.</string>
     <string name="torrent_proxy_port">Port</string>
     <string name="torrent_proxy_message">Leave the username and password empty if the proxy doesn\'t need them. DHT and some trackers only work if the proxy supports UDP.</string>
-    <string name="torrent_proxy_local_network_message">%1$s is on your local network. To use this proxy, allow Clint to connect to nearby devices.</string>
-    <string name="torrent_proxy_local_network_denied_message">Clint can\'t reach a proxy on your local network without this permission. You can allow Nearby devices in the app settings.</string>
+    <string name="torrent_proxy_local_network_message">%1$s is on your local network. To use this proxy, allow Orbit to connect to nearby devices.</string>
+    <string name="torrent_proxy_local_network_denied_message">Orbit can\'t reach a proxy on your local network without this permission. You can allow Nearby devices in the app settings.</string>
     <plurals name="torrent_connection_limit_value">
         <item quantity="one">Up to %d connection</item>
         <item quantity="other">Up to %d connections</item>
     </plurals>
-    <string name="torrent_local_network_message">To talk to your router and find people on the same Wi-Fi, allow Clint to connect to nearby devices.</string>
-    <string name="torrent_local_network_denied_message">Clint can\'t talk to your router or find people on the same Wi-Fi without this permission. You can allow Nearby devices in the app settings.</string>
+    <string name="torrent_local_network_message">To talk to your router and find people on the same Wi-Fi, allow Orbit to connect to nearby devices.</string>
+    <string name="torrent_local_network_denied_message">Orbit can\'t talk to your router or find people on the same Wi-Fi without this permission. You can allow Nearby devices in the app settings.</string>
     <string name="torrent_section_blocking">BLOCKED PEERS</string>
     <string name="torrent_banned_title">Banned peers</string>
-    <string name="torrent_banned_summary">Clint never connects to the addresses you add here.</string>
+    <string name="torrent_banned_summary">Orbit never connects to the addresses you add here.</string>
     <string name="torrent_banned_message">Enter one address per line. Ranges such as 192.0.2.0/24 or 192.0.2.1-192.0.2.50 also work.</string>
     <string name="torrent_banned_invalid">Check \"%1$s\". It isn\'t an IP address or a range of addresses.</string>
     <string name="torrent_blocklist_title">Use a blocklist</string>
     <string name="torrent_blocklist_summary">Refuses peers whose addresses are on a list. Using a VPN or a proxy protects you better.</string>
     <string name="torrent_blocklist_link_title">Blocklist link</string>
-    <string name="torrent_blocklist_link_summary">Clint downloads the list and updates it once a week.</string>
-    <string name="torrent_blocklist_link_message">Clint downloads the list when you save. P2P, DAT and CIDR lists work, zipped or not. Clear the link to remove the list.</string>
+    <string name="torrent_blocklist_link_summary">Orbit downloads the list and updates it once a week.</string>
+    <string name="torrent_blocklist_link_message">Orbit downloads the list when you save. P2P, DAT and CIDR lists work, zipped or not. Clear the link to remove the list.</string>
     <string name="torrent_blocklist_file_title">Blocklist file</string>
     <string name="torrent_blocklist_file_summary">Load a P2P, DAT or CIDR list saved on your device.</string>
     <string name="torrent_blocklist_loading">Loading the blocklist…</string>
@@ -3208,7 +3208,7 @@
     </plurals>
     <string name="torrent_section_trackers">TRACKERS</string>
     <string name="torrent_add_trackers_title">Use extra trackers</string>
-    <string name="torrent_add_trackers_summary">Trackers connect you to people who have the same files. Clint adds extra ones to every torrent except private ones.</string>
+    <string name="torrent_add_trackers_summary">Trackers connect you to people who have the same files. Orbit adds extra ones to every torrent except private ones.</string>
     <string name="torrent_tracker_list_title">Default trackers</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d tracker</item>
@@ -3219,7 +3219,7 @@
     <string name="torrent_load_list_title">Load trackers from a list</string>
     <string name="torrent_load_list_summary">Downloads a tracker list from a URL once a day and adds its trackers to every torrent, along with the default ones. Private torrents are skipped.</string>
     <string name="torrent_list_url_title">Tracker list URL</string>
-    <string name="torrent_list_url_message">Clint downloads the list again when you save. Clear the address to go back to the built-in list.</string>
+    <string name="torrent_list_url_message">Orbit downloads the list again when you save. Clear the address to go back to the built-in list.</string>
     <string name="torrent_list_url_invalid">Enter an address that starts with http:// or https://.</string>
     <string name="torrent_list_loading">Downloading the list…</string>
     <string name="torrent_list_failed">Couldn\'t download the list. Check the address and your connection.</string>
@@ -3267,25 +3267,25 @@
     <string name="torrent_limit_upload_action">Limit upload speed</string>
     <string name="torrent_add_title">Download torrent</string>
     <string name="torrent_add_reading">Reading the torrent…</string>
-    <string name="torrent_add_loading_hint">You can add it now. Clint downloads every file once the list arrives.</string>
+    <string name="torrent_add_loading_hint">You can add it now. Orbit downloads every file once the list arrives.</string>
     <string name="torrent_add_vpn_hint">Turn on your VPN to get the file list. Torrents only use a VPN connection right now.</string>
-    <string name="torrent_add_move_hint">Clint can\'t save to this folder directly. It downloads to its own storage first and moves the files when they\'re done. That needs some extra free space, and the torrent can\'t keep seeding afterwards.</string>
+    <string name="torrent_add_move_hint">Orbit can\'t save to this folder directly. It downloads to its own storage first and moves the files when they\'re done. That needs some extra free space, and the torrent can\'t keep seeding afterwards.</string>
     <string name="torrent_add_move_hint_access">Allow all files access in Downloads settings to save here directly.</string>
     <string name="torrent_save_file_instead">Save the .torrent file instead</string>
     <string name="torrent_open_file">Open a .torrent file</string>
     <string name="torrent_already_added_title">Already in your downloads</string>
     <string name="torrent_already_added_message">\"%1$s\" is still downloading or seeding.</string>
     <string name="torrent_existing_title">Files already there</string>
-    <string name="torrent_existing_message">\"%1$s\" already exists in this folder. If you use the existing files, Clint checks them and replaces what doesn\'t match.</string>
+    <string name="torrent_existing_message">\"%1$s\" already exists in this folder. If you use the existing files, Orbit checks them and replaces what doesn\'t match.</string>
     <string name="torrent_existing_reuse">Use the existing files</string>
     <string name="torrent_existing_second_copy">Save a second copy</string>
     <string name="torrent_notice_title">Before your first torrent</string>
-    <string name="torrent_privacy_ip">Everyone sharing the same torrent and the trackers it uses can see your IP address. Clint\'s privacy settings and Incognito tabs don\'t hide it.</string>
+    <string name="torrent_privacy_ip">Everyone sharing the same torrent and the trackers it uses can see your IP address. Orbit\'s privacy settings and Incognito tabs don\'t hide it.</string>
     <string name="torrent_privacy_dns">Some lookups use your phone\'s regular DNS, even with Secure DNS on.</string>
     <string name="torrent_details_action">Torrent details</string>
     <string name="torrent_details_files">Files</string>
     <string name="torrent_details_peers">Peers</string>
-    <string name="torrent_details_no_files">The file list shows up here once Clint receives it.</string>
+    <string name="torrent_details_no_files">The file list shows up here once Orbit receives it.</string>
     <string name="torrent_details_no_peers">No peers are connected right now.</string>
     <string name="torrent_details_trackers">Trackers</string>
     <string name="torrent_details_no_trackers">No trackers are in use right now.</string>
@@ -3325,7 +3325,7 @@
     <string name="torrent_remove_tracker">Remove tracker</string>
     <string name="torrent_recheck">Force recheck</string>
     <string name="torrent_recheck_title">Recheck this torrent\'s files?</string>
-    <string name="torrent_recheck_message">Clint compares every file with the original torrent and downloads damaged, edited or missing parts again. Any changes you made to these files are lost.</string>
+    <string name="torrent_recheck_message">Orbit compares every file with the original torrent and downloads damaged, edited or missing parts again. Any changes you made to these files are lost.</string>
     <string name="torrent_save_file">Save .torrent file</string>
     <string name="torrent_share_file">Share .torrent file</string>
     <string name="torrent_file_saved">.torrent file saved</string>
@@ -3336,17 +3336,17 @@
     <string name="torrent_create_choose_folder">Choose folder</string>
     <string name="torrent_create_reading">Reading the files…</string>
     <string name="torrent_create_seed_summary">Other people can only download the files while someone is seeding them.</string>
-    <string name="torrent_create_copy_hint">Clint can\'t seed these files from where they are now, so it first saves a copy (%1$s) to your Downloads folder.</string>
+    <string name="torrent_create_copy_hint">Orbit can\'t seed these files from where they are now, so it first saves a copy (%1$s) to your Downloads folder.</string>
     <string name="torrent_create_action">Create</string>
     <string name="torrent_create_progress">Creating torrent… %1$d%%</string>
-    <string name="torrent_create_background_hint">You can hide this. Clint keeps working in the background.</string>
+    <string name="torrent_create_background_hint">You can hide this. Orbit keeps working in the background.</string>
     <string name="torrent_create_hide">Hide</string>
     <string name="torrent_create_done">Your torrent is ready. Share it with anyone who should get these files.</string>
     <string name="torrent_create_done_seeding">Keep seeding until someone else has all the files.</string>
     <string name="torrent_create_copy_magnet">Copy magnet link</string>
     <string name="torrent_create_notification_done">Torrent ready. Tap to share it.</string>
     <string name="torrent_create_failed_title">Unable to create the torrent</string>
-    <string name="torrent_create_error_read">Clint can\'t read some of these files. Check that they still exist, then try again.</string>
+    <string name="torrent_create_error_read">Orbit can\'t read some of these files. Check that they still exist, then try again.</string>
     <string name="torrent_create_error_empty">There\'s nothing to share here. Choose another file or folder.</string>
     <string name="torrent_stop_seeding">Stop seeding</string>
     <string name="torrent_start_seeding">Start seeding</string>
@@ -3384,14 +3384,14 @@
         <item quantity="other">%1$d files</item>
     </plurals>
     <string name="torrent_error_invalid_magnet">This magnet link is broken or incomplete. Try copying it again.</string>
-    <string name="torrent_error_invalid_file">Clint can\'t read this .torrent file. Try downloading it again.</string>
+    <string name="torrent_error_invalid_file">Orbit can\'t read this .torrent file. Try downloading it again.</string>
     <string name="torrent_error_already_added">This torrent is already in your downloads.</string>
-    <string name="torrent_error_storage">Clint can\'t save files in this folder. Choose another folder and try again.</string>
-    <string name="torrent_error_seed_files">Clint can\'t seed this torrent because its files were moved, changed or deleted.</string>
-    <string name="torrent_error_recheck_access">Clint isn\'t allowed to change this torrent\'s files, so it can\'t recheck them.</string>
-    <string name="torrent_error_existing_files">Clint isn\'t allowed to change the files that are already there. Save a second copy instead.</string>
+    <string name="torrent_error_storage">Orbit can\'t save files in this folder. Choose another folder and try again.</string>
+    <string name="torrent_error_seed_files">Orbit can\'t seed this torrent because its files were moved, changed or deleted.</string>
+    <string name="torrent_error_recheck_access">Orbit isn\'t allowed to change this torrent\'s files, so it can\'t recheck them.</string>
+    <string name="torrent_error_existing_files">Orbit isn\'t allowed to change the files that are already there. Save a second copy instead.</string>
     <string name="torrent_error_file_too_large">This storage can\'t hold files over 4 GB. Choose another folder and try again.</string>
-    <string name="torrent_error_engine">Torrents don\'t work on this device because part of the app is missing. Reinstall Clint and try again.</string>
+    <string name="torrent_error_engine">Torrents don\'t work on this device because part of the app is missing. Reinstall Orbit and try again.</string>
     <string name="torrent_error_android_version">Torrents need Android 9 or newer.</string>
     <string name="torrent_error_move_space">Not enough space to download this torrent.\n\nRequired: %1$s (includes room for moving the biggest file)\nAvailable: %2$s</string>
     <string name="address_bar_copy_link">Copy page link</string>
@@ -3458,10 +3458,10 @@
     <string name="video_player_quality_value" translatable="false">%1$dp</string>
     <string name="video_player_bitrate" translatable="false">%1$d kbps</string>
     <string name="video_player_site_fullscreen_title">Use for website fullscreen</string>
-    <string name="video_player_site_fullscreen_summary">Open videos in Clint\'s player when you tap a website\'s own fullscreen button. When off, the website\'s player is used and Clint\'s player opens only from the floating video button</string>
+    <string name="video_player_site_fullscreen_summary">Open videos in Orbit\'s player when you tap a website\'s own fullscreen button. When off, the website\'s player is used and Orbit\'s player opens only from the floating video button</string>
     <string name="video_player_floating_button_title">Floating video button</string>
-    <string name="video_player_floating_button_summary">Show buttons over videos to open them in Clint\'s player. Website fullscreen still works when this is off</string>
-    <string name="custom_tab_open_in_clint">Open in Clint</string>
+    <string name="video_player_floating_button_summary">Show buttons over videos to open them in Orbit\'s player. Website fullscreen still works when this is off</string>
+    <string name="custom_tab_open_in_clint">Open in Orbit</string>
     <string name="menu_find_in_page">Find in page</string>
     <string name="menu_download_page">Download page</string>
     <string name="download_page_pdf">PDF</string>
@@ -3555,19 +3555,19 @@
     <string name="perf_boost_stop_animated_images_summary">Shows GIFs and other animated images as still pictures. Trade-off: animated images and short looping clips no longer play</string>
     <string name="lucky_play_with">Play with Lucky</string>
     <string name="lucky_prompt_title">Watch it in Lucky</string>
-    <string name="lucky_prompt_intro">Lucky is a free video player from the same developer as Clint, made to work hand in hand with it.</string>
+    <string name="lucky_prompt_intro">Lucky is a free video player from the same developer as Orbit, made to work hand in hand with it.</string>
     <string name="lucky_feature_formats_title">Plays almost anything</string>
     <string name="lucky_feature_formats_summary">Its own engine opens HLS and DASH streams and nearly every video format.</string>
     <string name="lucky_feature_picture_title">Stunning picture and sound</string>
     <string name="lucky_feature_picture_summary">Real HDR, smooth motion, and surround sound up to 7.1.</string>
-    <string name="lucky_feature_handoff_title">Picks up right where Clint leaves off</string>
-    <string name="lucky_feature_handoff_summary">Clint sends the link, cookies, and headers along, so the video just plays.</string>
+    <string name="lucky_feature_handoff_title">Picks up right where Orbit leaves off</string>
+    <string name="lucky_feature_handoff_summary">Orbit sends the link, cookies, and headers along, so the video just plays.</string>
     <string name="lucky_feature_free_title">Free and open source</string>
     <string name="lucky_feature_free_summary">No ads, no accounts, no tracking.</string>
     <string name="lucky_prompt_get">Get Lucky</string>
     <string name="lucky_prompt_not_now">Not now</string>
     <string name="lucky_update_title">Update Lucky</string>
-    <string name="lucky_update_message">Your version of Lucky can\'t open this yet. Update to the latest version to play videos straight from Clint.</string>
+    <string name="lucky_update_message">Your version of Lucky can\'t open this yet. Update to the latest version to play videos straight from Orbit.</string>
     <string name="lucky_update_action">Update Lucky</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3600,7 +3600,7 @@
     <string name="grabber_add_paused">Add paused</string>
     <string name="grabber_already_downloading">These files are already downloading</string>
     <string name="grabber_start_title">Grab files from any page</string>
-    <string name="grabber_start_hint">Enter a page address and Clint finds the files on it.</string>
+    <string name="grabber_start_hint">Enter a page address and Orbit finds the files on it.</string>
     <string name="grabber_start_action">Enter address</string>
     <string name="grabber_empty_title">No files found</string>
     <string name="grabber_empty_hint">Try a deeper scan or turn on more file types.</string>
@@ -3803,7 +3803,7 @@
     <string name="glass_surface_settings_cards_summary">The cards on settings pages like this one</string>
     <string name="glass_section_background">Background</string>
     <string name="glass_ambient_title">Ambient glow</string>
-    <string name="glass_ambient_summary">Soft color from your accent and buttons behind Clint\'s own pages, so the glass has something to show. It never covers websites</string>
+    <string name="glass_ambient_summary">Soft color from your accent and buttons behind Orbit\'s own pages, so the glass has something to show. It never covers websites</string>
     <string name="glass_ambient_strength_title">Glow strength</string>
     <string name="glass_ambient_homepage_hint">Your homepage has its own background, so the glow doesn\'t show there.</string>
     <string name="glass_section_power">Power</string>

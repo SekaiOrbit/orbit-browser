@@ -62,7 +62,7 @@
     <string name="shortcut_icon_profile_badge_summary">Adicionar um ponto com a cor do perfil para diferenciar fácil atalhos do mesmo site em perfis diferentes</string>
     <string name="shortcut_notification_channel_desc">Notificações do site deste atalho</string>
     <string name="shortcut_overrides_title">Configurações próprias</string>
-    <string name="shortcut_overrides_summary">Elas valem só enquanto este atalho está aberto. O resto segue suas configurações do Clint.</string>
+    <string name="shortcut_overrides_summary">Elas valem só enquanto este atalho está aberto. O resto segue suas configurações do Orbit.</string>
     <string name="shortcut_overrides_group_display">Exibição</string>
     <string name="shortcut_overrides_group_behavior">Comportamento</string>
     <string name="shortcut_overrides_group_privacy">Privacidade e bloqueio</string>
@@ -127,7 +127,7 @@
     <string name="shortcut_manager_created">Criado em %1$s</string>
     <string name="shortcut_manager_sort_by_created">Data de criação</string>
     <string name="shortcut_manager_already_pinned">Este atalho já está na sua tela inicial</string>
-    <string name="share_to_web_app_label">Atalhos do Clint</string>
+    <string name="share_to_web_app_label">Atalhos do Orbit</string>
     <string name="share_to_web_app_title">Enviar para um atalho</string>
     <string name="share_to_web_app_copied">Texto copiado. Cole em %1$s.</string>
     <string name="shortcut_widget_label">Atalhos</string>
@@ -236,7 +236,7 @@
     <string name="incognito_search_history_title">Mostrar histórico de pesquisa no modo anônimo</string>
     <string name="incognito_search_history_summary">Incluir seu histórico de pesquisa salvo nas sugestões ao navegar no modo anônimo</string>
     <string name="remember_browsing_mode_title">Lembrar o modo de navegação</string>
-    <string name="remember_browsing_mode_summary">Abrir o Clint no modo anônimo ou normal, de acordo com o último que você usou</string>
+    <string name="remember_browsing_mode_summary">Abrir o Orbit no modo anônimo ou normal, de acordo com o último que você usou</string>
     <string name="incognito_notification_channel_name">Abas anônimas</string>
     <string name="incognito_notification_channel_desc">Aparece enquanto houver abas anônimas abertas, para você fechar todas com um toque</string>
     <string name="incognito_notification_title">Você tem abas anônimas abertas</string>
@@ -355,7 +355,7 @@
     <string name="suggestions_api_custom_desc">Adicione sua própria API de sugestões</string>
     <string name="suggestions_api_off">Desativado</string>
     <string name="suggestions_api_off_desc">Nenhuma sugestão da web</string>
-    <string name="suggestions_google_warning_message">O Google vai receber cada caractere que você digitar ao pesquisar, associado à sua conta ou ao seu endereço IP. O Clint não tem como impedir isso.\n\nPara ter mais privacidade, continue usando o DuckDuckGo.</string>
+    <string name="suggestions_google_warning_message">O Google vai receber cada caractere que você digitar ao pesquisar, associado à sua conta ou ao seu endereço IP. O Orbit não tem como impedir isso.\n\nPara ter mais privacidade, continue usando o DuckDuckGo.</string>
     <string name="custom_search_suggestions_api_dialog_title">API de sugestões de pesquisa personalizada</string>
     <string name="custom_search_suggestions_api_name_hint">Nome</string>
     <string name="custom_search_suggestions_api_name_required">O nome é obrigatório</string>
@@ -370,7 +370,7 @@
     <string name="js_warning_message">Muitos recursos do app dependem do JavaScript, como notificações da web, modo desktop e modo de leitura. Os sites também podem quebrar ou aparecer de forma incorreta.\n\nTem certeza de que quer desativá-lo?</string>
     <string name="action_turn_off_anyway">Desativar mesmo assim</string>
     <string name="google_warning_title">Aviso de privacidade</string>
-    <string name="google_warning_message">O Google vai coletar seus dados de pesquisa e associá-los à sua conta ou ao seu endereço IP. O Clint não tem como impedir isso.\n\nPara ter mais privacidade, considere usar o DuckDuckGo ou o Brave.</string>
+    <string name="google_warning_message">O Google vai coletar seus dados de pesquisa e associá-los à sua conta ou ao seu endereço IP. O Orbit não tem como impedir isso.\n\nPara ter mais privacidade, considere usar o DuckDuckGo ou o Brave.</string>
     <string name="use_google_anyway">Usar o Google mesmo assim</string>
     <string name="choose_another">Escolher outro</string>
     <string name="new_tab">Nova aba</string>
@@ -387,20 +387,20 @@
     <string name="about_section_license">LICENÇA</string>
     <string name="about_section_repository">CÓDIGO-FONTE</string>
     <string name="about_created_by">Criado por</string>
-    <string name="about_description">O Clint Gecko é um navegador de código aberto baseado no Firefox, com ADM (Advanced Download Manager) e captura de mídia integrados. O objetivo do Clint Gecko é ser o seu navegador completo definitivo, sem deixar de ser agradável de usar e altamente personalizável. A cada atualização, o Clint Gecko chega mais perto desse objetivo.\n\nO ecossistema Jhaiian oferece até 500 combinações de tema possíveis, para você deixar a navegação do seu jeito.\n\nA privacidade também é prioridade. O Clint Gecko vem configurado para recusar a telemetria do GeckoView e da Mozilla, impedindo que dados de telemetria sejam enviados à Mozilla por esses serviços. O próprio Clint não coleta seus dados pessoais, porque não tem back-end, ferramentas de análise nem servidores de coleta de dados. Tudo foi pensado para funcionar diretamente no seu dispositivo.</string>
+    <string name="about_description">O Orbit Browser é um navegador de código aberto baseado no Firefox, com ADM (Advanced Download Manager) e captura de mídia integrados. O objetivo do Orbit Browser é ser o seu navegador completo definitivo, sem deixar de ser agradável de usar e altamente personalizável. A cada atualização, o Orbit Browser chega mais perto desse objetivo.\n\nO ecossistema SekaiOrbit oferece até 500 combinações de tema possíveis, para você deixar a navegação do seu jeito.\n\nA privacidade também é prioridade. O Orbit Browser vem configurado para recusar a telemetria do GeckoView e da Mozilla, impedindo que dados de telemetria sejam enviados à Mozilla por esses serviços. O próprio Orbit não coleta seus dados pessoais, porque não tem back-end, ferramentas de análise nem servidores de coleta de dados. Tudo foi pensado para funcionar diretamente no seu dispositivo.</string>
     <string name="about_version_info">Versão: %1$s (build %2$d)\nArquitetura do dispositivo: %3$s</string>
-    <string name="about_license_text">O código-fonte deste projeto está licenciado sob a GNU General Public License v3.0 (GPLv3).\n\nOs nomes \"Clint\" e \"Clint Gecko\", o logotipo, as capturas de tela e todos os elementos de marca relacionados são marcas registradas ou ativos de propriedade do autor e não são licenciados sob a GPL. O uso desses elementos exige permissão expressa do autor.</string>
+    <string name="about_license_text">O código-fonte deste projeto está licenciado sob a GNU General Public License v3.0 (GPLv3).\n\nOs nomes \"Orbit\" e \"Orbit Browser\", o logotipo, as capturas de tela e todos os elementos de marca relacionados são marcas registradas ou ativos de propriedade do autor e não são licenciados sob a GPL. O uso desses elementos exige permissão expressa do autor.</string>
     <string name="about_license_link_label">Ver licença GPL v3.0 ↗</string>
     <string name="about_opensource_text">O código-fonte completo está disponível publicamente no GitHub. Contribuições, relatórios de bugs e pedidos de recursos são bem-vindos.</string>
-    <string name="about_github_url">github.com/jhaiian/ClintGecko ↗</string>
+    <string name="about_github_url">github.com/SekaiOrbit/orbit-browser ↗</string>
     <string name="about_section_keep_android_open">MANTENHA O ANDROID ABERTO</string>
     <string name="about_keep_android_open_text">O Google está implementando uma verificação obrigatória de identidade de desenvolvedores que ameaça o sideload e os ecossistemas de apps independentes no Android, incluindo apps como este. Saiba mais e faça sua voz ser ouvida.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org ↗</string>
-    <string name="support_clint_title">Apoie o Clint</string>
-    <string name="support_clint_summary">Ajude a manter o Clint gratuito para sempre. Considere fazer uma doação ao desenvolvedor do Clint.</string>
+    <string name="support_clint_title">Apoie o Orbit</string>
+    <string name="support_clint_summary">Ajude a manter o Orbit gratuito para sempre. Considere fazer uma doação ao desenvolvedor do Orbit.</string>
     <string name="support_clint_view_supporters_title">Ver apoiadores atuais</string>
-    <string name="support_clint_view_supporters_summary">Veja todas as pessoas que ajudaram a apoiar o desenvolvimento do Clint</string>
-    <string name="support_clint_markdown">## Ajude a manter o Clint gratuito para sempre 💜\n\nO Clint é um projeto independente e de código aberto, criado por um único desenvolvedor que acredita que todo mundo merece uma experiência de navegação personalizável, sem anúncios, paywalls ou recursos bloqueados.\n\nSuas doações ajudam a manter o desenvolvimento, a manutenção e as melhorias futuras. Toda contribuição, por menor que seja, faz muita diferença e ajuda o Clint a seguir em frente.\n\nO Clint sempre será gratuito. Obrigado por fazer parte desta jornada. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_view_supporters_summary">Veja todas as pessoas que ajudaram a apoiar o desenvolvimento do Orbit</string>
+    <string name="support_clint_markdown">## Ajude a manter o Orbit gratuito para sempre 💜\n\nO Orbit é um projeto independente e de código aberto, criado por um único desenvolvedor que acredita que todo mundo merece uma experiência de navegação personalizável, sem anúncios, paywalls ou recursos bloqueados.\n\nSuas doações ajudam a manter o desenvolvimento, a manutenção e as melhorias futuras. Toda contribuição, por menor que seja, faz muita diferença e ajuda o Orbit a seguir em frente.\n\nO Orbit sempre será gratuito. Obrigado por fazer parte desta jornada. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/SekaiOrbit)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/SekaiOrbit)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/SekaiOrbit)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/SekaiOrbit)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/SekaiOrbit/orbit-browser)</string>
     <string name="default_browser_title">Navegador padrão</string>
     <string name="default_browser_none">Nenhum</string>
     <string name="look_and_feel">Aparência e estilo</string>
@@ -519,7 +519,7 @@
     <string name="download_manager_title">Gerenciador de downloads</string>
     <string name="download_manager_summary">Escolha qual app cuida dos novos downloads</string>
     <string name="download_manager_dialog_title">Escolher gerenciador de downloads</string>
-    <string name="download_manager_option_clint">Clint (padrão)</string>
+    <string name="download_manager_option_clint">Orbit (padrão)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -649,7 +649,7 @@
     <string name="download_appearance_notif_live_title">Atualizações ao vivo</string>
     <string name="download_appearance_notif_live_summary">Mostra os downloads em andamento como atualização ao vivo na barra de status, na tela de bloqueio ou na ilha</string>
     <string name="download_appearance_notif_live_blocked_title">Permitir nas configurações do sistema</string>
-    <string name="download_appearance_notif_live_blocked_summary">O Android está bloqueando as atualizações ao vivo do Clint. Toque para abrir as configurações</string>
+    <string name="download_appearance_notif_live_blocked_summary">O Android está bloqueando as atualizações ao vivo do Orbit. Toque para abrir as configurações</string>
     <string name="download_dialog_ui_title">Interface</string>
     <string name="download_dialog_ui_standard">Padrão</string>
     <string name="download_dialog_ui_standard_desc">Layout espaçoso, com títulos de seção e descrições</string>
@@ -712,7 +712,7 @@
     <string name="crash_copy">Copiar relatório de falha</string>
     <string name="crash_delete">Excluir relatório</string>
     <string name="crash_report_title">RELATAR UM BUG</string>
-    <string name="crash_report_instructions">Ajude a melhorar o Clint relatando bugs no GitHub. Nenhum dado é enviado automaticamente — você escolhe o que compartilhar.</string>
+    <string name="crash_report_instructions">Ajude a melhorar o Orbit relatando bugs no GitHub. Nenhum dado é enviado automaticamente — você escolhe o que compartilhar.</string>
     <string name="crash_steps_title">Como fazer um relatório</string>
     <string name="crash_step_reproduce">Reproduza a falha ou o bug</string>
     <string name="crash_step_expand">Toque na entrada da falha para expandi-la</string>
@@ -726,16 +726,16 @@
     <string name="crash_template_copied">Modelo copiado para a área de transferência</string>
     <string name="crash_open_github">Abrir GitHub Issues</string>
     <string name="about_section_contact">CONTATO</string>
-    <string name="about_contact_email">jhaiian@proton.me</string>
+    <string name="about_contact_email">support@sekaiorbit.com</string>
     <string name="about_section_contributors">COLABORADORES</string>
     <string name="about_section_more_apps">MAIS APPS DO DESENVOLVEDOR</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">Player de música local de código aberto, com letras sincronizadas e temas personalizáveis.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Reprodutor de vídeo para Android feito em Rust, com interpolação de movimento.</string>
-    <string name="about_app_clint_browser">Clint Browser</string>
+    <string name="about_app_clint_browser">Orbit Browser</string>
     <string name="about_app_clint_browser_summary">Navegador leve com ADM, bloqueio de anúncios, captura de mídia e suporte a vários perfis.</string>
-    <string name="about_contributors_text">Veja a lista completa de pessoas que contribuíram com o Clint.</string>
+    <string name="about_contributors_text">Veja a lista completa de pessoas que contribuíram com o Orbit.</string>
     <string name="about_contributors_link">Contributors.md ↗</string>
     <string name="about_section_libraries">BIBLIOTECAS USADAS</string>
     <string name="about_library_geckoview_label">GeckoView, da Mozilla</string>
@@ -774,7 +774,7 @@
     <string name="about_library_backdrop_label">Backdrop</string>
     <string name="about_library_backdrop_license">Apache License 2.0 ↗</string>
     <string name="about_library_backdrop_usage">Desenha o desfoque, o brilho das bordas e a refração do visual Vidro líquido.</string>
-    <string name="about_linktree_url">jhaiian ↗</string>
+    <string name="about_linktree_url">SekaiOrbit ↗</string>
     <string name="open_in_app_dialog_title">Abrir no app?</string>
     <string name="open_in_app_dialog_message">%1$s quer abrir %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Ficar aqui</string>
@@ -982,9 +982,9 @@
     <string name="download_storage_permission_message">O acesso ao armazenamento é necessário para salvar os arquivos baixados na sua pasta Downloads.</string>
     <string name="voice_search">Pesquisa por voz</string>
     <string name="voice_search_permission_title">Acesso ao microfone</string>
-    <string name="voice_search_permission_message">O Clint precisa de acesso ao microfone para usar a pesquisa por voz.</string>
+    <string name="voice_search_permission_message">O Orbit precisa de acesso ao microfone para usar a pesquisa por voz.</string>
     <string name="local_network_permission_title">Acesso à rede local</string>
-    <string name="local_network_permission_message">%1$s está na sua rede local. Para abrir a página, permita que o Clint se conecte a dispositivos por perto.</string>
+    <string name="local_network_permission_message">%1$s está na sua rede local. Para abrir a página, permita que o Orbit se conecte a dispositivos por perto.</string>
     <string name="local_network_permission_denied_message">Sem essa permissão, não é possível abrir páginas da sua rede local. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
     <string name="voice_search_not_available">A pesquisa por voz não está disponível neste dispositivo</string>
 
@@ -996,7 +996,7 @@
     <string name="install_apk_dialog_message">Quer instalar \"%1$s\"?\n\nSó instale APKs de fontes em que você confia.</string>
     <string name="install_apk_dialog_confirm">Instalar</string>
     <string name="install_apk_permission_title">Permissão necessária</string>
-    <string name="install_apk_permission_message">Para instalar arquivos APK, o Clint precisa de permissão para instalar apps desconhecidos. Você será levado às configurações para ativá-la.</string>
+    <string name="install_apk_permission_message">Para instalar arquivos APK, o Orbit precisa de permissão para instalar apps desconhecidos. Você será levado às configurações para ativá-la.</string>
 
     <string name="restart_required_title">É necessário reiniciar</string>
     <string name="restart_required_message">O app precisa ser reiniciado para que esta alteração entre em vigor.</string>
@@ -1016,7 +1016,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s baixados</string>
     <string name="update_up_to_date_title">Tudo atualizado</string>
-    <string name="update_up_to_date_message">Você está usando a versão mais recente do Clint Gecko.</string>
+    <string name="update_up_to_date_message">Você está usando a versão mais recente do Orbit Browser.</string>
     <string name="update_check_failed_title">Falha ao verificar atualizações</string>
     <string name="update_check_failed_message">Não foi possível acessar o servidor de atualizações. Verifique sua conexão e tente novamente.</string>
 
@@ -1028,7 +1028,7 @@
     <string name="download_info_with_time">%1$s  •  %2$s</string>
     <string name="download_error_unknown">Erro desconhecido</string>
     <string name="download_error_playlist_unavailable">Não foi possível buscar a playlist do vídeo. Ela pode ter expirado — tente detectar a mídia de novo.</string>
-    <string name="download_error_stream_encryption_unsupported">Este stream usa criptografia %1$s, que o Clint não consegue descriptografar.</string>
+    <string name="download_error_stream_encryption_unsupported">Este stream usa criptografia %1$s, que o Orbit não consegue descriptografar.</string>
     <string name="download_error_stream_key_unavailable">Não foi possível obter a chave para descriptografar este stream. Ela pode ter expirado — tente detectar a mídia de novo.</string>
     <string name="download_error_link_expired">O link de download expirou enquanto estava pausado. Reinicie o download para obter um link novo.</string>
     <string name="download_error_connection_stalled">A conexão travou: o servidor parou de enviar dados</string>
@@ -1059,7 +1059,7 @@
     <string name="download_eta_minutes">%1$d min %2$d s</string>
     <string name="download_eta_minutes_only">%1$d min</string>
     <string name="download_eta_hours">%1$d h %2$d min</string>
-    <string name="download_notification_channel_name">Downloads do Clint</string>
+    <string name="download_notification_channel_name">Downloads do Orbit</string>
     <string name="download_notification_channel_desc">Progresso dos downloads de arquivos</string>
     <string name="download_event_notification_channel_name">Alertas de download</string>
     <string name="download_event_notification_channel_desc">Notificações de downloads concluídos, com falha e em nova tentativa</string>
@@ -1087,7 +1087,7 @@
     <string name="download_concurrent_segments_title">Segmentos simultâneos</string>
     <string name="download_concurrent_segments_desc">Número máximo de segmentos de vídeo/áudio baixados ao mesmo tempo ao capturar streams HLS ou DASH. O mecanismo ajusta isso automaticamente conforme a velocidade, até esse limite.</string>
     <string name="download_setting_auto">Automático</string>
-    <string name="download_setting_auto_hint">Deslize até o fim para a direita para usar o modo Automático, e o Clint vai ajustar isso sozinho durante o download.</string>
+    <string name="download_setting_auto_hint">Deslize até o fim para a direita para usar o modo Automático, e o Orbit vai ajustar isso sozinho durante o download.</string>
     <string name="downloads_setting_auto_value">Automático · %1$s</string>
     <string name="download_section_speed_limit">LIMITE DE VELOCIDADE</string>
     <string name="download_speed_limit_title">Limite de velocidade</string>
@@ -1110,7 +1110,7 @@
     <string name="download_resumable_no">Pode retomar: não</string>
 
     <string name="setup_default_browser_title">Navegador padrão</string>
-    <string name="setup_default_browser_description">Defina o Clint Gecko como navegador padrão para que os links de outros apps abram aqui automaticamente. Isso é totalmente opcional, e você pode mudar a qualquer momento nas configurações do dispositivo.</string>
+    <string name="setup_default_browser_description">Defina o Orbit Browser como navegador padrão para que os links de outros apps abram aqui automaticamente. Isso é totalmente opcional, e você pode mudar a qualquer momento nas configurações do dispositivo.</string>
     <string name="setup_default_browser_set_button">Definir como navegador padrão</string>
 
     <string name="document_viewer_error">Não foi possível carregar o documento.\nVerifique sua conexão e tente novamente.</string>
@@ -1229,7 +1229,7 @@
     <string name="accent_copper_desc">Tons suaves de marrom-avermelhado metálico em toda a interface</string>
     <string name="pref_surface_intensity_title">Intensidade das superfícies</string>
     <string name="pref_app_icon_title">Ícone do app</string>
-    <string name="pref_app_icon_summary">Escolha como o Clint aparece na sua tela inicial</string>
+    <string name="pref_app_icon_summary">Escolha como o Orbit aparece na sua tela inicial</string>
     <string name="app_icon_dialog_note">Pode levar alguns segundos para o launcher mostrar o novo ícone. Alguns launchers também removem o atalho antigo da tela inicial, então talvez seja preciso adicioná-lo de novo.</string>
     <string name="app_icon_classic">Clássico</string>
     <string name="app_icon_daylight">Luz do dia</string>
@@ -1256,7 +1256,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">Superfícies em preto puro, com a cor de destaque só nos botões e ícones</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Superfícies em branco puro, com a cor de destaque só nos botões e ícones</string>
     <string name="pref_misc_title">Outros</string>
-    <string name="pref_misc_summary">Defina o Clint como navegador padrão ou execute a configuração inicial de novo</string>
+    <string name="pref_misc_summary">Defina o Orbit como navegador padrão ou execute a configuração inicial de novo</string>
     <string name="pref_rerun_setup_title">Executar configuração inicial de novo</string>
     <string name="pref_rerun_setup_summary">Reiniciar o processo de configuração inicial</string>
     <string name="rerun_setup_confirm_title">Executar a configuração inicial de novo?</string>
@@ -1284,8 +1284,8 @@
     <string name="setup_terms_continue">Concordar e continuar</string>
 
     <string name="setup_restore_title">Restaurar backup</string>
-    <string name="setup_restore_subtitle">Tem um backup do Clint Gecko? Restaure agora para recuperar suas configurações e dados, ou pule para configurar como novo.</string>
-    <string name="setup_restore_card_desc">Escolha um arquivo .clintbackup do seu dispositivo</string>
+    <string name="setup_restore_subtitle">Tem um backup do Orbit Browser? Restaure agora para recuperar suas configurações e dados, ou pule para configurar como novo.</string>
+    <string name="setup_restore_card_desc">Escolha um arquivo .orbitbackup do seu dispositivo</string>
     <string name="setup_restore_button">Restaurar backup</string>
     <string name="setup_next">Avançar</string>
     <string name="setup_skip">Pular</string>
@@ -1521,11 +1521,11 @@
     <string name="about_section_legal">JURÍDICO</string>
     <string name="about_legal_view">Ver</string>
     <string name="about_section_community">COMUNIDADE</string>
-    <string name="about_community_discord_text">Entre na comunidade oficial do Clint Gecko no Discord e no Reddit para dar sua opinião, relatar bugs e conversar com outros usuários.</string>
+    <string name="about_community_discord_text">Entre na comunidade oficial do Orbit Browser no Discord e no Reddit para dar sua opinião, relatar bugs e conversar com outros usuários.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">github.com/SekaiOrbit/orbit-browser</string>
     <string name="about_contact_email_label">E-mail</string>
 
     <string name="exit_confirmation_title">Confirmação de saída</string>
@@ -1546,7 +1546,7 @@
     <string name="back_return_home_title">Voltar abre a página inicial</string>
     <string name="back_return_home_summary">Sem uma página anterior, Voltar abre a página inicial em vez de fechar o navegador</string>
     <string name="exit_dialog_title">Sair?</string>
-    <string name="exit_dialog_message">Tem certeza de que quer sair do Clint?</string>
+    <string name="exit_dialog_message">Tem certeza de que quer sair do Orbit?</string>
     <string name="exit_dialog_confirm">Sair</string>
 
     <string name="image_open_in_new_tab">Abrir imagem em nova aba</string>
@@ -1648,7 +1648,7 @@
     <string name="history_delete_desc">Remover do histórico</string>
     <string name="suggestion_url_desc">URL da página</string>
     <string name="suggestion_section_search">Sugestões de pesquisa</string>
-    <string name="suggestion_section_clint">Páginas do Clint</string>
+    <string name="suggestion_section_clint">Páginas do Orbit</string>
     <string name="history_title">Histórico</string>
     <string name="history_summary">Veja e gerencie o histórico de navegação e de pesquisa</string>
     <string name="history_empty">Nenhum histórico ainda</string>
@@ -1779,7 +1779,7 @@
     <string name="site_info_popups_desc">Este site pode abrir novas abas sem perguntar</string>
 
     <string name="battery_opt_rationale_title">Permitir downloads em segundo plano</string>
-    <string name="battery_opt_rationale_message">Para que os downloads continuem quando você mudar de app, permita que o Clint ignore a otimização de bateria. Sem isso, o sistema pode pausar ou cancelar downloads ativos enquanto o app estiver em segundo plano.</string>
+    <string name="battery_opt_rationale_message">Para que os downloads continuem quando você mudar de app, permita que o Orbit ignore a otimização de bateria. Sem isso, o sistema pode pausar ou cancelar downloads ativos enquanto o app estiver em segundo plano.</string>
     <string name="download_metered_warning_title">Rede limitada detectada</string>
     <string name="download_metered_warning_message">A opção Somente em rede ilimitada está ativada, mas você está conectado a uma rede limitada. Quer usar a rede limitada para baixar este arquivo?</string>
     <string name="action_download_anyway">Baixar mesmo assim</string>
@@ -1790,7 +1790,7 @@
     <string name="download_conflict_update_link">Atualizar link</string>
     <string name="download_already_active_title">Já está sendo baixado</string>
     <string name="download_already_active_message">\"%1$s\" já está sendo baixado. Baixar de novo como um arquivo separado?</string>
-    <string name="download_foreground_notification_title">Downloads do Clint</string>
+    <string name="download_foreground_notification_title">Downloads do Orbit</string>
     <string name="download_foreground_notification_text">Os downloads estão rodando em segundo plano</string>
     <plurals name="download_notification_group_summary">
         <item quantity="one">%1$d download em andamento</item>
@@ -2060,9 +2060,9 @@
     <string name="restore_action_continue">Continuar</string>
 
     <string name="restore_invalid_title">Arquivo de backup inválido</string>
-    <string name="restore_invalid_message">Este arquivo não é um backup do Clint compatível ou está corrompido.</string>
+    <string name="restore_invalid_message">Este arquivo não é um backup do Orbit compatível ou está corrompido.</string>
     <string name="restore_unsupported_title">Versão de backup incompatível</string>
-    <string name="restore_unsupported_message">Este backup foi criado com uma versão mais nova do Clint e não pode ser restaurado aqui.</string>
+    <string name="restore_unsupported_message">Este backup foi criado com uma versão mais nova do Orbit e não pode ser restaurado aqui.</string>
     <string name="restore_generic_error_title">Não foi possível abrir o backup</string>
     <string name="restore_generic_error_message">Algo deu errado ao ler o arquivo de backup.</string>
 
@@ -2073,7 +2073,7 @@
     <string name="restore_confirm_message">A restauração vai substituir seus dados atuais das categorias selecionadas. Não será possível desfazer.</string>
 
     <string name="restore_result_success_title">Restauração concluída</string>
-    <string name="restore_result_success_message">Seus dados foram restaurados. O Clint precisa ser reiniciado para aplicar as alterações.</string>
+    <string name="restore_result_success_message">Seus dados foram restaurados. O Orbit precisa ser reiniciado para aplicar as alterações.</string>
     <string name="restore_result_partial_note">Não encontrado neste backup: %1$s</string>
     <string name="restore_result_error_title">Falha na restauração</string>
     <string name="restore_result_error_message">Algo deu errado ao restaurar seus dados.</string>
@@ -2282,7 +2282,7 @@
     <string name="open_in_app_mode_open_desc">Abrir os links no app correspondente sem perguntar</string>
     <string name="open_in_app_dont_ask_again">Não perguntar de novo</string>
     <string name="homepage_title">Página inicial</string>
-    <string name="homepage_clint">Página inicial do Clint</string>
+    <string name="homepage_clint">Página inicial do Orbit</string>
     <string name="homepage_clint_desc">Uma página inicial limpa com seus favoritos e atalhos</string>
     <string name="homepage_search_engine">Página do mecanismo de pesquisa</string>
     <string name="homepage_search_engine_desc">Abrir a página inicial do mecanismo de pesquisa escolhido</string>
@@ -2306,13 +2306,13 @@
     <string name="homepage_image_full_brightness_title">Imagem sem escurecimento</string>
     <string name="homepage_image_full_brightness_summary">Mostra sua foto do jeito que ela é, sem a camada que escurece</string>
     <string name="homepage_show_favorites_title">Mostrar favoritos</string>
-    <string name="homepage_show_favorites_summary">Mostrar os sites e pastas fixados na página inicial do Clint</string>
+    <string name="homepage_show_favorites_summary">Mostrar os sites e pastas fixados na página inicial do Orbit</string>
     <string name="homepage_show_quick_actions_title">Mostrar ações rápidas</string>
-    <string name="homepage_show_quick_actions_summary">Mostrar seus botões de acesso rápido na página inicial do Clint</string>
+    <string name="homepage_show_quick_actions_summary">Mostrar seus botões de acesso rápido na página inicial do Orbit</string>
     <string name="homepage_show_recent_title">Mostrar visitados recentemente</string>
-    <string name="homepage_show_recent_summary">Mostrar os sites visitados recentemente na página inicial do Clint</string>
+    <string name="homepage_show_recent_summary">Mostrar os sites visitados recentemente na página inicial do Orbit</string>
     <string name="homepage_center_content_title">Centralizar conteúdo</string>
-    <string name="homepage_center_content_summary">Centralizar verticalmente o conteúdo da página inicial do Clint na tela</string>
+    <string name="homepage_center_content_summary">Centralizar verticalmente o conteúdo da página inicial do Orbit na tela</string>
     <string name="homepage_image_error">Não foi possível usar essa imagem. Tente outra.</string>
     <string name="homepage_section_header">Cabeçalho</string>
     <string name="homepage_section_shortcuts">Atalhos e estilo</string>
@@ -2493,7 +2493,7 @@
     <string name="shared_compile_action_retry">Tentar de novo</string>
     <string name="ext_title">Extensões</string>
     <string name="ext_settings_summary">Complementos, permissões e atualizações</string>
-    <string name="ext_hero_tagline">Deixe o Clint do seu jeito com complementos da comunidade do Firefox.</string>
+    <string name="ext_hero_tagline">Deixe o Orbit do seu jeito com complementos da comunidade do Firefox.</string>
     <string name="ext_hero_summary">%1$d ativadas · %2$d desativadas</string>
     <string name="ext_get_addons">Explorar complementos</string>
     <string name="ext_install_file">Do arquivo</string>
@@ -2554,7 +2554,7 @@
     <string name="ext_sites_some">Ler e alterar dados nestes sites</string>
     <string name="ext_sites_more">+%1$d outros</string>
     <string name="ext_remove_title">Remover %1$s?</string>
-    <string name="ext_remove_message">A extensão e os dados dela serão excluídos do Clint.</string>
+    <string name="ext_remove_message">A extensão e os dados dela serão excluídos do Orbit.</string>
     <string name="ext_remove_action">Remover</string>
     <string name="ext_link_title">Instalar pelo link</string>
     <string name="ext_link_message">Cole um link direto para um pacote de extensão. Só instale extensões de fontes em que você confia.</string>
@@ -2605,16 +2605,16 @@
     <string name="ext_toast_no_extensions">Nenhuma extensão para atualizar</string>
     <string name="ext_err_network">Falha no download. Verifique sua conexão e tente novamente.</string>
     <string name="ext_err_corrupt">O arquivo da extensão está corrompido.</string>
-    <string name="ext_err_file">O Clint não conseguiu abrir o arquivo da extensão.</string>
+    <string name="ext_err_file">O Orbit não conseguiu abrir o arquivo da extensão.</string>
     <string name="ext_err_unsigned">Esta extensão não é assinada pela Mozilla, por isso não pode ser instalada.</string>
     <string name="ext_err_unsupported">Este tipo de extensão não é compatível.</string>
     <string name="ext_err_blocked">Esta extensão está bloqueada porque é conhecida por ser prejudicial.</string>
-    <string name="ext_err_incompatible">Esta extensão não é compatível com esta versão do Clint.</string>
+    <string name="ext_err_incompatible">Esta extensão não é compatível com esta versão do Orbit.</string>
     <string name="ext_err_insecure">Só é possível instalar extensões a partir de links seguros (https).</string>
     <string name="ext_err_generic">Não foi possível instalar a extensão.</string>
     <string name="ext_unsigned_title">Instalar extensão não verificada?</string>
     <string name="ext_unsigned_message">A Mozilla não revisou nem assinou esta extensão. Ela pode ver ou alterar o que você faz nos sites, então só instale se confiar na origem dela.</string>
-    <string name="ext_unsigned_note">Extensões não verificadas não são atualizadas automaticamente. O Clint as carrega de novo sempre que é iniciado.</string>
+    <string name="ext_unsigned_note">Extensões não verificadas não são atualizadas automaticamente. O Orbit as carrega de novo sempre que é iniciado.</string>
     <string name="ext_unsigned_install_anyway">Instalar mesmo assim</string>
     <string name="ext_unsigned_failed">Não foi possível instalar esta extensão não verificada.</string>
     <string name="ext_perm_unknown">Usar o recurso “%1$s”</string>
@@ -2638,13 +2638,13 @@
     <string name="ext_perm_nativeMessaging">Se comunicar com outros apps do seu dispositivo</string>
     <string name="ext_perm_notifications">Mostrar notificações</string>
     <string name="ext_perm_privacy">Alterar configurações de privacidade</string>
-    <string name="ext_perm_proxy">Controlar como o Clint se conecta à internet</string>
+    <string name="ext_perm_proxy">Controlar como o Orbit se conecta à internet</string>
     <string name="ext_perm_scripting">Executar scripts nos sites</string>
     <string name="ext_perm_search">Usar mecanismos de pesquisa</string>
     <string name="ext_perm_sessions">Ver abas fechadas recentemente</string>
     <string name="ext_perm_storage">Salvar os próprios dados</string>
     <string name="ext_perm_tabs">Ver os títulos e endereços das suas abas</string>
-    <string name="ext_perm_theme">Mudar a aparência do Clint</string>
+    <string name="ext_perm_theme">Mudar a aparência do Orbit</string>
     <string name="ext_perm_topSites">Ver os sites que você mais visita</string>
     <string name="ext_perm_unlimitedStorage">Armazenar uma grande quantidade de dados</string>
     <string name="ext_perm_userScripts">Executar scripts de usuário nos sites</string>
@@ -2693,7 +2693,7 @@
     <string name="custom_themes_intro">Monte um tema escolhendo cada cor você mesmo. Cada tema tem uma paleta clara e uma escura, e é usada a que combina com o tema do app.</string>
     <string name="custom_theme_create">Criar tema</string>
     <string name="custom_theme_empty_title">Nenhum tema personalizado ainda</string>
-    <string name="custom_theme_empty_message">Crie seu primeiro tema e deixe o Clint Browser exatamente do jeito que você gosta.</string>
+    <string name="custom_theme_empty_message">Crie seu primeiro tema e deixe o Orbit Browser exatamente do jeito que você gosta.</string>
     <string name="custom_theme_active">Em uso</string>
     <string name="custom_theme_tap_to_apply">Toque para usar este tema</string>
     <string name="custom_theme_edit">Editar</string>
@@ -2803,7 +2803,7 @@
     <string name="download_update_link_dialog_audio_label">Link do áudio</string>
     <string name="download_update_link_dialog_segments_mismatch">Esta playlist não corresponde à original (%1$d segmentos vs. %2$d)</string>
     <string name="menu_cookies_control">Controle de cookies</string>
-    <string name="menu_exit">Sair do Clint</string>
+    <string name="menu_exit">Sair do Orbit</string>
     <string name="cookies_control_title">Controle de cookies</string>
     <string name="cookies_control_cookie_count">Cookies armazenados: %1$d</string>
     <string name="cookies_control_delete_cookies">Excluir cookies</string>
@@ -3035,7 +3035,7 @@
     <string name="mega_error_blocked">O MEGA bloqueou o acesso a este link</string>
     <string name="mega_error_quota">Você atingiu o limite de transferência do MEGA por enquanto. Tente de novo mais tarde.</string>
     <string name="mega_error_invalid_key">A chave de descriptografia deste link está errada ou incompleta</string>
-    <string name="mega_error_unsupported">O Clint ainda não consegue baixar este arquivo do MEGA</string>
+    <string name="mega_error_unsupported">O Orbit ainda não consegue baixar este arquivo do MEGA</string>
     <string name="mega_error_busy">O MEGA está sobrecarregado agora. Tente de novo daqui a pouco.</string>
     <string name="mega_error_generic">O MEGA não conseguiu abrir este link (erro %d)</string>
     <string name="mega_error_network">Não foi possível conectar ao MEGA. Verifique sua conexão e tente de novo.</string>
@@ -3056,7 +3056,7 @@
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
     <string name="torrent_settings_summary">Links magnet, rastreadores, VPN, proxy, semeadura e limites de upload</string>
-    <string name="torrent_open_in_clint_title">Abrir torrents no Clint</string>
+    <string name="torrent_open_in_clint_title">Abrir torrents no Orbit</string>
     <string name="torrent_open_in_clint_summary">Baixar aqui os torrents de links magnet e arquivos .torrent, em vez de usar outro app.</string>
     <string name="torrent_sequential_title">Download sequencial</string>
     <string name="torrent_sequential_summary">Baixar cada arquivo em ordem, do início ao fim. Pode ser mais lento.</string>
@@ -3076,7 +3076,7 @@
     <string name="torrent_feed_interval_hour">A cada hora</string>
     <string name="torrent_feed_interval_manual">Só quando eu atualizar</string>
     <string name="torrent_feeds_empty">Nenhum feed RSS ainda</string>
-    <string name="torrent_feeds_empty_message">Adicione o feed de um site de torrents para ver as novidades aqui. O Clint também pode baixá-las para você.</string>
+    <string name="torrent_feeds_empty_message">Adicione o feed de um site de torrents para ver as novidades aqui. O Orbit também pode baixá-las para você.</string>
     <string name="torrent_feed_add">Adicionar feed RSS</string>
     <string name="torrent_feed_address">Endereço do feed</string>
     <string name="torrent_feed_add_message">Copie o link RSS do site de torrents e cole aqui.</string>
@@ -3093,7 +3093,7 @@
     <string name="torrent_feed_updated">Atualizado: %1$s</string>
     <string name="torrent_feed_no_entries">Este feed não tem torrents no momento.</string>
     <string name="torrent_feed_auto_title">Baixar automaticamente</string>
-    <string name="torrent_feed_auto_summary">O Clint baixa os novos torrents que seguem as suas regras.</string>
+    <string name="torrent_feed_auto_summary">O Orbit baixa os novos torrents que seguem as suas regras.</string>
     <string name="torrent_feed_auto_all">Todos os novos torrents</string>
     <string name="torrent_feed_auto_new_only">Só são baixados os torrents que chegarem a partir de agora. Toque nos mais antigos para baixar você mesmo.</string>
     <string name="torrent_feed_once_title">Baixar cada episódio só uma vez</string>
@@ -3106,8 +3106,8 @@
     <string name="torrent_feed_entry_waiting">Aguardando para ser adicionado</string>
     <string name="torrent_feed_entry_added">Adicionado</string>
     <string name="torrent_feed_entry_failed">Não foi possível adicionar. Toque para tentar de novo.</string>
-    <string name="torrent_feed_local_network_message">%1$s está na sua rede local. Para carregar este feed, permita que o Clint se conecte a dispositivos por perto.</string>
-    <string name="torrent_feed_local_network_denied_message">Sem essa permissão, o Clint não consegue carregar feeds da sua rede local. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
+    <string name="torrent_feed_local_network_message">%1$s está na sua rede local. Para carregar este feed, permita que o Orbit se conecte a dispositivos por perto.</string>
+    <string name="torrent_feed_local_network_denied_message">Sem essa permissão, o Orbit não consegue carregar feeds da sua rede local. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
     <plurals name="torrent_feed_interval_hours">
         <item quantity="one">A cada hora</item>
         <item quantity="many">A cada %1$d de horas</item>
@@ -3133,8 +3133,8 @@
     <string name="torrent_watch_title">Monitorar uma pasta</string>
     <string name="torrent_watch_summary">Baixar automaticamente o torrent de qualquer arquivo .torrent que você colocar na pasta. Os arquivos que já estavam lá são ignorados.</string>
     <string name="torrent_watch_folder_title">Pasta</string>
-    <string name="torrent_watch_timing">Verificada na hora com o Clint aberto e a cada 15 minutos, mais ou menos, com ele fechado.</string>
-    <string name="torrent_watch_unavailable">O Clint não consegue abrir esta pasta. Toque para escolhê-la de novo.</string>
+    <string name="torrent_watch_timing">Verificada na hora com o Orbit aberto e a cada 15 minutos, mais ou menos, com ele fechado.</string>
+    <string name="torrent_watch_unavailable">O Orbit não consegue abrir esta pasta. Toque para escolhê-la de novo.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Usar um proxy SOCKS5</string>
     <string name="torrent_use_proxy_summary">Envia o tráfego dos torrents por um servidor proxy. Se o proxy parar de funcionar, os torrents esperam em vez de usar a sua própria conexão.</string>
@@ -3144,25 +3144,25 @@
     <string name="torrent_proxy_host_invalid">Digite um nome de servidor ou endereço IP sem http://.</string>
     <string name="torrent_proxy_port">Porta</string>
     <string name="torrent_proxy_message">Deixe o nome de usuário e a senha em branco se o proxy não pedir. O DHT e alguns rastreadores só funcionam se o proxy aceitar UDP.</string>
-    <string name="torrent_proxy_local_network_message">%1$s está na sua rede local. Para usar este proxy, permita que o Clint se conecte a dispositivos por perto.</string>
-    <string name="torrent_proxy_local_network_denied_message">Sem essa permissão, o Clint não consegue acessar um proxy na sua rede local. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
+    <string name="torrent_proxy_local_network_message">%1$s está na sua rede local. Para usar este proxy, permita que o Orbit se conecte a dispositivos por perto.</string>
+    <string name="torrent_proxy_local_network_denied_message">Sem essa permissão, o Orbit não consegue acessar um proxy na sua rede local. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
     <plurals name="torrent_connection_limit_value">
         <item quantity="one">Até %d conexão</item>
         <item quantity="many">Até %d de conexões</item>
         <item quantity="other">Até %d conexões</item>
     </plurals>
-    <string name="torrent_local_network_message">Para se comunicar com o roteador e encontrar pessoas no mesmo Wi-Fi, permita que o Clint se conecte a dispositivos por perto.</string>
-    <string name="torrent_local_network_denied_message">Sem essa permissão, o Clint não consegue se comunicar com o roteador nem encontrar pessoas no mesmo Wi-Fi. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
+    <string name="torrent_local_network_message">Para se comunicar com o roteador e encontrar pessoas no mesmo Wi-Fi, permita que o Orbit se conecte a dispositivos por perto.</string>
+    <string name="torrent_local_network_denied_message">Sem essa permissão, o Orbit não consegue se comunicar com o roteador nem encontrar pessoas no mesmo Wi-Fi. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
     <string name="torrent_section_blocking">PARES BLOQUEADOS</string>
     <string name="torrent_banned_title">Pares banidos</string>
-    <string name="torrent_banned_summary">O Clint nunca se conecta aos endereços que você adicionar aqui.</string>
+    <string name="torrent_banned_summary">O Orbit nunca se conecta aos endereços que você adicionar aqui.</string>
     <string name="torrent_banned_message">Digite um endereço por linha. Intervalos como 192.0.2.0/24 ou 192.0.2.1-192.0.2.50 também funcionam.</string>
     <string name="torrent_banned_invalid">Confira \"%1$s\". Não é um endereço IP nem um intervalo de endereços.</string>
     <string name="torrent_blocklist_title">Usar uma lista de bloqueio</string>
     <string name="torrent_blocklist_summary">Recusa os pares com endereços que estão em uma lista. Uma VPN ou um proxy protege você melhor.</string>
     <string name="torrent_blocklist_link_title">Link da lista de bloqueio</string>
-    <string name="torrent_blocklist_link_summary">O Clint baixa a lista e a atualiza uma vez por semana.</string>
-    <string name="torrent_blocklist_link_message">O Clint baixa a lista quando você salva. Listas P2P, DAT e CIDR funcionam, compactadas ou não. Apague o link para remover a lista.</string>
+    <string name="torrent_blocklist_link_summary">O Orbit baixa a lista e a atualiza uma vez por semana.</string>
+    <string name="torrent_blocklist_link_message">O Orbit baixa a lista quando você salva. Listas P2P, DAT e CIDR funcionam, compactadas ou não. Apague o link para remover a lista.</string>
     <string name="torrent_blocklist_file_title">Arquivo da lista de bloqueio</string>
     <string name="torrent_blocklist_file_summary">Carregue uma lista P2P, DAT ou CIDR salva no seu dispositivo.</string>
     <string name="torrent_blocklist_loading">Carregando a lista de bloqueio…</string>
@@ -3186,7 +3186,7 @@
     </plurals>
     <string name="torrent_section_trackers">RASTREADORES</string>
     <string name="torrent_add_trackers_title">Usar rastreadores extras</string>
-    <string name="torrent_add_trackers_summary">Os rastreadores conectam você a quem tem os mesmos arquivos. O Clint adiciona outros a todos os torrents, menos aos privados.</string>
+    <string name="torrent_add_trackers_summary">Os rastreadores conectam você a quem tem os mesmos arquivos. O Orbit adiciona outros a todos os torrents, menos aos privados.</string>
     <string name="torrent_tracker_list_title">Rastreadores padrão</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d rastreador</item>
@@ -3198,7 +3198,7 @@
     <string name="torrent_load_list_title">Carregar rastreadores de uma lista</string>
     <string name="torrent_load_list_summary">Baixa uma lista de rastreadores de um URL uma vez por dia e adiciona todos eles aos torrents, junto com os rastreadores padrão. Torrents privados ficam de fora.</string>
     <string name="torrent_list_url_title">URL da lista de rastreadores</string>
-    <string name="torrent_list_url_message">O Clint baixa a lista de novo quando você salva. Apague o endereço para voltar à lista integrada.</string>
+    <string name="torrent_list_url_message">O Orbit baixa a lista de novo quando você salva. Apague o endereço para voltar à lista integrada.</string>
     <string name="torrent_list_url_invalid">Digite um endereço que comece com http:// ou https://.</string>
     <string name="torrent_list_loading">Baixando a lista…</string>
     <string name="torrent_list_failed">Não foi possível baixar a lista. Verifique o endereço e sua conexão.</string>
@@ -3250,25 +3250,25 @@
     <string name="torrent_limit_upload_action">Limitar o upload</string>
     <string name="torrent_add_title">Baixar torrent</string>
     <string name="torrent_add_reading">Lendo o torrent…</string>
-    <string name="torrent_add_loading_hint">Você já pode adicionar. O Clint baixa todos os arquivos assim que a lista chegar.</string>
+    <string name="torrent_add_loading_hint">Você já pode adicionar. O Orbit baixa todos os arquivos assim que a lista chegar.</string>
     <string name="torrent_add_vpn_hint">Ative sua VPN para obter a lista de arquivos. No momento, os torrents só usam conexão VPN.</string>
-    <string name="torrent_add_move_hint">O Clint não consegue salvar direto nesta pasta. Ele baixa primeiro para o próprio armazenamento e move os arquivos quando terminam. Isso exige um pouco mais de espaço livre, e depois o torrent não pode continuar semeando.</string>
+    <string name="torrent_add_move_hint">O Orbit não consegue salvar direto nesta pasta. Ele baixa primeiro para o próprio armazenamento e move os arquivos quando terminam. Isso exige um pouco mais de espaço livre, e depois o torrent não pode continuar semeando.</string>
     <string name="torrent_add_move_hint_access">Permita o acesso a todos os arquivos nas configurações de Downloads para salvar direto aqui.</string>
     <string name="torrent_save_file_instead">Salvar só o arquivo .torrent</string>
     <string name="torrent_open_file">Abrir um arquivo .torrent</string>
     <string name="torrent_already_added_title">Já está nos seus downloads</string>
     <string name="torrent_already_added_message">\"%1$s\" ainda está sendo baixado ou semeado.</string>
     <string name="torrent_existing_title">Os arquivos já existem</string>
-    <string name="torrent_existing_message">\"%1$s\" já existe nesta pasta. Se você usar os arquivos existentes, o Clint confere cada um e substitui o que estiver diferente.</string>
+    <string name="torrent_existing_message">\"%1$s\" já existe nesta pasta. Se você usar os arquivos existentes, o Orbit confere cada um e substitui o que estiver diferente.</string>
     <string name="torrent_existing_reuse">Usar os arquivos existentes</string>
     <string name="torrent_existing_second_copy">Salvar uma segunda cópia</string>
     <string name="torrent_notice_title">Antes do seu primeiro torrent</string>
-    <string name="torrent_privacy_ip">Todo mundo que compartilha o mesmo torrent e os rastreadores usados podem ver seu endereço IP. As configurações de privacidade do Clint e as abas anônimas não escondem isso.</string>
+    <string name="torrent_privacy_ip">Todo mundo que compartilha o mesmo torrent e os rastreadores usados podem ver seu endereço IP. As configurações de privacidade do Orbit e as abas anônimas não escondem isso.</string>
     <string name="torrent_privacy_dns">Algumas consultas usam o DNS normal do seu celular, mesmo com o DNS seguro ativado.</string>
     <string name="torrent_details_action">Detalhes do torrent</string>
     <string name="torrent_details_files">Arquivos</string>
     <string name="torrent_details_peers">Pares</string>
-    <string name="torrent_details_no_files">A lista de arquivos aparece aqui assim que o Clint a receber.</string>
+    <string name="torrent_details_no_files">A lista de arquivos aparece aqui assim que o Orbit a receber.</string>
     <string name="torrent_details_no_peers">Nenhum par conectado no momento.</string>
     <string name="torrent_details_trackers">Rastreadores</string>
     <string name="torrent_details_no_trackers">Nenhum rastreador em uso no momento.</string>
@@ -3308,7 +3308,7 @@
     <string name="torrent_remove_tracker">Remover rastreador</string>
     <string name="torrent_recheck">Forçar verificação</string>
     <string name="torrent_recheck_title">Verificar de novo os arquivos deste torrent?</string>
-    <string name="torrent_recheck_message">O Clint compara cada arquivo com o torrent original e baixa de novo as partes danificadas, alteradas ou ausentes. As mudanças que você fez nesses arquivos serão perdidas.</string>
+    <string name="torrent_recheck_message">O Orbit compara cada arquivo com o torrent original e baixa de novo as partes danificadas, alteradas ou ausentes. As mudanças que você fez nesses arquivos serão perdidas.</string>
     <string name="torrent_save_file">Salvar arquivo .torrent</string>
     <string name="torrent_share_file">Compartilhar arquivo .torrent</string>
     <string name="torrent_file_saved">Arquivo .torrent salvo</string>
@@ -3319,17 +3319,17 @@
     <string name="torrent_create_choose_folder">Escolher pasta</string>
     <string name="torrent_create_reading">Lendo os arquivos…</string>
     <string name="torrent_create_seed_summary">Outras pessoas só conseguem baixar os arquivos enquanto alguém estiver semeando.</string>
-    <string name="torrent_create_copy_hint">O Clint não consegue semear estes arquivos de onde eles estão, então primeiro salva uma cópia (%1$s) na sua pasta Downloads.</string>
+    <string name="torrent_create_copy_hint">O Orbit não consegue semear estes arquivos de onde eles estão, então primeiro salva uma cópia (%1$s) na sua pasta Downloads.</string>
     <string name="torrent_create_action">Criar</string>
     <string name="torrent_create_progress">Criando o torrent… %1$d%%</string>
-    <string name="torrent_create_background_hint">Você pode ocultar esta janela. O Clint continua em segundo plano.</string>
+    <string name="torrent_create_background_hint">Você pode ocultar esta janela. O Orbit continua em segundo plano.</string>
     <string name="torrent_create_hide">Ocultar</string>
     <string name="torrent_create_done">Seu torrent está pronto. Compartilhe com quem deve receber estes arquivos.</string>
     <string name="torrent_create_done_seeding">Continue semeando até que outra pessoa tenha todos os arquivos.</string>
     <string name="torrent_create_copy_magnet">Copiar link magnet</string>
     <string name="torrent_create_notification_done">Torrent pronto. Toque para compartilhar.</string>
     <string name="torrent_create_failed_title">Não foi possível criar o torrent</string>
-    <string name="torrent_create_error_read">O Clint não consegue ler alguns destes arquivos. Confira se eles ainda existem e tente de novo.</string>
+    <string name="torrent_create_error_read">O Orbit não consegue ler alguns destes arquivos. Confira se eles ainda existem e tente de novo.</string>
     <string name="torrent_create_error_empty">Não há nada para compartilhar aqui. Escolha outro arquivo ou pasta.</string>
     <string name="torrent_stop_seeding">Parar de semear</string>
     <string name="torrent_start_seeding">Começar a semear</string>
@@ -3369,14 +3369,14 @@
         <item quantity="other">%1$d arquivos</item>
     </plurals>
     <string name="torrent_error_invalid_magnet">Este link magnet está corrompido ou incompleto. Tente copiar de novo.</string>
-    <string name="torrent_error_invalid_file">O Clint não consegue ler este arquivo .torrent. Tente baixar de novo.</string>
+    <string name="torrent_error_invalid_file">O Orbit não consegue ler este arquivo .torrent. Tente baixar de novo.</string>
     <string name="torrent_error_already_added">Este torrent já está nos seus downloads.</string>
-    <string name="torrent_error_storage">O Clint não consegue salvar arquivos nesta pasta. Escolha outra pasta e tente de novo.</string>
-    <string name="torrent_error_seed_files">O Clint não consegue semear este torrent porque os arquivos foram movidos, alterados ou excluídos.</string>
-    <string name="torrent_error_recheck_access">O Clint não tem permissão para alterar os arquivos deste torrent, então não pode verificá-los de novo.</string>
-    <string name="torrent_error_existing_files">O Clint não tem permissão para alterar os arquivos que já estão lá. Salve uma segunda cópia.</string>
+    <string name="torrent_error_storage">O Orbit não consegue salvar arquivos nesta pasta. Escolha outra pasta e tente de novo.</string>
+    <string name="torrent_error_seed_files">O Orbit não consegue semear este torrent porque os arquivos foram movidos, alterados ou excluídos.</string>
+    <string name="torrent_error_recheck_access">O Orbit não tem permissão para alterar os arquivos deste torrent, então não pode verificá-los de novo.</string>
+    <string name="torrent_error_existing_files">O Orbit não tem permissão para alterar os arquivos que já estão lá. Salve uma segunda cópia.</string>
     <string name="torrent_error_file_too_large">Este armazenamento não aceita arquivos com mais de 4 GB. Escolha outra pasta e tente de novo.</string>
-    <string name="torrent_error_engine">Os torrents não funcionam neste dispositivo porque falta uma parte do app. Reinstale o Clint e tente de novo.</string>
+    <string name="torrent_error_engine">Os torrents não funcionam neste dispositivo porque falta uma parte do app. Reinstale o Orbit e tente de novo.</string>
     <string name="torrent_error_android_version">Os torrents precisam do Android 9 ou mais recente.</string>
     <string name="torrent_error_move_space">Não há espaço suficiente para baixar este torrent.\n\nNecessário: %1$s (inclui espaço para mover o maior arquivo)\nDisponível: %2$s</string>
     <string name="address_bar_copy_link">Copiar link da página</string>
@@ -3438,10 +3438,10 @@
     <string name="video_player_subtitle_failed">Não foi possível carregar estas legendas</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">Usar na tela cheia dos sites</string>
-    <string name="video_player_site_fullscreen_summary">Abre os vídeos no player do Clint quando você toca no botão de tela cheia do próprio site. Se desativado, o player do site é usado e o do Clint só abre pelo botão flutuante do vídeo</string>
+    <string name="video_player_site_fullscreen_summary">Abre os vídeos no player do Orbit quando você toca no botão de tela cheia do próprio site. Se desativado, o player do site é usado e o do Orbit só abre pelo botão flutuante do vídeo</string>
     <string name="video_player_floating_button_title">Botão flutuante de vídeo</string>
-    <string name="video_player_floating_button_summary">Mostra botões sobre os vídeos para abri-los no player do Clint. A tela cheia dos sites continua funcionando com isso desativado</string>
-    <string name="custom_tab_open_in_clint">Abrir no Clint</string>
+    <string name="video_player_floating_button_summary">Mostra botões sobre os vídeos para abri-los no player do Orbit. A tela cheia dos sites continua funcionando com isso desativado</string>
+    <string name="custom_tab_open_in_clint">Abrir no Orbit</string>
     <string name="menu_find_in_page">Localizar na página</string>
     <string name="menu_download_page">Baixar página</string>
     <string name="download_page_pdf">PDF</string>
@@ -3535,19 +3535,19 @@
     <string name="perf_boost_stop_animated_images_summary">Mostra GIFs e outras imagens animadas como imagens estáticas. Em troca: imagens animadas e clipes curtos em loop deixam de rodar</string>
     <string name="lucky_play_with">Reproduzir no Lucky</string>
     <string name="lucky_prompt_title">Assista no Lucky</string>
-    <string name="lucky_prompt_intro">O Lucky é um player de vídeo gratuito do mesmo desenvolvedor do Clint, feito para funcionar junto com ele.</string>
+    <string name="lucky_prompt_intro">O Lucky é um player de vídeo gratuito do mesmo desenvolvedor do Orbit, feito para funcionar junto com ele.</string>
     <string name="lucky_feature_formats_title">Reproduz quase tudo</string>
     <string name="lucky_feature_formats_summary">O motor próprio abre transmissões HLS e DASH e quase todo formato de vídeo.</string>
     <string name="lucky_feature_picture_title">Imagem e som incríveis</string>
     <string name="lucky_feature_picture_summary">HDR de verdade, movimento suave e som surround de até 7.1.</string>
-    <string name="lucky_feature_handoff_title">Continua exatamente de onde o Clint parou</string>
-    <string name="lucky_feature_handoff_summary">O Clint envia o link, os cookies e os cabeçalhos, então o vídeo simplesmente toca.</string>
+    <string name="lucky_feature_handoff_title">Continua exatamente de onde o Orbit parou</string>
+    <string name="lucky_feature_handoff_summary">O Orbit envia o link, os cookies e os cabeçalhos, então o vídeo simplesmente toca.</string>
     <string name="lucky_feature_free_title">Gratuito e de código aberto</string>
     <string name="lucky_feature_free_summary">Sem anúncios, sem contas, sem rastreamento.</string>
     <string name="lucky_prompt_get">Baixar o Lucky</string>
     <string name="lucky_prompt_not_now">Agora não</string>
     <string name="lucky_update_title">Atualizar o Lucky</string>
-    <string name="lucky_update_message">Sua versão do Lucky ainda não consegue abrir isso. Atualize para a versão mais recente para reproduzir vídeos direto do Clint.</string>
+    <string name="lucky_update_message">Sua versão do Lucky ainda não consegue abrir isso. Atualize para a versão mais recente para reproduzir vídeos direto do Orbit.</string>
     <string name="lucky_update_action">Atualizar o Lucky</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3578,7 +3578,7 @@
     <string name="grabber_add_paused">Adicionar pausado</string>
     <string name="grabber_already_downloading">Esses arquivos já estão sendo baixados</string>
     <string name="grabber_start_title">Pegue arquivos de qualquer página</string>
-    <string name="grabber_start_hint">Digite o endereço de uma página e o Clint encontra os arquivos dela.</string>
+    <string name="grabber_start_hint">Digite o endereço de uma página e o Orbit encontra os arquivos dela.</string>
     <string name="grabber_start_action">Digitar endereço</string>
     <string name="grabber_empty_title">Nenhum arquivo encontrado</string>
     <string name="grabber_empty_hint">Tente uma busca mais profunda ou ative mais tipos de arquivo.</string>
@@ -3776,7 +3776,7 @@
     <string name="glass_surface_settings_cards_summary">Os cartões das páginas de configurações, como esta</string>
     <string name="glass_section_background">Fundo</string>
     <string name="glass_ambient_title">Brilho ambiente</string>
-    <string name="glass_ambient_summary">Cores suaves do seu destaque e dos botões atrás das páginas do próprio Clint, para o vidro ter o que mostrar. Nunca cobre os sites</string>
+    <string name="glass_ambient_summary">Cores suaves do seu destaque e dos botões atrás das páginas do próprio Orbit, para o vidro ter o que mostrar. Nunca cobre os sites</string>
     <string name="glass_ambient_strength_title">Intensidade do brilho</string>
     <string name="glass_ambient_homepage_hint">Sua página inicial tem um fundo próprio, então o brilho não aparece nela.</string>
     <string name="glass_section_power">Energia</string>

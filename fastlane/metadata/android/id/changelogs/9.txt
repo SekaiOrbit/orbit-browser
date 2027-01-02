@@ -2,6 +2,6 @@
 • Pintasan dengan pengaturan sendiri, editor ikon, dan folder
 • Pilih ikon aplikasi
 • Tampilan baru Pemblokir Situs, kini dengan daftar HaGeZi
-• Keluar dari Clint lewat menu
+• Keluar dari Orbit lewat menu
 • Sisa waktu unduhan lebih stabil
 • Putar dengan Lucky

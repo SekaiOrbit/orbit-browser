@@ -1,10 +1,10 @@
-Ang Clint Gecko ay isang open-source na browser na batay sa Firefox, na may built-in na ADM (Advanced Download Manager) at Media Capture. Layunin ng Clint Gecko na maging all-in-one na browser mo habang nananatiling masarap gamitin at madaling i-customize. Sa bawat update, palapit nang palapit ang Clint Gecko sa layuning iyon.
+Ang Orbit Browser ay isang open-source na browser na batay sa Firefox, na may built-in na ADM (Advanced Download Manager) at Media Capture. Layunin ng Orbit Browser na maging all-in-one na browser mo habang nananatiling masarap gamitin at madaling i-customize. Sa bawat update, palapit nang palapit ang Orbit Browser sa layuning iyon.
 
 Nag-aalok ang Jhaiian ecosystem ng hanggang 500 posibleng kombinasyon ng theme para mapasadya mo ang pagba-browse mo ayon sa gusto mo.
 
-Prayoridad din ang privacy. Naka-configure ang Clint Gecko na mag-opt out sa GeckoView at Mozilla telemetry, kaya walang telemetry data na napapadala sa Mozilla sa pamamagitan ng mga serbisyong iyon. Ang Clint mismo ay hindi nangongolekta ng personal mong data dahil wala itong backend, analytics, o server para sa pangongolekta ng data. Idinisenyo ang lahat para gumana mismo sa device mo.
+Prayoridad din ang privacy. Naka-configure ang Orbit Browser na mag-opt out sa GeckoView at Mozilla telemetry, kaya walang telemetry data na napapadala sa Mozilla sa pamamagitan ng mga serbisyong iyon. Ang Orbit mismo ay hindi nangongolekta ng personal mong data dahil wala itong backend, analytics, o server para sa pangongolekta ng data. Idinisenyo ang lahat para gumana mismo sa device mo.
 
-Opisyal na fork ng Clint Browser (github.com/jhaiian/ClintBrowser). Kung gusto mo ng mas magaan na bersyong nakabatay sa Android WebView, subukan ang orihinal na Clint Browser.
+Opisyal na fork ng Orbit Browser (github.com/jhaiian/ClintBrowser). Kung gusto mo ng mas magaan na bersyong nakabatay sa Android WebView, subukan ang orihinal na Orbit Browser.
 
 Ginawa at pinapanatili ni @jhaiian, isang solo developer mula sa Pilipinas.
 
@@ -36,7 +36,7 @@ Ginawa at pinapanatili ni @jhaiian, isang solo developer mula sa Pilipinas.
 • Sariling piniling lokasyon ng mga download
 
 <b>UI AT PAGPAPASADYA</b>
-Ginawa ang Clint Gecko gamit ang Material 3 at Jetpack Compose, at madaling i-customize ang interface.
+Ginawa ang Orbit Browser gamit ang Material 3 at Jetpack Compose, at madaling i-customize ang interface.
 • 50 accent color
 • Light at Dark theme
 • 5 antas ng surface intensity

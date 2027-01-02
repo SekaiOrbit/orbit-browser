@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icon.png" width="120" alt="Clint Gecko logo" />
+<img src="docs/icon.png" width="120" alt="Orbit Browser logo" />
 
-# Clint Gecko
+# Orbit Browser
 
 **Customizable Layered Internet Navigation Tool**
 
@@ -10,29 +10,29 @@ Android Firefox-based browser with ADM, media capture, and extensions.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blueviolet.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-blueviolet.svg)](https://developer.android.com)
-[![Stable](https://img.shields.io/badge/Stable-1.0.9-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.9)
-[![Beta](https://img.shields.io/badge/Beta-1.0.9-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.9)
-[![Downloads](https://img.shields.io/github/downloads/jhaiian/ClintGecko/total?color=blueviolet)](https://github.com/jhaiian/ClintGecko/releases)
-[![Open Source](https://img.shields.io/badge/Open%20Source-Yes-blueviolet.svg)](https://github.com/jhaiian/ClintGecko)
+[![Stable](https://img.shields.io/badge/Stable-1.0.9-blueviolet.svg)](https://github.com/SekaiOrbit/orbit-browser/releases/tag/v1.0.9)
+[![Beta](https://img.shields.io/badge/Beta-1.0.9-blueviolet.svg)](https://github.com/SekaiOrbit/orbit-browser/releases/tag/v1.0.9)
+[![Downloads](https://img.shields.io/github/downloads/SekaiOrbit/orbit-browser/total?color=blueviolet)](https://github.com/SekaiOrbit/orbit-browser/releases)
+[![Open Source](https://img.shields.io/badge/Open%20Source-Yes-blueviolet.svg)](https://github.com/SekaiOrbit/orbit-browser)
 
-<a href="https://trendshift.io/repositories/301608?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-301608" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/301608/daily?language=Kotlin" alt="jhaiian%2FClintGecko | Trendshift" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/301608?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-301608" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/301608/daily?language=Kotlin" alt="jhaiian%2FOrbit Browser | Trendshift" width="250" height="55"/></a>
 
-<img src="docs/banner.png" width="900" alt="Clint Gecko, built for people who want more" />
+<img src="docs/banner.png" width="900" alt="Orbit Browser, built for people who want more" />
 
 </div>
 
 ---
 
-## What is Clint Gecko?
-Clint Gecko is an open-source Firefox-based browser with a built-in ADM (Advanced Download Manager) and Media Capture. The goal of Clint Gecko is to be your ultimate all-in-one browser while remaining pleasant to use and highly customizable. With every update, Clint Gecko continues to get closer to that goal.
+## What is Orbit Browser?
+Orbit Browser is an open-source Firefox-based browser with a built-in ADM (Advanced Download Manager) and Media Capture. The goal of Orbit Browser is to be your ultimate all-in-one browser while remaining pleasant to use and highly customizable. With every update, Orbit Browser continues to get closer to that goal.
 
 The Jhaiian ecosystem offers up to 500 possible theme combinations, allowing you to personalize your browsing experience to your liking.
 
-Privacy is also a priority. Clint Gecko is configured to opt out of GeckoView and Mozilla telemetry, preventing telemetry data from being sent to Mozilla through those services. Clint itself doesn't collect your personal data because it has no backend, analytics, or data collection servers. Everything is designed to work directly on your device.
+Privacy is also a priority. Orbit Browser is configured to opt out of GeckoView and Mozilla telemetry, preventing telemetry data from being sent to Mozilla through those services. Orbit itself doesn't collect your personal data because it has no backend, analytics, or data collection servers. Everything is designed to work directly on your device.
 
-Official fork of [Clint Browser](https://github.com/jhaiian/ClintBrowser).
+Official fork of [Orbit Browser](https://github.com/jhaiian/ClintBrowser).
 
-If you want a lighter version built on Android WebView, check out the original [Clint Browser](https://github.com/jhaiian/ClintBrowser).
+If you want a lighter version built on Android WebView, check out the original [Orbit Browser](https://github.com/jhaiian/ClintBrowser).
 
 Built and maintained by **[@jhaiian](https://github.com/jhaiian)** — a solo developer from the Philippines 🇵🇭
 
@@ -100,7 +100,7 @@ Built and maintained by **[@jhaiian](https://github.com/jhaiian)** — a solo de
 
 ### 🎨 UI & Customization
 
-Clint Gecko is built with **Material 3** and **Jetpack Compose**, with a highly customizable interface.
+Orbit Browser is built with **Material 3** and **Jetpack Compose**, with a highly customizable interface.
 
 - 50 accent colors
 - Light and Dark themes
@@ -147,7 +147,7 @@ Clint Gecko is built with **Material 3** and **Jetpack Compose**, with a highly 
 ### 📱 Home Screen Widgets
 
 - Search bar, bookmarks, downloads, quick actions, recent pages, and shortcuts
-- Match your Clint theme and accent color, and switch between light and dark with your phone
+- Match your Orbit theme and accent color, and switch between light and dark with your phone
 
 ### 🌐 Browser
 
@@ -166,13 +166,13 @@ Clint Gecko is built with **Material 3** and **Jetpack Compose**, with a highly 
 
 ## Donations
 
-### Help Keep Clint Free Forever 💜
+### Help Keep Orbit Free Forever 💜
 
-Clint is an independent, open-source project built by one developer who believes everyone deserves a customizable browsing experience without ads, paywalls, or locked features.
+Orbit is an independent, open-source project built by one developer who believes everyone deserves a customizable browsing experience without ads, paywalls, or locked features.
 
-Your donations help support continued development, maintenance, and future improvements. Every contribution, no matter how small, means a lot and helps keep Clint moving forward.
+Your donations help support continued development, maintenance, and future improvements. Every contribution, no matter how small, means a lot and helps keep Orbit moving forward.
 
-Clint will always remain free. Thank you for being part of this journey. 💜
+Orbit will always remain free. Thank you for being part of this journey. 💜
 
 [![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&logo=patreon)](https://patreon.com/Jhaiian)
 [![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&logo=ko-fi)](https://ko-fi.com/jhaiian)
@@ -190,10 +190,10 @@ Clint will always remain free. Thank you for being part of this journey. 💜
 
 ## Installation
 
-Download the latest APK from GitHub, or get Clint Gecko from Orion Store or Obtainium to receive updates automatically.
+Download the latest APK from GitHub, or get Orbit Browser from Orion Store or Obtainium to receive updates automatically.
 
-<a href="https://github.com/jhaiian/ClintGecko/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80" /></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/jhaiian/ClintGecko"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" /></a>
+<a href="https://github.com/SekaiOrbit/orbit-browser/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80" /></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/SekaiOrbit/orbit-browser"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" /></a>
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=clintgecko"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="58" /></a>
 
 ---
@@ -202,17 +202,17 @@ Download the latest APK from GitHub, or get Clint Gecko from Orion Store or Obta
 
 Contributions, bug reports, and feature requests are welcome.
 
-1. [Open an issue](https://github.com/jhaiian/ClintGecko/issues) to report a bug or suggest a feature.
+1. [Open an issue](https://github.com/SekaiOrbit/orbit-browser/issues) to report a bug or suggest a feature.
 2. Fork the repo and create a branch for your change.
 3. Submit a pull request with a clear description.
 
-To report a crash, use the built‑in **Debug & Crash Reports** screen. It generates a pre‑filled GitHub issue template with your device info and crash log. For more details, see [Contributing.md](https://github.com/jhaiian/ClintGecko/blob/main/Contributing.md).
+To report a crash, use the built‑in **Debug & Crash Reports** screen. It generates a pre‑filled GitHub issue template with your device info and crash log. For more details, see [Contributing.md](https://github.com/SekaiOrbit/orbit-browser/blob/main/Contributing.md).
 
 ---
 
 ## Community
 
-Join the official Clint Gecko community on Discord and Reddit to share feedback, report bugs, and connect with other users.
+Join the official Orbit Browser community on Discord and Reddit to share feedback, report bugs, and connect with other users.
 
 - **Discord** – [discord.gg/4kUe4yPQ32](https://discord.gg/4kUe4yPQ32)
 - **Reddit** – [reddit.com/r/ClintBrowser](https://reddit.com/r/ClintBrowser)
@@ -233,11 +233,11 @@ Join the official Clint Gecko community on Discord and Reddit to share feedback,
 
 ## License
 
-The source code of this project is licensed under the [GNU General Public License v3.0 (GPLv3)](https://github.com/jhaiian/ClintGecko/blob/main/LICENSE).  
+The source code of this project is licensed under the [GNU General Public License v3.0 (GPLv3)](https://github.com/SekaiOrbit/orbit-browser/blob/main/LICENSE).  
 
-The names "Clint" and "Clint Gecko," the logo, screenshots, and all related branding assets are **trademarks** or **proprietary assets** of the author and are **not licensed under the GPL**. Use of these assets requires explicit permission from the author.
+The names "Orbit" and "Orbit Browser," the logo, screenshots, and all related branding assets are **trademarks** or **proprietary assets** of the author and are **not licensed under the GPL**. Use of these assets requires explicit permission from the author.
 
-All libraries used in this app have their own licenses. Please comply with their respective license terms. See [Attribution.md](https://github.com/jhaiian/ClintGecko/blob/main/Attribution.md) for details.
+All libraries used in this app have their own licenses. Please comply with their respective license terms. See [Attribution.md](https://github.com/SekaiOrbit/orbit-browser/blob/main/Attribution.md) for details.
 
 ---
 
