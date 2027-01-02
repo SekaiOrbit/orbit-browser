@@ -95,7 +95,7 @@ jobs:
           PR_NUMBER: ${{ needs.check-geckoview.outputs.pr_number }}
         run: |
           set -euo pipefail
-          gh pr merge "$PR_NUMBER" --squash --delete-branch
+          gh pr merge "$PR_NUMBER" -R "${{ github.repository }}" --squash --delete-branch
 
       - name: Checkout updated beta branch
         uses: actions/checkout@v7
